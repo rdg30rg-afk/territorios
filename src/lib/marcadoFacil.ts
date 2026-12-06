@@ -61,6 +61,49 @@ export function contadorDeManzanas(hechas: number, total: number): string {
   return `${hechas} de ${total} ${total === 1 ? 'manzana hecha' : 'manzanas hechas'}`
 }
 
+/**
+ * LA cuenta de avance del territorio: una sola para toda la vista del
+ * publicador («Hoy», «Mi territorio», la barra de marcado y el mapa grande).
+ *
+ * Antes había dos que no coincidían: la barra de marcado decía «5 de 12
+ * manzanas hechas» y la tarjeta «4 de 12 recorridas», con una barra de «% de
+ * los metros» (54 %) que no era ninguna de las dos.
+ *
+ * La verdadera es la de «hechas». Una manzana está hecha cuando no le queda
+ * ninguna cuadra sin marcar: porque se recorrió entera o porque lo que no se
+ * recorrió quedó dicho («No se pudo», «Revisitar»). Es la única que cierra
+ * con el título: hechas + faltan = total, así «Te faltan 7 manzanas» y «5 de
+ * 12 manzanas hechas» dicen lo mismo, y un territorio con un barrio cerrado
+ * puede llegar a «Terminaste». Contar solo las recorridas enteras dejaba una
+ * manzana que no era ni hecha ni faltante.
+ *
+ * La barra de avance sale de acá también (hechas / total): si midiera metros
+ * mostraría otro número que la frase que tiene al lado.
+ */
+export function cuentaDeAvance(
+  manzanas: ReadonlyArray<{ tipo: 'completa' | 'aparte' | 'media' | 'falta' }>,
+): { total: number; hechas: number; faltan: number; pct: number; frase: string } {
+  const total = manzanas.length
+  const hechas = manzanas.filter((m) => m.tipo === 'completa' || m.tipo === 'aparte').length
+  return {
+    total,
+    hechas,
+    faltan: total - hechas,
+    pct: total > 0 ? Math.round((hechas / total) * 100) : 0,
+    frase: contadorDeManzanas(hechas, total),
+  }
+}
+
+/**
+ * Lo que se dice al tocar «Listo»: el hermano tiene que saber que quedó. Con
+ * marcas en la cola (sin señal) no se dice «Guardado» a secas: están en el
+ * teléfono y todavía no llegaron.
+ */
+export function textoDeGuardado(porEnviar: number): string {
+  if (porEnviar <= 0) return 'Guardado'
+  return `Guardado · ${porEnviar} ${porEnviar === 1 ? 'cuadra queda' : 'cuadras quedan'} por enviar`
+}
+
 // ------------------------------------------------------ qué cuadra es
 
 export type Rumbo = 'arriba' | 'abajo' | 'derecha' | 'izquierda'

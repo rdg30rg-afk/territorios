@@ -9,6 +9,7 @@ import {
   alternarEnBorrador,
   apilar,
   contadorDeManzanas,
+  cuentaDeAvance,
   desapilar,
   esToqueRepetido,
   estadoDespuesDeMarcar,
@@ -18,6 +19,7 @@ import {
   rumboUnico,
   signoDeEstado,
   textoDeBorrador,
+  textoDeGuardado,
   textoDelModoActivo,
   vibrarAlMarcar,
   MARCAS_PARA_DESHACER,
@@ -221,4 +223,36 @@ test('8: el aviso del conductor dice «Elegiste» (todavía no se guardó) o «S
   assert.equal(textoDeBorrador('no_accesible', mz, false), 'Elegiste la manzana E como no accesible')
   assert.equal(textoDeBorrador('sin_dato', mz, false), 'Vas a quitar la marca de la manzana E')
   assert.equal(textoDeBorrador('recorrido', mz, true), 'Sacaste la manzana E de lo elegido')
+})
+
+// La barra decía «5 de 12 manzanas hechas» y la tarjeta «4 de 12 recorridas»
+// (territorio 14: 4 recorridas enteras, 1 con cuadras «no se pudo», 5
+// empezadas, 2 sin tocar). Una sola cuenta: hechas + faltan = total.
+test('una sola cuenta de avance: «hecha» es la manzana sin cuadras pendientes', () => {
+  const t14 = [
+    ...Array(4).fill({ tipo: 'completa' }),
+    { tipo: 'aparte' },
+    ...Array(5).fill({ tipo: 'media' }),
+    ...Array(2).fill({ tipo: 'falta' }),
+  ]
+  const cuenta = cuentaDeAvance(t14)
+  assert.deepEqual(cuenta, { total: 12, hechas: 5, faltan: 7, pct: 42, frase: '5 de 12 manzanas hechas' })
+  assert.equal(cuenta.hechas + cuenta.faltan, cuenta.total)
+  assert.equal(cuenta.frase, contadorDeManzanas(cuenta.hechas, cuenta.total))
+  // Sale de los mismos resúmenes que pintan el mapa.
+  const real = cuentaDeAvance([
+    resumirManzana(['a', 'b'], { a: 'recorrido', b: 'recorrido' }),
+    resumirManzana(['c', 'd'], { c: 'recorrido', d: 'no_accesible' }),
+    resumirManzana(['e', 'f'], { e: 'recorrido' }),
+    resumirManzana(['g'], {}),
+  ])
+  assert.deepEqual([real.hechas, real.faltan, real.pct], [2, 2, 50])
+  assert.deepEqual(cuentaDeAvance([]), { total: 0, hechas: 0, faltan: 0, pct: 0, frase: 'Todavía no hay manzanas en el mapa' })
+  assert.equal(cuentaDeAvance([{ tipo: 'completa' }]).pct, 100)
+})
+
+test('al tocar «Listo» se dice «Guardado», y cuántas cuadras quedan por enviar si hay cola', () => {
+  assert.equal(textoDeGuardado(0), 'Guardado')
+  assert.equal(textoDeGuardado(1), 'Guardado · 1 cuadra queda por enviar')
+  assert.equal(textoDeGuardado(3), 'Guardado · 3 cuadras quedan por enviar')
 })
