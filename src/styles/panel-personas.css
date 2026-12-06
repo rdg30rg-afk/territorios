@@ -232,3 +232,94 @@
   padding-left: 1.1rem;
   line-height: 1.4;
 }
+
+/* Cuando la app se niega: dice qué pasa y cómo salir. */
+.pp-negarse {
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ */
+/* Grupos: una tarjeta por grupo, con sus hermanos reales              */
+/* ------------------------------------------------------------------ */
+
+.pp-grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.pp-grupo {
+  min-width: 0;
+  padding: 0.75rem 0.85rem 0.85rem;
+  border: 1px solid var(--h-line, rgba(109, 76, 65, 0.16));
+  border-radius: var(--h-r-control, 10px);
+  background: var(--h-surface, #fff);
+}
+
+.pp-grupo-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.pp-grupo-cabecera h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.pp-grupo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pp-grupo-acciones > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+}
+
+.pp-datos {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.pp-datos > div {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.pp-datos dt {
+  color: var(--text-soft, #6a6e77);
+  font-size: 0.88em;
+}
+
+.pp-datos dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.pp-miembros summary {
+  cursor: pointer;
+  width: fit-content;
+  font-weight: 600;
+}
+
+.pp-miembros ul {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
