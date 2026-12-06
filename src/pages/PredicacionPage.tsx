@@ -2125,7 +2125,8 @@ export function PredicacionPage() {
                   ? 'Del programa que pasan por WhatsApp.'
                   : salidasVisibles.length
                     ? 'De hoy en adelante.'
-                    : 'Todavía no hay ninguna cargada de hoy en adelante.'}
+                    : // Sin salidas, lo dice el cartel de abajo: acá sería decirlo dos veces.
+                      null}
             </span>
           </h1>
           <button
@@ -2683,6 +2684,9 @@ function TarjetaGrupoSale({
     lng,
     lugar: punto || undefined,
   }
+  // Sin salida y sin punto de encuentro la tarjeta no le dice nada al hermano:
+  // el saludo de arriba ya avisa que falta el programa.
+  if (!salida && !punto) return null
   return (
     <section className="tarjeta">
       <p className="rotulo">Tu grupo sale</p>

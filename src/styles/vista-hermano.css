@@ -129,7 +129,7 @@
 .vh .miCuenta.compacto .auth-form {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 30;
   width: min(360px, calc(100vw - 24px)); max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 88px); max-height: min(520px, calc(100dvh - 88px));
+  max-height: calc(100vh - 176px); max-height: min(640px, calc(100dvh - 176px));
   overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 18px;
   background: var(--surface); color: var(--fg); border: 1px solid var(--line);
   border-radius: 18px; box-shadow: 0 12px 28px rgba(22, 25, 29, .16);
