@@ -1,0 +1,17 @@
+{
+  "nota": "Manzanas del ajuste calculado el 5-dic que NO se aplican: quedan con el dibujo de hoy. plan.mjs falla si alguna otra manzana no pasa las comprobaciones de la base, y si alguna de éstas ya no hace falta.",
+  "manzanas": [
+    {
+      "id": "c87f97eb-4cdd-450f-bcea-6e060470a821",
+      "territorio": "10",
+      "letra": "i",
+      "motivo": "el anillo tiene un vértice repetido y ajustar.mjs rearma mal la cuadra 2: le da la vuelta a la manzana por el otro lado (129 m pasan a 206 m). El ajuste de la manzana era de 5 cm."
+    },
+    {
+      "id": "ef6aae4a-4568-4dad-be59-7bd70208929b",
+      "territorio": "62",
+      "letra": "e",
+      "motivo": "el anillo tiene un vértice repetido y ajustar.mjs rearma mal las cuadras 5 y 6: le dan la vuelta a la manzana por el otro lado (114 m pasan a 275 m, y 65 m a 324 m). El ajuste de la manzana era de 6 cm."
+    }
+  ]
+}
