@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { AdminGuard } from './components/AdminGuard'
 import { AuthGuard } from './components/AuthGuard'
+import { AvisoAccesoLento } from './components/AvisoAccesoLento'
 import { ModuleGuard } from './components/ModuleGuard'
 import { LoginPage } from './pages/LoginPage'
 
@@ -58,6 +59,8 @@ function loadRoute(element: ReactNode) {
 
 function App() {
   return (
+    <>
+    <AvisoAccesoLento />
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<AuthGuard />}>
@@ -99,6 +102,7 @@ function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
 

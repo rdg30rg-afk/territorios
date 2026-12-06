@@ -133,6 +133,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [moduleAccess, setModuleAccess] = useState<ModuleKey[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [authError, setAuthError] = useState<string | null>(null)
+  // Aviso suave: la re-comprobación de una sesión que YA tenía acceso falló
+  // por la red o tardó. No desmonta nada; se reintenta sola.
+  const [authWarning, setAuthWarning] = useState<string | null>(null)
   const [authAttempt, setAuthAttempt] = useState(0)
   const [pendingRequests, setPendingRequests] = useState<PendingUserRequest[]>([])
   const [managedUsers, setManagedUsers] = useState<ManagedUser[]>([])
@@ -142,6 +145,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Sobrevive a la reejecución del efecto que dispara "Volver a intentar".
   // Una misma sesión ya verificada no debe desmontar la pantalla protegida.
   const verifiedUser = useRef<string | null>(null)
+  // Última sesión entregada a hydrateUser, para reintentar en silencio.
+  const lastSession = useRef<Session | null>(null)
 
   useEffect(() => {
     if (!supabase) {
@@ -156,8 +161,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let pendingUser: string | null = null
     let deadline: ReturnType<typeof setTimeout> | undefined
     const deferred = new Set<ReturnType<typeof setTimeout>>()
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let failures = 0
+    // Ronda «después» (D, A, C): con el servidor lento, el plazo de 15 s o un
+    // error de red al RE-comprobar sacaban al hermano del mapa a «No pudimos
+    // comprobar tu acceso», y perdía el modo marcar y el Deshacer. Si la misma
+    // cuenta ya tenía acceso verificado, un fallo así es transitorio: se
+    // conserva todo, se avisa suave y se reintenta con espera creciente. Solo
+    // un «no tenés acceso» definitivo (perfil inactivo/pendiente en una
+    // respuesta buena, o cerrar sesión) cambia la pantalla.
+    const transientFailure = () => {
+      const userId = verifiedUser.current
+      if (!userId || userId !== authIdentity.current || !lastSession.current) return false
+      generation++
+      pendingUser = null
+      clearTimeout(deadline)
+      failures++
+      setAuthWarning('La conexión está lenta. Seguimos comprobando tu acceso; podés seguir usando la app.')
+      clearTimeout(retryTimer)
+      retryTimer = setTimeout(() => {
+        retryTimer = undefined
+        void hydrateUser(lastSession.current)
+      }, Math.min(5000 * 2 ** (failures - 1), 60000))
+      return true
+    }
     const expire = () => {
       if (!mounted) return
+      if (transientFailure()) return
       generation++
       pendingUser = null
       verifiedUser.current = null
@@ -178,7 +208,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // INITIAL_SESSION, SIGNED_IN y getSession pueden describir la misma
       // sesión simultáneamente. Compartir la lectura que ya está pendiente.
       setSession(activeSession)
+      lastSession.current = activeSession
       if (userId && pendingUser === userId) return
+      clearTimeout(retryTimer)
+      retryTimer = undefined
       const request = ++generation
       const sameUser = Boolean(userId && verifiedUser.current === userId)
       if (authIdentity.current !== userId) {
@@ -199,6 +232,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!activeSession?.user) {
         pendingUser = null
+        failures = 0
+        setAuthWarning(null)
         setManagedUsers([])
         setPendingRequests([])
         setManagedUsersError(null)
@@ -240,6 +275,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         clearTimeout(deadline)
         pendingUser = null
+        failures = 0
+        setAuthWarning(null)
         verifiedUser.current = userId
         const profileFromQuery = (profileRow ?? null) as Profile | null
         const contextSystemRole = isSystemRole(contextoRow?.system_role)
@@ -273,6 +310,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsLoading(false)
       } catch {
         if (!mounted || request !== generation) return
+        if (transientFailure()) return
         clearTimeout(deadline)
         pendingUser = null
         verifiedUser.current = null
@@ -288,6 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     client.auth.getSession().then(({ data, error }) => {
       if (!mounted || generation !== initialGeneration) return
       if (error) {
+        if (transientFailure()) return
         clearTimeout(deadline)
         setAuthError('No pudimos recuperar tu sesión. Volvé a intentar.')
         setIsLoading(false)
@@ -296,6 +335,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void hydrateUser(data.session)
     }).catch(() => {
       if (!mounted || generation !== initialGeneration) return
+      if (transientFailure()) return
       clearTimeout(deadline)
       setAuthError('No pudimos recuperar tu sesión. Volvé a intentar.')
       setIsLoading(false)
@@ -332,6 +372,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false
       clearTimeout(deadline)
+      clearTimeout(retryTimer)
       deferred.forEach(clearTimeout)
       managedGeneration.current++
       subscription.unsubscribe()
@@ -608,6 +649,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isConfigured: isSupabaseConfigured,
     isLoading,
     authError,
+    authWarning,
     retryAuth: () => setAuthAttempt((attempt) => attempt + 1),
     isAuthenticated: Boolean(session?.user),
     session,

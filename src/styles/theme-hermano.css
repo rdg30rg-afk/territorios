@@ -762,6 +762,22 @@
   animation: auth-guard-arrival 180ms var(--h-ease) both;
 }
 
+/* Re-comprobación lenta del acceso: aviso en el flujo, sin tapar el mapa ni
+   sacar a nadie de la pantalla (ronda «después», problema de gravedad 4). */
+.aviso-acceso-lento {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 16px;
+  font-size: max(16px, var(--h-t-body, 16px));
+  line-height: 1.35;
+  background: #fff4d6;
+  color: #3d2c00;
+  border-bottom: 2px solid #c99700;
+}
+
 @keyframes auth-guard-arrival {
   from { opacity: 0; transform: scale(.88); }
   to { opacity: 1; transform: scale(1); }

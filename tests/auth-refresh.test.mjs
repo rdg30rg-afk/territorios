@@ -55,9 +55,32 @@ test('timeout termina carga y descarta respuestas tardías',async()=>{
   assert.equal(h.render().isLoading,false);assert.match(h.render().authError,/demasiado/)
   await h.answer();assert.equal(h.render().profile,null)
 })
-test('error en comprobación de fondo cierra acceso; logout no conserva perfil',async()=>{
+// Ronda «después» (gravedad 4): antes, un error de red al RE-comprobar cerraba
+// el acceso y sacaba al hermano del mapa. Ahora es un fallo transitorio.
+test('error de red en comprobación de fondo NO cierra el acceso: avisa suave y reintenta solo',async()=>{
   const h=harness();await h.flush();await h.answer();h.event();await h.tick(0)
-  await h.answer('active',{message:'network'});assert.equal(h.render().profile,null);assert.ok(h.render().authError)
+  const perfil=h.render().profile
+  await h.answer('active',{message:'network'})
+  assert.equal(h.render().profile,perfil);assert.equal(h.render().authError,null)
+  assert.equal(h.render().isLoading,false);assert.equal(h.render().isApproved,true)
+  assert.match(h.render().authWarning,/lenta/)
+  await h.tick(5000);assert.equal(h.replies.length,3,'reintenta en silencio a los 5 s')
+  await h.answer();assert.equal(h.render().authWarning,null);assert.equal(h.render().profile,perfil)
+})
+test('plazo de 15 s vencido con acceso ya verificado: conserva pantalla y reintenta con espera creciente',async()=>{
+  const h=harness();await h.flush();await h.answer();h.event();await h.tick(0)
+  await h.tick(15000)
+  assert.equal(h.render().authError,null);assert.equal(h.render().isApproved,true);assert.ok(h.render().authWarning)
+  h.replies.splice(0)
+  await h.tick(5000);await h.answer('active',{message:'504'})
+  assert.equal(h.render().authError,null);assert.equal(h.render().isApproved,true)
+  await h.tick(10000);assert.equal(h.replies.length,3,'segundo reintento a los 10 s')
+  await h.answer();assert.equal(h.render().authWarning,null)
+})
+test('un «no tenés acceso» definitivo en una respuesta buena sí cambia la pantalla; logout no conserva perfil',async()=>{
+  const h=harness();await h.flush();await h.answer();h.event();await h.tick(0)
+  await h.answer('active',{message:'network'});await h.tick(5000)
+  await h.answer('inactive');assert.equal(h.render().isApproved,false);assert.equal(h.render().authWarning,null)
   h.event(null);await h.tick(0);assert.equal(h.render().isAuthenticated,false)
 })
 test('renovar sin cambios conserva identidad del perfil para no reiniciar formularios',async()=>{

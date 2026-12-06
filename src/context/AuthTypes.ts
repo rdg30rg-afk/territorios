@@ -67,6 +67,8 @@ export type AuthContextValue = {
   isConfigured: boolean
   isLoading: boolean
   authError: string | null
+  /** Re-comprobación lenta de una sesión que ya tenía acceso: aviso suave. */
+  authWarning: string | null
   retryAuth: () => void
   isAuthenticated: boolean
   session: Session | null
