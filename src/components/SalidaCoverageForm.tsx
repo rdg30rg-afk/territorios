@@ -497,11 +497,18 @@ export function SalidaCoverageForm({
     const layer = capa.current
     if (!mapa || !layer) return
     layer.clearLayers()
+    // Las cuadras de una manzana elegida entera como «Recorrida»: el relleno
+    // lima ya dice que está elegida y el marco fino dibuja el cuadrado. La
+    // raya negra por lado, además, convertía «Todo el territorio» en una
+    // reja gruesa (dos rayas por calle). Los otros estados sí llevan su raya:
+    // es lo único que dice «revisitar» o «no se pudo».
+    const deManzanaEntera = new Set<string>()
     for (const block of blocks) {
       const points = polygonPoints(block.geometry_geojson)
       if (!points) continue
       const own = sidesByBlock.get(block.id) ?? []
       const entera = own.length > 0 && own.every((side) => borrador.has(side.id))
+      if (entera) for (const side of own) deManzanaEntera.add(side.id)
       const queued = own.some((side) => pendingState[side.id])
       const complete = own.length > 0 && own.every((side) => current[side.id] === 'recorrido')
       // Lima solo si se eligió la manzana ENTERA. Una cuadra sola se ve como
@@ -530,7 +537,8 @@ export function SalidaCoverageForm({
       const queued = pendingState[side.id]
       const informado = estadoDelTrazo(current[side.id])
       if (!elegido && !queued && informado === 'sin_marca') continue
-      if (elegido) dibujarTrazo(L, layer, borde, { estado: estadoDelTrazo(elegido), color: COLOR_ELEGIDA[elegido], extra: 2 }, zoom, lat)
+      if (elegido === 'recorrido' && deManzanaEntera.has(side.id)) continue
+      if (elegido) dibujarTrazo(L, layer, borde, { estado: estadoDelTrazo(elegido), color: COLOR_ELEGIDA[elegido], extra: deManzanaEntera.has(side.id) ? 0 : 2 }, zoom, lat)
       else if (queued) dibujarTrazo(L, layer, borde, { estado: estadoDelTrazo(queued), color: '#8a5b16', extra: 1 }, zoom, lat)
       else dibujarTrazo(L, layer, borde, { estado: informado }, zoom, lat)
     }
