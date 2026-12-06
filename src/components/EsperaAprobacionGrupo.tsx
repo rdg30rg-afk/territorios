@@ -11,7 +11,7 @@
  *
  *   <EsperaAprobacionGrupo vuelta={vecesQueSePegoElCodigo} alAprobar={refrescarPerfil} />
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { avisoDeEspera, miPedidoDeGrupo, type PedidoDeGrupo } from '../lib/territorioDelGrupo'
 import { Icono } from './Icono'
@@ -20,13 +20,23 @@ import '../styles/territorio-del-grupo.css'
 export type EsperaAprobacionGrupoProps = {
   /** Cambiarlo vuelve a preguntar (por ejemplo, después de pegar un código). */
   vuelta?: number
-  /** Se llama cuando la base contesta que ya lo aprobaron: es el momento de refrescar el perfil. */
+  /**
+   * Se llama una vez cuando el pedido que se vio esperando pasa a aprobado: es el
+   * momento de refrescar el perfil. No se llama al montar (si refrescar el
+   * perfil vuelve a montar la pantalla, sería un bucle).
+   */
   alAprobar?: () => void
 }
 
 export function EsperaAprobacionGrupo({ vuelta = 0, alAprobar }: EsperaAprobacionGrupoProps) {
   const [pedido, setPedido] = useState<PedidoDeGrupo | null>(null)
   const [propia, setPropia] = useState(0)
+  const vioEspera = useRef(false)
+  // `alAprobar` puede ser una función nueva en cada render: no es motivo para volver a preguntar.
+  const alAprobarActual = useRef(alAprobar)
+  useEffect(() => {
+    alAprobarActual.current = alAprobar
+  })
 
   useEffect(() => {
     if (!supabase) return
@@ -35,7 +45,12 @@ export function EsperaAprobacionGrupo({ vuelta = 0, alAprobar }: EsperaAprobacio
       .then((fila) => {
         if (!vivo) return
         setPedido(fila)
-        if (fila?.estado === 'aprobado') alAprobar?.()
+        if (fila?.estado === 'esperando') {
+          vioEspera.current = true
+        } else if (fila?.estado === 'aprobado' && vioEspera.current) {
+          vioEspera.current = false
+          alAprobarActual.current?.()
+        }
       })
       .catch(() => {
         // Sin conexión no se inventa un estado: se deja lo último que se supo.
@@ -43,8 +58,6 @@ export function EsperaAprobacionGrupo({ vuelta = 0, alAprobar }: EsperaAprobacio
     return () => {
       vivo = false
     }
-    // `alAprobar` puede ser una función nueva en cada render: no es motivo para volver a preguntar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vuelta, propia])
 
   const aviso = avisoDeEspera(pedido)
