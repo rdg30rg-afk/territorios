@@ -108,3 +108,18 @@ export const ENCUADRE_SIN_FRANJA: { padding: Par; animate: false } = { padding: 
 export function hayQueReencuadrar(estado: { enCasa: boolean }, caja: { ancho: number; alto: number }): boolean {
   return estado.enCasa && caja.ancho > 0 && caja.alto > 0
 }
+
+/** El alto del mapa de la pestaña mientras no se marca (vista-hermano.css, `#mapa`). */
+export const ALTO_MAPA_PESTANIA_PX = 340
+/** Menos que esto ya no es un mapa: la franja de controles sola mide 78 px. */
+export const ALTO_MINIMO_MARCANDO_PX = 200
+
+/**
+ * Marcando en la pestaña, el mapa ocupa lo que queda libre entre el encabezado
+ * (`techo`) y la barra fija (`piso`), con un poco de aire: así la barra no tapa
+ * la franja de «Dónde estoy» y − +. Nunca más alto que el mapa de siempre.
+ */
+export function altoDelMapaMarcando(o: { techo: number; piso: number; aire?: number }): number {
+  const libre = Math.floor(o.piso - o.techo - (o.aire ?? 8))
+  return Math.max(ALTO_MINIMO_MARCANDO_PX, Math.min(ALTO_MAPA_PESTANIA_PX, libre))
+}

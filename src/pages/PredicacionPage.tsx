@@ -103,7 +103,7 @@ import {
   signoDeEstado,
   vibrarAlMarcar,
 } from '../lib/marcadoFacil'
-import { hayQueEncuadrar, ENCUADRE_CON_FRANJA, ENCUADRE_SIN_FRANJA } from '../lib/encuadreMapa'
+import { altoDelMapaMarcando, hayQueEncuadrar, ENCUADRE_CON_FRANJA, ENCUADRE_SIN_FRANJA } from '../lib/encuadreMapa'
 import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
 import { BarraDeMarcado, BarraParaEmpezar, type PreguntaDeLaBarra } from '../components/BarraDeMarcado'
 import { useModoDeEnvio } from '../lib/marcasPendientes'
@@ -1592,6 +1592,33 @@ export function PredicacionPage() {
     window.scrollTo({ top: Math.max(0, arriba), behavior: 'smooth' })
   }, [])
 
+  // Marcando en la pestaña, la barra fija tapaba el final del mapa en un
+  // teléfono común (375×740) y, con él, «Dónde estoy» y − +. El mapa se achica
+  // a lo que queda libre entre el encabezado y la barra. Se mide al empezar y
+  // al girar el teléfono, no cuando la barra crece por una pregunta: si no, el
+  // mapa se alejaría solo en medio del marcado.
+  const barraFijaALaVista = editando && vista === 'territorio' && !hoja && !historial && !informe && !hojaGrupo
+  useEffect(() => {
+    const caja = cajaMapa.current
+    if (!caja) return
+    if (!barraFijaALaVista) {
+      caja.style.height = ''
+      return
+    }
+    const medir = () => {
+      const barra = document.querySelector<HTMLElement>('.vh .barraMarcado.fija')
+      if (!barra || barra.querySelector('.barraPregunta')) return
+      const encabezado = document.querySelector<HTMLElement>('.vh .barra')?.offsetHeight ?? 0
+      caja.style.height = `${altoDelMapaMarcando({ techo: encabezado + 12, piso: barra.getBoundingClientRect().top })}px`
+    }
+    const cuadro = requestAnimationFrame(medir)
+    window.addEventListener('resize', medir)
+    return () => {
+      cancelAnimationFrame(cuadro)
+      window.removeEventListener('resize', medir)
+    }
+  }, [barraFijaALaVista, paso])
+
   useEffect(() => {
     if (vista !== 'territorio' || !cajaMapa.current || !encuadre) return
     if (!mapa.current) {
@@ -2415,7 +2442,7 @@ export function PredicacionPage() {
       )}
       {/* La barra de marcado: fija abajo mientras se marca en esta pestaña,
           con los avisos (Deshacer, envío) justo arriba de sus botones. */}
-      {barraEnLaPestania && !historial && !informe && !hojaGrupo && (
+      {barraFijaALaVista && (
         <BarraDeMarcado
           fija
           estado={estadoElegido}

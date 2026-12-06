@@ -76,9 +76,17 @@
 .vh .barraActivo.estado-sin_dato { color: #6e2020; }
 
 /* Cada estado mide según su palabra: así «No se pudo» entra en un renglón y
-   la fila baja de 76 a 60 px (el mapa gana lo que la barra suelta). */
+   la fila baja de 76 a 60 px (el mapa gana lo que la barra suelta). En un
+   teléfono de 320 px siguen los cuatro en una fila: ninguno baja de 56 px,
+   las palabras enteras no se achican y «No se pudo» pasa a dos renglones. */
 .vh .barraEstados { display: flex; gap: 12px; }
-.vh .barraEstados .barraBoton { flex: 1 1 auto; }
+.vh .barraEstados .barraBoton { flex: 1 1 auto; min-width: var(--tap); }
+.vh .barraEstados .estado-recorrido,
+.vh .barraEstados .estado-revisitar { flex-shrink: 0; }
+@media (max-width: 374px) {
+  .vh .barraEstados .barraBoton { padding-inline: 3px; }
+  .vh .barraEstados .barraBoton[aria-pressed='true'] { padding-inline: 2px; }
+}
 .vh .barraFila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
 /* 12 px entre todo lo que se toca en la barra, también de fila a fila (la
    barra separa de a 8; estas dos filas suman los 4 que faltan). */
@@ -123,9 +131,12 @@
 .vh[data-texto="muy-grande"] .barraEstados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .vh[data-texto="grande"] .barraEstados .barraBoton,
 .vh[data-texto="muy-grande"] .barraEstados .barraBoton { flex-direction: row; gap: 8px; }
-@media (max-width: 359px) {
+.vh[data-texto="grande"] .barraEstados .barraBoton,
+.vh[data-texto="muy-grande"] .barraEstados .barraBoton { min-width: 0; }
+/* Más angosto que 300 px ya no entran las cuatro palabras: de a dos. */
+@media (max-width: 299px) {
   .vh .barraEstados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .vh .barraEstados .barraBoton { flex-direction: row; gap: 8px; }
+  .vh .barraEstados .barraBoton { flex-direction: row; gap: 8px; min-width: 0; }
 }
 
 /* ------------------------------------------- caja del mapa */

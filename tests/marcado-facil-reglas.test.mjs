@@ -224,8 +224,34 @@ test('D6: en la barra el único botón negro es «Listo»; lo elegido va teñido
 
 test('D6: los estados miden según su palabra (una fila de 60 px) y hay 12 px entre filas de botones', () => {
   assert.match(barraCss, /\.vh \.barraEstados \{ display: flex; gap: 12px; \}/)
-  assert.match(barraCss, /\.vh \.barraEstados \.barraBoton \{ flex: 1 1 auto; \}/)
+  assert.match(barraCss, /\.vh \.barraEstados \.barraBoton \{ flex: 1 1 auto; min-width: var\(--tap\); \}/)
+  // Una palabra sola no se parte: «Recorrida» y «Revisitar» no se achican.
+  assert.match(barraCss, /\.vh \.barraEstados \.estado-recorrido,\n\.vh \.barraEstados \.estado-revisitar \{ flex-shrink: 0; \}/)
   assert.match(barraCss, /\.vh \.barraEstados,\n\.vh \.barraFila \{ margin-top: 4px; \}/)
-  // En pantallas angostas y con letra grande, de a dos y con el icono al lado.
-  assert.match(barraCss, /@media \(max-width: 359px\) \{\n\s+\.vh \.barraEstados \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/)
+  // Con letra grande (y por debajo de 300 px), de a dos y con el icono al lado.
+  assert.match(barraCss, /@media \(max-width: 299px\) \{\n\s+\.vh \.barraEstados \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/)
+  assert.match(barraCss, /\.vh\[data-texto="muy-grande"\] \.barraEstados \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/)
+})
+
+// ------------------------------------ limpieza visual: pantalla chica y grande
+test('marcando en la pestaña, el mapa ocupa lo que queda libre arriba de la barra fija (no queda tapada la franja)', async () => {
+  const { altoDelMapaMarcando, ALTO_MAPA_PESTANIA_PX, ALTO_MINIMO_MARCANDO_PX } = await import('../src/lib/encuadreMapa.ts')
+  // 375×740: encabezado de 85 px (+12 de aire) y la barra fija empieza en 411.
+  assert.equal(altoDelMapaMarcando({ techo: 97, piso: 411 }), 306)
+  // Con lugar de sobra no crece más que el mapa de siempre; sin lugar, no baja del mínimo.
+  assert.equal(altoDelMapaMarcando({ techo: 97, piso: 900 }), ALTO_MAPA_PESTANIA_PX)
+  assert.equal(altoDelMapaMarcando({ techo: 97, piso: 200 }), ALTO_MINIMO_MARCANDO_PX)
+  assert.match(vhCss, new RegExp(`\\.vh #mapa \\{ height: ${ALTO_MAPA_PESTANIA_PX}px;`))
+  // Se mide al empezar y al girar el teléfono; con una pregunta abierta no (el mapa se alejaría solo).
+  assert.equal(pagina.includes("if (!barra || barra.querySelector('.barraPregunta')) return"), true)
+  assert.equal(pagina.includes("caja.style.height = `${altoDelMapaMarcando({ techo: encabezado + 12, piso: barra.getBoundingClientRect().top })}px`"), true)
+  assert.equal(pagina.includes("caja.style.height = ''"), true)
+})
+
+test('mapa grande en pantalla ancha: la barra no se estira; en tableta va en la columna de 560 px y acostada, al costado', () => {
+  assert.equal(pagina.includes('className="sobre sobreMapa"'), true)
+  assert.match(vhCss, /@media \(min-width: 720px\) \{\n\s+\.vh \.sobreMapa > \.barraMarcado,\n\s+\.vh \.sobreMapa > \.sobrePie \{ padding-inline: max\(var\(--pad\), calc\(\(100% - 560px\) \/ 2\)\); \}/)
+  assert.match(vhCss, /@media \(min-width: 900px\) and \(min-aspect-ratio: 1\/1\) \{\n\s+\.vh \.sobreMapa:has\(> \.barraMarcado\) \{\n\s+display: grid; grid-template-columns: minmax\(0, 1fr\) 380px;/)
+  // El historial y las hojas no cambian: la regla es solo del mapa grande.
+  assert.doesNotMatch(vhCss.replace(/\/\*[\s\S]*?\*\//g, ''), /\.vh \.sobre:has\(> \.barraMarcado\)/)
 })
