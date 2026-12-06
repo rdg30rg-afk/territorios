@@ -111,8 +111,13 @@ const RPC_QUE_SOLO_LEEN = new Set([
   'resolve_login_email',
   'conductores_disponibles_para_salida_grupo',
   'territorios_disponibles_para_grupo',
+  'territorios_de_grupo',
+  'territorios_libres_para_grupo',
+  'mi_pedido_de_grupo',
 ])
-const RPC_QUE_CREAN = new Set(['crear_salida', 'crear_salidas_lote', 'reportar_error_cliente'])
+// `reportar_error_cliente` quedó afuera a propósito: un error de una versión a
+// medio escribir no es un error de los teléfonos y ensucia la tabla real.
+const RPC_QUE_CREAN = new Set(['crear_salida', 'crear_salidas_lote'])
 /** RPC que tocan una salida: solo pasan si la salida nació en la simulación. */
 const RPC_SOBRE_UNA_SALIDA = new Set(['editar_salida', 'borrar_salida', 'informar_resultado_salida'])
 /** Tablas donde se puede dar de alta una fila de prueba y después tocarla. */
@@ -175,6 +180,9 @@ function juzgar(url: URL, metodo: string, cuerpo: string | null): Veredicto {
     const nombre = ruta.slice('/rest/v1/rpc/'.length)
     if (RPC_QUE_SOLO_LEEN.has(nombre)) return { tipo: 'lectura' }
     if (RPC_QUE_CREAN.has(nombre)) return { tipo: 'permitida', registrar: true }
+    if (nombre === 'reportar_error_cliente') {
+      return { tipo: 'bloqueada', motivo: 'los errores de la simulación no se guardan en la base real' }
+    }
     let datos: Record<string, unknown> = {}
     try {
       datos = cuerpo ? (JSON.parse(cuerpo) as Record<string, unknown>) : {}
