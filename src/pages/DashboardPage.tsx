@@ -927,9 +927,9 @@ function UserAccessPanel() {
                 ...drivers.map((driver) => ({
                   valor: driver.id,
                   texto:
-                    driver.status !== 'activo'
-                      ? `${driver.full_name} (${driver.status})`
-                      : driver.full_name,
+                    driver.status === 'activo'
+                      ? driver.full_name
+                      : `${driver.full_name} (${driver.status === 'inactivo' ? 'desactivado' : 'pendiente'})`,
                 })),
               ]}
             />

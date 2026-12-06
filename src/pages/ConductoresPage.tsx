@@ -730,7 +730,7 @@ export function ConductoresPage() {
                   opciones={[
                     { valor: 'activo', texto: 'Activo' },
                     { valor: 'pendiente', texto: 'Pendiente' },
-                    { valor: 'inactivo', texto: 'Inactivo' },
+                    { valor: 'inactivo', texto: 'Desactivado (no se ofrece para salidas nuevas)' },
                   ]}
                 />
               </label>
