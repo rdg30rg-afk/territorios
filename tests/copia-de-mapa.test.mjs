@@ -6,6 +6,7 @@ import {
   leerAsignaciones,
   leerCopia,
   mensajeDeCopia,
+  copiaALaVista,
   pareceFaltaDeRed,
   serializarAsignaciones,
   serializarCopia,
@@ -104,4 +105,29 @@ test('se reconoce una falla de red aunque el teléfono diga que está en línea'
   assert.equal(pareceFaltaDeRed({ message: 'JWT expired', code: 'PGRST301' }, true), false)
   assert.equal(pareceFaltaDeRed({ message: 'permission denied for table manzana_lados' }, true), false)
   assert.equal(pareceFaltaDeRed(undefined, true), false)
+})
+
+// Ronda «después» (D): el aviso de la marca tapaba el «Sin señal», y al volver
+// la red el «Sin señal» seguía. Ahora la copia se ve siempre (no compite con
+// otros avisos) y, con la señal de vuelta, dice que se está actualizando.
+test('el aviso de la copia: siempre a la vista en el mapa, y «Volvió la señal» al volver', () => {
+  const copia = { guardadoEl: '2026-10-27T17:05:00.000Z', causa: 'red' }
+  assert.equal(copiaALaVista({ enMapa: false, copia, enLinea: false }), null)
+  assert.equal(copiaALaVista({ enMapa: true, copia: null, enLinea: false }), null)
+  assert.deepEqual(copiaALaVista({ enMapa: true, copia, enLinea: false }), copia)
+  const volvio = copiaALaVista({ enMapa: true, copia, enLinea: true })
+  assert.equal(volvio.causa, 'volvio')
+  assert.match(mensajeDeCopia(volvio.guardadoEl, volvio.causa), /^Volvió la señal · actualizando lo guardado el /)
+  // Una copia por otra causa (la base falló con señal) no cambia.
+  const otra = { ...copia, causa: 'otra' }
+  assert.deepEqual(copiaALaVista({ enMapa: true, copia: otra, enLinea: true }), otra)
+})
+
+test('regla del código: los avisos de la calle no se tapan entre sí y al volver la señal se recarga', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const pagina = await readFile(new URL('../src/pages/PredicacionPage.tsx', import.meta.url), 'utf8')
+  assert.match(pagina, /<AvisoDeCopia copia=\{copiaALaVista\(\{ enMapa, copia: copiaVisible, enLinea: online \}\)\} \/>/)
+  assert.match(pagina, /modo=\{enMapa && reciente && online && !marcasConError \? 'oculto' : modoDeEnvio\}/)
+  assert.doesNotMatch(pagina, /hayDeshacer \? 'oculto'/)
+  assert.match(pagina, /if \(online && hayCopia\.current\) setRevision\(\(valor\) => valor \+ 1\)/)
 })

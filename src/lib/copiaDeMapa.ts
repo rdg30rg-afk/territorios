@@ -128,6 +128,8 @@ export function formatearGuardadoEl(iso: string) {
 }
 
 export type CausaDeCopia = 'red' | 'otra'
+/** Lo que se muestra: además, «volvió la señal» mientras se actualiza. */
+export type CausaVisible = CausaDeCopia | 'volvio'
 
 /**
  * ¿La consulta falló por falta de señal? `navigator.onLine` solo sabe si hay
@@ -144,9 +146,26 @@ export function pareceFaltaDeRed(falla: unknown, enLinea: boolean) {
 }
 
 /** El aviso de arriba del mapa cuando se muestra la copia y no lo de la base. */
-export function mensajeDeCopia(guardadoEl: string, causa: CausaDeCopia) {
+export function mensajeDeCopia(guardadoEl: string, causa: CausaVisible) {
   const cuando = formatearGuardadoEl(guardadoEl)
+  if (causa === 'volvio') return `Volvió la señal · actualizando lo guardado el ${cuando}`
   return causa === 'red'
     ? `Sin señal · mostrando lo guardado el ${cuando}`
     : `No pudimos actualizar · mostrando lo guardado el ${cuando}`
+}
+
+/**
+ * El aviso de la copia que se ve. Antes iba un solo aviso por vez (Deshacer >
+ * envío > sin señal): sin señal, el aviso de la marca tapaba el «Sin señal»
+ * (ronda «después», D). Ahora se ve siempre que el mapa sale de la copia, y
+ * al volver la señal dice que se está actualizando (antes seguía «Sin señal»).
+ */
+export function copiaALaVista(datos: {
+  enMapa: boolean
+  copia: { guardadoEl: string; causa: CausaDeCopia } | null
+  enLinea: boolean
+}): { guardadoEl: string; causa: CausaVisible } | null {
+  const { enMapa, copia, enLinea } = datos
+  if (!enMapa || !copia) return null
+  return enLinea && copia.causa === 'red' ? { ...copia, causa: 'volvio' } : copia
 }

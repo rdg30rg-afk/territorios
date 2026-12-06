@@ -1,5 +1,5 @@
 import { Icono } from './Icono'
-import { mensajeDeCopia, type CausaDeCopia } from '../lib/copiaDeMapa'
+import { mensajeDeCopia, type CausaVisible } from '../lib/copiaDeMapa'
 import { describirPrecarga, type EstadoPrecarga } from '../lib/teselasPrecarga'
 
 /**
@@ -40,7 +40,7 @@ export function EstadoMapaSinSenal({
 export function AvisoDeCopia({
   copia,
 }: {
-  copia: { guardadoEl: string; causa: CausaDeCopia } | null
+  copia: { guardadoEl: string; causa: CausaVisible } | null
 }) {
   return (
     <div className="avisoCalle avisoSinSenal" role="status" hidden={!copia}>

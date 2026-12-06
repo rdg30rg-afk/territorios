@@ -44,7 +44,9 @@ export function textoDeEnvio(
   if (modo === 'oculto') return null
   if (modo === 'enviado') return { texto: 'Todo enviado', icono: 'completo' }
   const { cantidad, conError, enLinea } = datos
-  if (!enLinea) return { texto: `${marcas(cantidad)} esperando señal`, icono: 'sin-conexion' }
+  // «Sin señal» y la cuenta en un renglón (ronda «después», D: faltaba el
+  // «N marcas sin enviar» y el aviso de la marca tapaba el «Sin señal»).
+  if (!enLinea) return { texto: `Sin señal · ${marcas(cantidad)} sin enviar`, icono: 'sin-conexion' }
   if (conError) return { texto: `${marcas(cantidad)} sin enviar`, icono: 'error' }
   return { texto: `Enviando ${marcas(cantidad)}`, icono: 'guardar' }
 }
@@ -65,3 +67,4 @@ export function useModoDeEnvio(cantidad: number): ModoDeEnvio {
 
   return modo
 }
+

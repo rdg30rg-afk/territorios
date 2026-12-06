@@ -78,7 +78,7 @@ import {
   leerAsignacionesGuardadas,
   leerCopiaDeMapa,
 } from '../lib/almacenSinSenal'
-import { VERSION_COPIA, pareceFaltaDeRed, type CausaDeCopia } from '../lib/copiaDeMapa'
+import { VERSION_COPIA, copiaALaVista, pareceFaltaDeRed, type CausaDeCopia } from '../lib/copiaDeMapa'
 import {
   DURACION_DESHACER_MS,
   DURACION_DESHECHA_MS,
@@ -104,7 +104,7 @@ import {
 import { hayQueEncuadrar } from '../lib/encuadreMapa'
 import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
 import { BarraDeMarcado, BarraParaEmpezar, type PreguntaDeLaBarra } from '../components/BarraDeMarcado'
-import { textoDeEnvio, useModoDeEnvio } from '../lib/marcasPendientes'
+import { useModoDeEnvio } from '../lib/marcasPendientes'
 import { bloquearFondo, enfocarSinMover } from '../lib/vistaHermanoFondo'
 import { usePantallaEncendida } from '../lib/pantallaEncendida'
 import { useMapaSinSenal } from '../lib/useMapaSinSenal'
@@ -893,6 +893,14 @@ export function PredicacionPage() {
 
   // El mapa de la copia vale solo para el territorio que se guardó.
   const copiaVisible = desdeCopia && desdeCopia.territorioId === miTerritorio?.id ? desdeCopia : null
+  // Volvió la señal con el mapa sacado de la copia: se vuelve a pedir a la
+  // base. Antes nada lo pedía y «Sin señal» quedaba después de volver la red
+  // (ronda «después», D).
+  const hayCopia = useRef(false)
+  hayCopia.current = Boolean(copiaVisible)
+  useEffect(() => {
+    if (online && hayCopia.current) setRevision((valor) => valor + 1)
+  }, [online])
 
   // Guardar las teselas para usar sin señal. Si el mapa está saliendo de la
   // copia es que no hay red: no hay nada que bajar.
@@ -1703,14 +1711,16 @@ export function PredicacionPage() {
   const enMapa = vista === 'territorio' || Boolean(hoja)
   // Marcando en el mapa de la pestaña, la barra va fija abajo.
   const barraEnLaPestania = editando && vista === 'territorio' && !hoja
-  // Un solo aviso por vez. Prioridad: Deshacer > enviando > sin señal.
-  const hayDeshacer = enMapa && Boolean(reciente)
-  const hayEnvio = !hayDeshacer && Boolean(textoDeEnvio(modoDeEnvio, { cantidad: marcasEnCola, conError: marcasConError, enLinea: online }))
+  // Los tres avisos a la vez, un renglón cada uno (en la barra reemplazan al
+  // contador). Antes iba uno solo por vez y, sin señal, el de la marca tapaba
+  // el «Sin señal» y la cuenta de marcas sin enviar (ronda «después», D).
   const avisosCalle = (
     <>
-      <AvisoDeCopia copia={enMapa && !hayDeshacer && !hayEnvio ? copiaVisible : null} />
+      <AvisoDeCopia copia={copiaALaVista({ enMapa, copia: copiaVisible, enLinea: online })} />
       <MarcasPendientes
-        modo={hayDeshacer ? 'oculto' : modoDeEnvio}
+        // Con señal y sin error, «Enviando…» espera a que se vaya el aviso de
+        // la marca (es ruido). Sin señal o trabada, la cuenta se ve siempre.
+        modo={enMapa && reciente && online && !marcasConError ? 'oculto' : modoDeEnvio}
         cantidad={marcasEnCola}
         conError={marcasConError}
         enLinea={online}

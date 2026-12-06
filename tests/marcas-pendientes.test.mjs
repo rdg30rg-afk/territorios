@@ -26,10 +26,12 @@ test('un recorrido completo: marcar, esperar señal, enviar, desaparecer', () =>
   assert.ok(TODO_ENVIADO_MS >= 2000 && TODO_ENVIADO_MS <= 8000)
 })
 
-test('sin señal dice "esperando señal", con la cuenta bien dicha', () => {
+// Ronda «después» (D): sin señal faltaba «N marcas sin enviar» y el «Sin
+// señal» quedaba tapado. Ahora un renglón dice las dos cosas.
+test('sin señal dice «Sin señal · N marcas sin enviar», con la cuenta bien dicha', () => {
   const datos = (cantidad, extra = {}) => ({ cantidad, conError: false, enLinea: false, ...extra })
-  assert.deepEqual(textoDeEnvio('pendientes', datos(3)), { texto: '3 marcas esperando señal', icono: 'sin-conexion' })
-  assert.deepEqual(textoDeEnvio('pendientes', datos(1)), { texto: '1 marca esperando señal', icono: 'sin-conexion' })
+  assert.deepEqual(textoDeEnvio('pendientes', datos(3)), { texto: 'Sin señal · 3 marcas sin enviar', icono: 'sin-conexion' })
+  assert.deepEqual(textoDeEnvio('pendientes', datos(1)), { texto: 'Sin señal · 1 marca sin enviar', icono: 'sin-conexion' })
 })
 
 test('con señal dice que las está enviando, y si se trabó lo dice', () => {
@@ -42,7 +44,7 @@ test('con señal dice que las está enviando, y si se trabó lo dice', () => {
     { texto: '1 marca sin enviar', icono: 'error' },
   )
   // Sin señal manda la señal: con o sin error, esperan.
-  assert.equal(textoDeEnvio('pendientes', { cantidad: 1, conError: true, enLinea: false }).texto, '1 marca esperando señal')
+  assert.equal(textoDeEnvio('pendientes', { cantidad: 1, conError: true, enLinea: false }).texto, 'Sin señal · 1 marca sin enviar')
 })
 
 test('"Todo enviado" lleva el tilde, y oculto no muestra nada', () => {
