@@ -53,15 +53,29 @@ select public.assert_raises(
 select public.assert_raises($$select * from public.territorios_de_grupo()$$, '42501');
 reset role;
 
--- Un territorio retirado no se asigna.
-update public.territorios set retired_at = now() where id = '20000000-0000-0000-0000-000000000004';
-set role authenticated;
-select public.actuar_como('00000000-0000-0000-0000-000000000004');
-select public.assert_raises(
-  $$select public.asignar_territorio_a_grupo('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000004')$$,
-  '55000', 'El territorio está retirado');
-reset role;
-update public.territorios set retired_at = null where id = '20000000-0000-0000-0000-000000000004';
+-- Un territorio retirado no se asigna ni se ofrece. Sólo donde existe el retiro
+-- (20260921010000): en producción no está aplicado y la columna no existe.
+select exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'territorios' and column_name = 'retired_at'
+) as hay_retiro \gset
+\if :hay_retiro
+  update public.territorios set retired_at = now() where id = '20000000-0000-0000-0000-000000000004';
+  set role authenticated;
+  select public.actuar_como('00000000-0000-0000-0000-000000000004');
+  select public.assert_raises(
+    $$select public.asignar_territorio_a_grupo('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000004')$$,
+    '55000', 'El territorio está retirado');
+  select public.assert_true(
+    (select array_agg(name order by name) from public.territorios_libres_para_grupo('10000000-0000-0000-0000-000000000001'))
+      = array['2', '3'],
+    'Un territorio retirado se ofrece como libre');
+  reset role;
+  update public.territorios set retired_at = null where id = '20000000-0000-0000-0000-000000000004';
+  select 'con retiro' as variante;
+\else
+  select 'como producción: sin retiro' as variante;
+\endif
 set role authenticated;
 
 -- 2. El superintendente del grupo A le asigna el territorio 3. Dos veces es una.

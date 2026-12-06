@@ -15,9 +15,8 @@
 -- 1. Dónde se guarda. En la tabla que YA existe para eso y nadie usaba:
 --    `grupo_territorio` (20260902220000, «qué territorio le toca a cada grupo, y
 --    desde cuándo»): group_id, territory_id, vigente_desde, vigente_hasta, nota,
---    created_by. No se inventa un modelo paralelo. El retiro de territorios ya la
---    mira (`retiro_territorio_bloqueos`, disparador de retirados). Se le agrega
---    sólo quién lo devolvió y cuándo (`devuelto_por`, `devuelto_at`).
+--    created_by. No se inventa un modelo paralelo. Se le agrega sólo quién lo
+--    devolvió y cuándo (`devuelto_por`, `devuelto_at`).
 --    No se usan las reservas personales (son de UNA persona, con pedido y
 --    aprobación) ni las salidas (son de un día; el grupo conserva el territorio
 --    hasta devolverlo y puede tener más de uno).
@@ -45,6 +44,13 @@
 -- `grupo_territorio`, así que debería estar vacía de filas vigentes. Si las
 -- hubiera (una importación vieja) y chocaran con la regla 5, la migración se
 -- detiene sola con un mensaje y no cambia nada.
+--
+-- NO DEPENDE DEL RETIRO DE TERRITORIOS (20260921010000, escrita y sin aplicar
+-- en producción): no nombra `territorios.retired_at` como columna ni llama a sus
+-- funciones. Donde esa migración esté aplicada, un territorio retirado no se
+-- ofrece ni se asigna (y su `retiro_territorio_bloqueos` ya mira esta tabla);
+-- donde no, no hay territorios retirados y todo funciona igual. Tampoco depende
+-- de 20260906020000 (salidas por RPC), que nunca se aplica.
 --
 -- Aditiva e idempotente (aplicable dos veces). No toca datos.
 begin;
@@ -256,7 +262,7 @@ set row_security = off
 as $$
 declare
   v_id uuid;
-  v_retirado timestamptz;
+  v_retirado text;
   v_otro text;
 begin
   if not public.es_usuario_activo() then
@@ -274,7 +280,10 @@ begin
   end if;
 
   -- Mismo orden de candados que las reservas personales.
-  select retired_at into v_retirado from public.territorios where id = p_territory_id for update;
+  -- `to_jsonb` evita nombrar `retired_at` como columna: existe sólo donde se
+  -- aplicó 20260921010000 (retiro de territorios), y en producción no está.
+  select to_jsonb(t) ->> 'retired_at' into v_retirado
+  from public.territorios t where t.id = p_territory_id for update;
   if not found then
     raise exception 'El territorio no existe' using errcode = '22023';
   end if;
@@ -425,7 +434,7 @@ as $$
   select t.id, t.name
   from public.territorios t
   where public.es_responsable_de_grupo(p_group_id, auth.uid())
-    and t.retired_at is null
+    and (to_jsonb(t) ->> 'retired_at') is null
     and not exists (
       select 1 from public.territorio_personal_reservas r
       where r.territory_id = t.id and r.status = 'activa'
