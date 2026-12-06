@@ -209,7 +209,13 @@ function textoDelBorrador(guardadoEn: number | null): string {
   if (!guardadoEn) return 'Borrador compartido listo'
   const segundos = Math.max(1, Math.round((Date.now() - guardadoEn) / 1000))
   if (segundos < 60) return `Borrador compartido · hace ${segundos} s`
-  return `Borrador compartido · hace ${Math.round(segundos / 60)} min`
+  const minutos = Math.round(segundos / 60)
+  if (minutos < 60) return `Borrador compartido · hace ${minutos} min`
+  // Un borrador de hace tres semanas decía «hace 32001 min».
+  const horas = Math.round(minutos / 60)
+  if (horas < 24) return `Borrador compartido · hace ${horas} h`
+  const dias = Math.round(horas / 24)
+  return `Borrador compartido · hace ${dias} ${dias === 1 ? 'día' : 'días'}`
 }
 
 export function ProgramaSemanal({
