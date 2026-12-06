@@ -60,7 +60,10 @@ export function LoginPage() {
 
   const redirectTo = accessLanding(profile, moduleAccess, location.state?.from?.pathname)
 
-  if (isAuthenticated && !isLoading) {
+  // Pedir el enlace no exige estar afuera: quien llega con un enlace vencido
+  // puede tener la sesión abierta en este teléfono y aun así no saber su
+  // contraseña. Si acá lo rebotáramos a la app, no tendría cómo pedir otro.
+  if (isAuthenticated && !isLoading && mode !== 'olvide') {
     return <Navigate to={redirectTo} replace />
   }
 

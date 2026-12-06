@@ -184,3 +184,8 @@ test('si el enlace cae en otra dirección, igual se llega a la contraseña nueva
   assert.match(llegada, /auth\.getSession\(\)\.then\(llevar, llevar\)/)
   assert.doesNotMatch(llegada.replace(/const llevar = .*\n/, ''), /navegar\(/)
 })
+
+test('pedir otro enlace no rebota a quien ya tiene la sesión abierta', () => {
+  assert.match(login, /isAuthenticated && !isLoading && mode !== 'olvide'/)
+  assert.match(login, /get\('olvide'\) === '1' \? 'olvide' : 'login'/)
+})
