@@ -27,6 +27,7 @@ import { periodoAlAbrir } from './periodoAlAbrir'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Desplegable } from '../../components/Desplegable'
+import { Modal } from '../../components/Modal'
 import { Icono } from '../../components/Icono'
 import { decirElError } from '../../lib/decirElError'
 import {
@@ -276,6 +277,15 @@ export function ProgramaSemanal({
   const [periodoMovilAbierto, setPeriodoMovilAbierto] = useState(false)
   const [indiceFalta, setIndiceFalta] = useState(0)
   const [hojaMovil, setHojaMovil] = useState<HojaMovil | null>(null)
+  /* Las confirmaciones van en la ventana del panel, igual que en el resto de
+     Salidas: el cartel nativo del navegador a veces no se ve y no dice qué
+     hace cada botón. */
+  const [confirmacion, setConfirmacion] = useState<{
+    titulo: string
+    texto: string
+    boton: string
+    alConfirmar: () => void
+  } | null>(null)
   const focoAnterior = useRef<HTMLElement | null>(null)
   const hojaRef = useRef<HTMLDivElement | null>(null)
 
@@ -1237,14 +1247,21 @@ export function ProgramaSemanal({
     }
   }
 
-  const cerrarConfig = () => {
-    if (configEditada && !window.confirm('Hay cambios de la semana sin guardar. Si cerrás, se pierden.')) return
+  const cerrarConfigYa = () => {
     setConfigEditada(null)
     setConfigAbierta(false)
   }
+  const cerrarConfig = () => {
+    if (!configEditada) return cerrarConfigYa()
+    setConfirmacion({
+      titulo: 'Hay cambios sin guardar',
+      texto: 'Hay cambios de la semana sin guardar. Si cerrás, se pierden.',
+      boton: 'Cerrar sin guardar',
+      alConfirmar: cerrarConfigYa,
+    })
+  }
 
-  const descartar = () => {
-    if (!window.confirm('Se descarta todo lo armado en este período. La agenda no se toca.')) return
+  const descartarYa = () => {
     setBorrador((actual) => {
       const enPeriodo = (fecha: string) => fecha >= periodo.desde && fecha <= periodo.hasta
       const filasRestantes = Object.fromEntries(Object.entries(actual.filas).filter(([clave]) => !enPeriodo(clave.slice(0, 10))))
@@ -1258,6 +1275,12 @@ export function ProgramaSemanal({
     setPropuestaHecha(false)
     setMensaje('Borrador descartado.')
   }
+  const descartar = () => setConfirmacion({
+    titulo: 'Descartar borrador',
+    texto: 'Se descarta todo lo armado en este período. La agenda no se toca.',
+    boton: 'Descartar borrador',
+    alConfirmar: descartarYa,
+  })
 
   const deshacerPropuesta = () => {
     const siguientes = { ...filasBorrador }
@@ -1461,9 +1484,15 @@ export function ProgramaSemanal({
         <strong>{errorBorrador.texto}</strong>
         <button type="button" className="prog-enlace" onClick={() => {
           if (errorBorrador.conflicto) {
-            if (!window.confirm('Se cargarán los cambios de la otra sesión y se descartarán los cambios de esta pestaña.')) return
-            setBorradorCargado(false)
-            setRecargarBorrador((n) => n + 1)
+            setConfirmacion({
+              titulo: 'Cargar versión compartida',
+              texto: 'Se cargarán los cambios de la otra sesión y se descartarán los cambios de esta pestaña.',
+              boton: 'Cargar y descartar los míos',
+              alConfirmar: () => {
+                setBorradorCargado(false)
+                setRecargarBorrador((n) => n + 1)
+              },
+            })
           } else setErrorBorrador(null)
         }}>{errorBorrador.conflicto ? 'Cargar versión compartida' : 'Reintentar guardado'}</button>
       </div> : null}
@@ -2388,6 +2417,30 @@ export function ProgramaSemanal({
           </div>
         </div>
       ) : null}
+
+      <Modal
+        abierto={confirmacion !== null}
+        alCerrar={() => setConfirmacion(null)}
+        titulo={confirmacion?.titulo ?? 'Confirmar'}
+      >
+        <p>{confirmacion?.texto}</p>
+        <div className="form-actions">
+          <button type="button" className="secondary-button" onClick={() => setConfirmacion(null)}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="danger-button"
+            onClick={() => {
+              const hacer = confirmacion?.alConfirmar
+              setConfirmacion(null)
+              hacer?.()
+            }}
+          >
+            {confirmacion?.boton ?? 'Aceptar'}
+          </button>
+        </div>
+      </Modal>
     </section>
   )
 }
