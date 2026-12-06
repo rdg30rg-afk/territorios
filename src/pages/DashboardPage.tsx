@@ -778,7 +778,7 @@ function UserAccessPanel() {
           className="secondary-button pp-accion"
           onClick={() => abrirFicha(user)}
         >
-          {pendiente ? 'Revisar' : 'Editar'}
+          {user.requestOnly ? 'Ver' : pendiente ? 'Revisar' : 'Editar'}
         </button>
       </li>
     )
@@ -822,14 +822,25 @@ function UserAccessPanel() {
       )
     }
 
+    // Una solicitud sin cuenta no tiene nada para editar: se dice y listo.
+    if (soloPedido) {
+      return (
+        <div className="pp-ficha">
+          <p>
+            Pidió acceso pero su cuenta todavía no está creada: no hay nada que autorizar.
+            Si no puede entrar, fijate que haya confirmado el email.
+          </p>
+          <div className="form-actions">
+            <button type="button" className="primary-button" onClick={cerrarFicha}>
+              Entendido
+            </button>
+          </div>
+        </div>
+      )
+    }
+
     return (
       <div className="pp-ficha">
-        {soloPedido ? (
-          <p className="pp-nota">
-            Pidió acceso pero su cuenta todavía no está creada: no hay nada que autorizar. Si no puede entrar, fijate que haya confirmado el email.
-          </p>
-        ) : null}
-
         {puedeNivel ? (
           <fieldset className="pp-bloque" disabled={isSaving}>
             <legend>Nivel en el sistema</legend>
@@ -848,7 +859,7 @@ function UserAccessPanel() {
               </label>
             ))}
           </fieldset>
-        ) : soloPedido ? null : (
+        ) : (
           // Quien no puede cambiar el nivel no ve tres opciones apagadas:
           // ve cuál tiene la persona, qué puede hacer y quién lo cambia.
           <div className="pp-bloque">
@@ -871,7 +882,7 @@ function UserAccessPanel() {
             <Desplegable
               etiqueta="Grupo al que pertenece"
               valor={draft.groupId}
-              deshabilitado={isSaving || soloPedido}
+              deshabilitado={isSaving}
               alElegir={(valor) =>
                 cambia({
                   groupId: valor,
@@ -904,7 +915,7 @@ function UserAccessPanel() {
             <Desplegable
               etiqueta="Cargo en el grupo"
               valor={draft.cargo}
-              deshabilitado={isSaving || soloPedido || !draft.groupId || (ingresoPendiente && !draft.apruebaIngreso)}
+              deshabilitado={isSaving || !draft.groupId || (ingresoPendiente && !draft.apruebaIngreso)}
               alElegir={(valor) => cambia({ cargo: valor as CargoGrupo })}
               opciones={CARGOS.map((cargo) => ({ valor: cargo.valor, texto: cargo.nombre }))}
             />
@@ -937,7 +948,7 @@ function UserAccessPanel() {
           <p className="pp-nota">
             Conductor no es un nivel: es su ficha en Conductores. Vincularla le deja informar cómo salieron sus salidas.
           </p>
-          {!puedeCuenta && !soloPedido ? (
+          {!puedeCuenta ? (
             <p className="pp-nota">
               Es la cuenta de un administrador: su nivel, su conductor y su baja los cambia un superadministrador.
             </p>
@@ -959,7 +970,7 @@ function UserAccessPanel() {
             type="button"
             className="primary-button"
             onClick={() => void guardarFicha()}
-            disabled={isSaving || soloPedido || (user.access_status !== 'active' && !puedeCuenta)}
+            disabled={isSaving || (user.access_status !== 'active' && !puedeCuenta)}
           >
             {isSaving
               ? 'Guardando...'
