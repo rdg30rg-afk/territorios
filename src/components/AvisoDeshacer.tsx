@@ -1,5 +1,6 @@
 import { Icono } from './Icono'
 import { TEXTO_DESHECHO, type MarcaReciente } from '../lib/deshacerMarca'
+import { deshacerBlindado } from '../lib/blindajeToques'
 
 /**
  * "Marcaste la manzana B · Deshacer". Aviso de abajo, de 56 px, que dura 12
@@ -24,7 +25,7 @@ export function AvisoDeshacer({
         <>
           <Icono nombre="completo" tamaño={24} className="avisoCalleIcono" />
           <span className="avisoCalleTexto">{marca.texto}</span>
-          <button type="button" className="avisoCalleBoton" onClick={onDeshacer}>
+          <button type="button" className="avisoCalleBoton" onClick={deshacerBlindado(onDeshacer)}>
             <Icono nombre="deshacer" tamaño={22} />
             Deshacer
           </button>

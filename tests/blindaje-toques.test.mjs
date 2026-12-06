@@ -7,6 +7,7 @@ import {
   SELECTOR_CONTROLES,
   alTocarElMapa,
   crearBlindaje,
+  deshacerBlindado,
 } from '../src/lib/blindajeToques.ts'
 
 // Un elemento de mentira: `closest` contesta según dónde está.
@@ -78,4 +79,27 @@ test('regla del código: los tres mapas que marcan usan el blindaje y ninguno es
   assert.doesNotMatch(conductor, /\bmap\.on\('click'/)
   // La columna de «Dónde estoy» (botón, cartel y «Volver») sigue sin dejar pasar el toque.
   assert.match(donde, /L\.DomEvent\.disableClickPropagation\(caja\)/)
+})
+
+test('ronda «después» B: un toque en el mapa y enseguida «Deshacer» (84 ms) no borra la marca', async () => {
+  let fn
+  alTocarElMapa({ on: (_t, f) => { fn = f } }, () => {})
+  let deshechas = 0
+  const deshacer = deshacerBlindado(() => { deshechas++ })
+  fn({ originalEvent: { target: enMapa } })
+  deshacer()
+  assert.equal(deshechas, 0)
+  await new Promise((r) => setTimeout(r, ESPERA_TRAS_MARCA_MS + 20))
+  deshacer()
+  assert.equal(deshechas, 1)
+})
+
+test('regla del código: los dos «Deshacer» (barra y aviso) pasan por el blindaje', async () => {
+  const raiz = new URL('..', import.meta.url)
+  const [barra, aviso] = await Promise.all([
+    readFile(new URL('src/components/BarraDeMarcado.tsx', raiz), 'utf8'),
+    readFile(new URL('src/components/AvisoDeshacer.tsx', raiz), 'utf8'),
+  ])
+  assert.match(barra, /onClick=\{deshacerBlindado\(onDeshacer\)\}/)
+  assert.match(aviso, /onClick=\{deshacerBlindado\(onDeshacer\)\}/)
 })

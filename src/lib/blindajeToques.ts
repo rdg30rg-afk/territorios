@@ -92,6 +92,18 @@ type MapaConClick<E> = { on(tipo: 'click', fn: (e: E) => void): unknown }
 export function alTocarElMapa<E extends { originalEvent?: Event }>(mapa: MapaConClick<E>, fn: (e: E) => void) {
   escucharControles()
   mapa.on('click', (e) => {
-    if (toqueDelMapa(e)) fn(e)
+    if (!toqueDelMapa(e)) return
+    blindaje.marco()
+    fn(e)
   })
+}
+
+/**
+ * Envuelve un «Deshacer»: justo después de tocar el mapa no hace nada (el
+ * segundo toque de un doble toque no borra la marca recién puesta).
+ */
+export function deshacerBlindado(fn: () => void): () => void {
+  return () => {
+    if (blindaje.puedeDeshacer()) fn()
+  }
 }

@@ -7,6 +7,7 @@ import {
   type EstadoDeMarca,
   type ModoDeMarca,
 } from '../lib/marcadoFacil'
+import { deshacerBlindado } from '../lib/blindajeToques'
 import '../styles/barra-marcado.css'
 
 /**
@@ -128,7 +129,7 @@ export function BarraDeMarcado({
             </button>
           ))}
         </div>
-        <button type="button" className="barraBoton barraDeshacer" disabled={!puedeDeshacer} onClick={onDeshacer}>
+        <button type="button" className="barraBoton barraDeshacer" disabled={!puedeDeshacer} onClick={deshacerBlindado(onDeshacer)}>
           <Icono nombre="deshacer" tamaño={22} />
           Deshacer
         </button>
