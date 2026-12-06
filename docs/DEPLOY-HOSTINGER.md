@@ -1,5 +1,13 @@
 # Desarrollo en Hostinger
 
+## Publicación del 5 de diciembre de 2026 — mapas del hermano
+
+- Etiqueta `publicacion-2026-12-05`, commit `2160230` (en `version.json` figura el árbol de la copia limpia `216023048ba9`).
+- Qué entra: «Dónde estoy» con punto azul y precisión; nombres de calles en capa propia (MapLibre) encima de las manzanas; cuadras pintadas en paralelo al borde (pintado, toque y formulario del conductor usan la misma línea); toque que pregunta «¿la d o la e?» cuando es ambiguo; barra de marcado fija con Deshacer (ahora deshace también en la base) y contador; sin re-encuadre ni saltos; formulario del conductor que no pierde la selección; acceso que no saca al usuario ante una conexión lenta.
+- Pruebas: 909 bien, 0 fallas, 1 salteada (necesita la copia de datos). `tsc` limpio. 128 de 128 archivos verificados por SHA-256.
+- Sin migraciones. Vuelta atrás: republicar `publicacion-2026-11-14b`.
+- Detalle y pruebas con 4 personajes en `docs/mapas-hermano-2026-12/`.
+
 ## Publicación del 14 de noviembre de 2026 — arreglos de la auditoría y Mapas en solo lectura
 
 Publicado el tag `publicacion-2026-11-14` (commit `c1a5a1c`) con
