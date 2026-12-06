@@ -1467,39 +1467,53 @@ export function ProgramaSemanal({
           } else setErrorBorrador(null)
         }}>{errorBorrador.conflicto ? 'Cargar versión compartida' : 'Reintentar guardado'}</button>
       </div> : null}
-      <div className="prog-cabecera">
-        <div className="prog-cabecera-titulo">
-          <p className="eyebrow">Armar programa</p>
-          <h3>Salidas por día y horario</h3>
-        </div>
-        <div className="prog-acciones">
-          {lineaDeEstado}
-          {menuMas}
+      {/* Una sola barra: a la izquierda el período, a la derecha las acciones
+          (una sola principal) y, debajo, el renglón de estado. Antes eran
+          tres bloques apilados —«Armar programa / Salidas por día y
+          horario», el período y la invitación a proponer— y la tabla, que
+          es el trabajo, empezaba pasada la mitad de la pantalla. El título
+          ya lo da la página: acá no se repite. */}
+      <div className="prog-periodo">
+        <div className="prog-barra">
           <button
             type="button"
-            className="primary-button"
-            onClick={() => void guardar()}
-            disabled={!puedeGuardar}
+            className="prog-m-periodo-toggle"
+            aria-expanded={periodoMovilAbierto}
+            onClick={() => setPeriodoMovilAbierto((abierto) => !abierto)}
           >
-            <Icono nombre="guardar" tamaño={18} />
-            {textoBotonGuardar}
+            <span>Período</span>
+            <strong title={hayDiasPasadosEnElPeriodo ? 'Los días que ya pasaron no se programan: se arma desde hoy.' : undefined}>{PRESETS_PROGRAMA.find((p) => p.id === periodo.preset)?.etiqueta ?? 'Personalizado'} · {fechaCorta(desdeEfectivo)} – {fechaCorta(periodo.hasta)}{hayDiasPasadosEnElPeriodo ? ' (desde hoy)' : ''}</strong>
+            <span aria-hidden="true">{periodoMovilAbierto ? '⌃' : '⌄'}</span>
           </button>
+          <div className="prog-acciones">
+            {/* Mientras no haya nada tildado. Después de proponer, «Volver a
+                proponer» y «Deshacer» están en «Más». Lo que antes decía el
+                bloque «Este período se puede armar solo» va en el `title`. */}
+            {tildadas.length === 0 && !propuestaHecha ? (
+              <button
+                type="button"
+                className="prog-boton-propuesta"
+                onClick={() => proponer()}
+                disabled={!puedeProponer}
+                title="Este período se puede armar solo: propone por rotación y respeta los titulares. Nada se guarda hasta que apretés Guardar."
+              >
+                ✦ Proponer el programa
+              </button>
+            ) : null}
+            {menuMas}
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => void guardar()}
+              disabled={!puedeGuardar}
+            >
+              <Icono nombre="guardar" tamaño={18} />
+              {textoBotonGuardar}
+            </button>
+          </div>
+          {lineaDeEstado}
         </div>
-      </div>
-
-      <div className="prog-periodo">
-        <button
-          type="button"
-          className="prog-m-periodo-toggle"
-          aria-expanded={periodoMovilAbierto}
-          onClick={() => setPeriodoMovilAbierto((abierto) => !abierto)}
-        >
-          <span>Período</span>
-          <strong title={hayDiasPasadosEnElPeriodo ? 'Los días que ya pasaron no se programan: se arma desde hoy.' : undefined}>{PRESETS_PROGRAMA.find((p) => p.id === periodo.preset)?.etiqueta ?? 'Personalizado'} · {fechaCorta(desdeEfectivo)} – {fechaCorta(periodo.hasta)}{hayDiasPasadosEnElPeriodo ? ' (desde hoy)' : ''}</strong>
-          <span aria-hidden="true">{periodoMovilAbierto ? '⌃' : '⌄'}</span>
-        </button>
         <div className={periodoMovilAbierto ? 'prog-periodo-opciones abierto' : 'prog-periodo-opciones'}>
-        <p className="eyebrow">Período</p>
         <div className="prog-presets" role="group" aria-label="Período del programa">
           {PRESETS_PROGRAMA.map((opcion) => (
             <button
@@ -1563,23 +1577,6 @@ export function ProgramaSemanal({
         </div>
       ) : null}
       {mensaje ? <div className="form-feedback success">{mensaje}</div> : null}
-
-      {tildadas.length === 0 && !propuestaHecha ? (
-        <div className="prog-invitacion">
-          <div>
-            <strong>Este período se puede armar solo</strong>
-            <p>Propone por rotación y respeta los titulares. Nada se guarda hasta que apretés Guardar.</p>
-          </div>
-          <button
-            type="button"
-            className="prog-boton-propuesta"
-            onClick={() => proponer()}
-            disabled={!puedeProponer}
-          >
-            ✦ Proponer el programa
-          </button>
-        </div>
-      ) : null}
 
       <div className="prog-movil">
         <div className="prog-m-semanas" role="tablist" aria-label="Semana del programa">

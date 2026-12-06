@@ -2496,15 +2496,17 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
       <section className="page-header">
         <div>
           <h2>{groupServiceMode ? 'Salidas del grupo' : 'Salidas'}</h2>
-          <p className="lead">
-            {groupServiceMode
-              ? isGroupServiceDelegate
-                ? `Las salidas de ${currentServiceGroup ? getGroupLabel(currentServiceGroup) : 'tu grupo'}, sin pisarse con los demás.`
-                : 'Las salidas de cada grupo, y los territorios que reserva.'
-              : programaV2
-                ? 'Armá el programa con los horarios y conductores de siempre; ajustá cada excepción acá.'
+          {/* En «Armar programa» el título alcanza: la bajada no cambiaba
+              ninguna decisión y empujaba la tabla, que es el trabajo. */}
+          {programaV2 ? null : (
+            <p className="lead">
+              {groupServiceMode
+                ? isGroupServiceDelegate
+                  ? `Las salidas de ${currentServiceGroup ? getGroupLabel(currentServiceGroup) : 'tu grupo'}, sin pisarse con los demás.`
+                  : 'Las salidas de cada grupo, y los territorios que reserva.'
                 : 'Dónde y a qué hora se sale, y quién conduce.'}
-          </p>
+            </p>
+          )}
         </div>
       </section>
 
