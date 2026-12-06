@@ -22,7 +22,7 @@
 .vh .avisosCalle > .avisoCalle:not(:has(.avisoCalleBoton)) { min-height: 44px; }
 .vh .avisosCalle > .avisoCalle:has(.avisoCalleBoton) { padding-right: 6px; }
 /* La franja fija no tapa el final de la lista: se le deja lugar. */
-.vh:has(.avisosCalle:not(.enMapa) > .avisoCalle:not([hidden])) .vista.activa { padding-bottom: 150px; }
+.vh:has(.avisosCalle:not(.enMapa):not(.enBarra) > .avisoCalle:not([hidden])) .vista.activa { padding-bottom: 150px; }
 
 /* -------------------------------------------------- marcas rechazadas */
 .vh .rechazadas { margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
@@ -63,6 +63,8 @@
 .vh .manzana.aparte.noaccesible small { color: #6e2020; }
 .vh .punto.aparteRev { background: #b9d4f5; border: 2px dashed #1d4f8f; }
 .vh .punto.aparteNo { background: #f1c2c2; border: 2px dashed #8a2b2b; }
+/* Hecha con alguna cuadra aparte: verde claro, con el signo al lado. */
+.vh .punto.mixta { background: #c9efd9; border: 2px solid #0f6b47; }
 .vh .leyenda .glifo { font-weight: 800; }
 .vh .hoja[hidden] { display: none; }
 
@@ -81,6 +83,15 @@
 .vh .frase strong,
 .vh .frase small { min-width: 0; overflow-wrap: break-word; word-break: normal; }
 .vh .marcas { min-width: 0; }
+
+/* El encabezado se acomoda en dos renglones si hace falta: a 390 px con
+   «Muy grande», «Mi cuenta» aparece con texto y empujaba el botón «Letra»
+   74 px fuera de la pantalla (ronda «antes», A, C y D): no se podía volver
+   a la letra normal. Ahora los controles bajan a su renglón, a la derecha. */
+.vh .barra { flex-wrap: wrap; row-gap: 8px; }
+.vh .barra .marca { flex: 1 1 auto; min-width: 0; }
+.vh .barra-controles { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.vh .miCuenta.compacto .cuenta-resumen { min-width: 56px; }
 
 /* Tres tamaños: normal, grande y muy grande. En grande y muy grande las cifras
    van una abajo de la otra, así ninguna palabra se corta. */
@@ -173,17 +184,17 @@
 .vh .numeroGrande.sinSalida { line-height: 1.2; margin-bottom: 10px; }
 .vh .numeroGrande.sinSalida small { font-size: var(--t-lead); color: #fff; }
 
-/* ------------------------------ avisos sobre el mapa: uno solo, de 1 o 2 renglones */
+/* ------------------------------ avisos sobre el mapa: uno solo, con el texto entero */
+/* Antes el texto se cortaba a 2 renglones con «…» y lo que se perdía era
+   justo la letra o el estado: «Marcaste la cuadra 1 d…» (ronda «antes», A y
+   D). Ahora el texto entra completo, en los renglones que haga falta, y si
+   al lado no le queda lugar (letra «Muy grande»), el botón pasa abajo. */
 .vh .avisosCalle { flex-direction: column; flex-wrap: nowrap; gap: 0; }
-.vh .avisosCalle > .avisoCalle { flex: 0 0 auto; gap: 10px; padding: 6px 10px; min-height: var(--tap); font-size: var(--t-label); line-height: 1.2; }
-.vh .avisosCalle .avisoCalleTexto {
-  flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-}
-.vh .avisosCalle .avisoCalleBoton { flex: 0 0 auto; font-size: var(--t-label); padding: 0 14px; }
+.vh .avisosCalle > .avisoCalle { flex: 0 0 auto; flex-wrap: wrap; gap: 8px 10px; padding: 6px 10px; min-height: var(--tap); font-size: var(--t-label); line-height: 1.25; }
+.vh .avisosCalle .avisoCalleTexto { flex: 1 1 10em; min-width: 0; overflow: visible; white-space: normal; overflow-wrap: break-word; }
+.vh .avisosCalle .avisoCalleBoton { flex: 0 0 auto; margin-left: auto; font-size: var(--t-label); padding: 0 14px; }
 @media (max-width: 360px) {
-  .vh .avisosCalle > .avisoCalle { flex-wrap: nowrap; padding: 6px 8px; }
-  .vh .avisosCalle .avisoCalleTexto { flex: 1 1 0; }
-  .vh .avisosCalle .avisoCalleBoton { flex: 0 0 auto; }
+  .vh .avisosCalle > .avisoCalle { padding: 6px 8px; }
 }
 
 /* ------------------------------- qué se marca, dentro del mapa grande */

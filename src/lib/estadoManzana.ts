@@ -17,6 +17,13 @@ export type ResumenDeManzana = {
   tipo: TipoDeManzana
   /** Para `aparte`: qué dejó la manzana fuera de «recorrida». «Para revisitar» gana, porque pide volver. */
   aparte: 'revisitar' | 'no_accesible' | null
+  /**
+   * `aparte` con cuadras recorridas: la G con 2 recorridas, 1 para revisitar
+   * y 1 no accesible. Se pintaba entera de azul «revisitar», como si hubiera
+   * que volver a toda (ronda «antes», D). Cuenta igual que `aparte` (no le
+   * falta nada), pero se pinta como lo que es: casi toda hecha.
+   */
+  mixta: boolean
 }
 
 export function resumirManzana(
@@ -40,6 +47,7 @@ export function resumirManzana(
   return {
     total, recorridas, noAccesibles, revisitar, sinDato, tipo,
     aparte: tipo === 'aparte' ? (revisitar > 0 ? 'revisitar' : 'no_accesible') : null,
+    mixta: tipo === 'aparte' && recorridas > 0,
   }
 }
 

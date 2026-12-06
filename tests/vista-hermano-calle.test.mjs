@@ -228,8 +228,8 @@ test('la página arma la vista de la calle con los cuatro pedidos', () => {
   assert.match(pagina, /usePantallaEncendida\(editando && vista === 'territorio'\)/)
   // H3: aviso de deshacer y el camino de siempre (eventos nuevos, no borrado).
   assert.match(pagina, /<AvisoDeshacer marca=\{enMapa \? reciente : null\}/)
-  assert.match(pagina, /entradasParaDeshacer\(reciente\.cambios, miTerritorio\.id, profile\.id\)/)
-  assert.match(pagina, /await enqueue\(entrada\)/)
+  // Deshacer escribe todas las cuadras de una vez (todas o ninguna).
+  assert.match(pagina, /await enqueueAll\(conOrigenAdmin\(entradasParaDeshacer\(reciente\.cambios, territorioId, userId\)/)
   // H4: marcas pendientes a partir de la cola.
   assert.match(pagina, /const marcasEnCola = enCaminoLista\.length/)
   assert.match(pagina, /<MarcasPendientes[\s\S]*?enLinea=\{online\}/)

@@ -1,0 +1,141 @@
+// Marcar fácil (diciembre de 2026): reglas que se leen del código y de la CSS.
+// Lo que no se puede probar en Node sin navegador (no se levantan servidores)
+// se fija acá para que no vuelva: letra, tamaño de toque, nada de «…», el
+// encuadre que no se mueve solo y la barra con palabra e icono.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFile } from 'node:fs/promises'
+
+const leer = (ruta) => readFile(new URL(`../${ruta}`, import.meta.url), 'utf8')
+const [barraCss, marcadoCss, vhCss, pagina, salida, barra, volver] = await Promise.all([
+  leer('src/styles/barra-marcado.css'),
+  leer('src/styles/vista-hermano-marcado.css'),
+  leer('src/styles/vista-hermano.css'),
+  leer('src/pages/PredicacionPage.tsx'),
+  leer('src/components/SalidaCoverageForm.tsx'),
+  leer('src/components/BarraDeMarcado.tsx'),
+  leer('src/components/VolverAlTerritorio.tsx'),
+])
+
+/** Las reglas de un selector (el bloque entre llaves), sin comentarios. */
+function bloques(css, selector) {
+  const limpio = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const salida = []
+  const re = /([^{}]+)\{([^{}]*)\}/g
+  let m
+  while ((m = re.exec(limpio))) {
+    if (m[1].split(',').some((s) => s.trim() === selector)) salida.push(m[2])
+  }
+  return salida
+}
+/** El tamaño mínimo de letra de un `font:` en px (con clamp, el mínimo). */
+function letraMinima(declaracion) {
+  const clamp = declaracion.match(/clamp\(\s*(\d+(?:\.\d+)?)px/)
+  if (clamp) return Number(clamp[1])
+  const px = declaracion.match(/(\d+(?:\.\d+)?)px(?:\s*\/|\s)/)
+  return px ? Number(px[1]) : NaN
+}
+
+test('la medida de toque de la vista del hermano es 56 px', () => {
+  assert.match(vhCss, /--tap:\s*56px/)
+  assert.match(vhCss, /--t-label:\s*calc\(16px \* var\(--step\)\)/)
+})
+
+test('barra de marcado: letra de 16 px o más en todo lo que tiene letra', () => {
+  const fuentes = [...barraCss.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/font:\s*([^;]+);/g)].map((m) => m[1])
+  assert.ok(fuentes.length >= 5)
+  for (const f of fuentes) assert.ok(letraMinima(f) >= 16, `Letra chica: ${f}`)
+  assert.doesNotMatch(barraCss, /font-size:\s*(1[0-5]|[0-9])px/)
+})
+
+test('barra de marcado: todo lo que se toca mide 56 px (var(--tap)) y hay 12 px entre botones', () => {
+  for (const sel of ['.vh .barraBoton', '.vh .barraTerminar', '.vh .barraEmpezar', '.vh .volverAlTerritorio']) {
+    assert.ok(bloques(barraCss, sel).some((b) => /min-height:\s*var\(--tap\)/.test(b)), `Sin 56 px: ${sel}`)
+  }
+  for (const sel of ['.vh .barraEstados', '.vh .barraFila', '.vh .barraModos']) {
+    assert.ok(bloques(barraCss, sel).some((b) => /gap:\s*12px/.test(b)), `Sin 12 px entre botones: ${sel}`)
+  }
+  // El elegido no es solo color: en el componente cambia el icono por la tilde.
+  assert.match(barraCss, /\.barraBoton\[aria-pressed='true'\]/)
+  assert.match(barra, /nombre=\{estado === e\.valor \? 'tilde' : e\.icono\}/)
+})
+
+test('4: los avisos no se cortan con «…» en «Muy grande»: el texto se parte en renglones', () => {
+  const texto = bloques(marcadoCss, '.vh .avisosCalle .avisoCalleTexto').join(';')
+  assert.ok(texto, 'Falta la regla del texto del aviso')
+  assert.doesNotMatch(texto, /line-clamp|text-overflow:\s*ellipsis|white-space:\s*nowrap|overflow:\s*hidden/)
+  assert.match(texto, /white-space:\s*normal/)
+  assert.doesNotMatch(marcadoCss.replace(/\/\*[\s\S]*?\*\//g, ''), /-webkit-line-clamp/)
+})
+
+test('5: el encabezado se acomoda en dos renglones en vez de empujar «Letra» fuera de la pantalla', () => {
+  assert.ok(bloques(marcadoCss, '.vh .barra').some((b) => /flex-wrap:\s*wrap/.test(b)))
+  const controles = bloques(marcadoCss, '.vh .barra-controles').join(';')
+  assert.match(controles, /flex-wrap:\s*wrap/)
+  assert.match(controles, /max-width:\s*100%/)
+  assert.doesNotMatch(controles, /flex:\s*0 0 auto/)
+})
+
+test('3: el bloque de la cola arriba de la página solo aparece con un error o marcas rechazadas', () => {
+  assert.match(pagina, /<div className="hoja" hidden=\{!cola\.error && !rechazadas\.length\}>/)
+  // Lo que antes entraba y salía con cada marca y empujaba la página.
+  assert.doesNotMatch(pagina, /marcas guardadas`\} en este dispositivo/)
+  assert.doesNotMatch(pagina, /guardando…/)
+})
+
+test('2: el mapa de la pestaña se encuadra con hayQueEncuadrar, y no cuando llegan datos', () => {
+  assert.match(pagina, /if \(!hayQueEncuadrar\(encuadrado\.current, id, \{ ancho: caja\.clientWidth, alto: caja\.clientHeight \}, pedidoPorLaPersona\)\) return\s+m\.fitBounds\(encuadre, ENCUADRE\)/)
+  // `fitBounds(encuadre` solo en el encuadre y al crear el mapa (Leaflet necesita una vista).
+  assert.equal((pagina.match(/fitBounds\(encuadre/g) ?? []).length, 2)
+  // El mapa grande: el ResizeObserver depende del mapa creado, no de `formas`
+  // (que cambia con cada marca), y solo encuadra en el primer segundo sin toques.
+  assert.match(pagina, /if \(!tocado && Date\.now\(\) - desde < 1200 && limitesRef\.current\) m\.fitBounds\(limitesRef\.current, ENCUADRE\)[\s\S]{0,200}\}, \[mapaVivo\]\)/)
+})
+
+test('6: la manzana mixta tiene su propio dibujo y su entrada en la leyenda', () => {
+  assert.match(pagina, /if \(r\.mixta\) \{/)
+  assert.match(marcadoCss, /\.punto\.mixta/)
+})
+
+test('7: «Volver al territorio» está en el mapa de la pestaña, en el grande y en el del conductor', () => {
+  assert.equal((pagina.match(/<VolverAlTerritorio/g) ?? []).length, 2)
+  assert.match(pagina, /onVolver=\{\(\) => encuadrarPestania\(true\)\}/)
+  assert.match(salida, /<VolverAlTerritorio/)
+  assert.match(volver, /Volver al territorio/)
+})
+
+test('8: el formulario del conductor no se recarga cuando la cola confirma algo', () => {
+  assert.match(salida, /\}, \[editing, allowed, outing\.terrId, revision\]\)/)
+  // `remoteRevision` solo pone al día lo ya informado, en un efecto aparte.
+  const usos = salida.split('\n').filter((l) => l.includes('remoteRevision') && !/^\s*(\*|\/\/)/.test(l))
+  assert.ok(usos.length > 0)
+  assert.ok(usos.every((l) => /remoteVista|\[queue\.remoteRevision, editing, allowed, outing\.terrId\]/.test(l)), usos.join('\n'))
+})
+
+test('la misma barra para el publicador (pestaña y mapa grande) y para el conductor, sin menús plegados', () => {
+  assert.equal((pagina.match(/<BarraDeMarcado/g) ?? []).length, 2)
+  assert.match(salida, /<BarraDeMarcado/)
+  assert.match(pagina, /<BarraDeMarcado\s+fija/)
+  assert.doesNotMatch(pagina, /marcandoAhora/)
+  assert.match(pagina, /contador=\{contadorDeManzanas\(/)
+})
+
+test('cada botón de la barra y de «Volver» lleva icono y palabra', () => {
+  for (const [nombre, fuente] of [['BarraDeMarcado', barra], ['VolverAlTerritorio', volver]]) {
+    const botones = fuente.split('<button').slice(1).map((b) => b.slice(0, b.indexOf('</button>')))
+    assert.ok(botones.length > 0, nombre)
+    for (const b of botones) {
+      assert.match(b, /<Icono /, `${nombre}: botón sin icono`)
+      // Después del icono va la palabra (texto o una expresión con texto).
+      assert.match(b.slice(b.lastIndexOf('/>') + 2), /[A-Za-zÁÉÍÓÚáéíóúñ]|\{[^}]+\}/, `${nombre}: botón sin palabra`)
+    }
+  }
+})
+
+test('al marcar: señal en el lugar, vibración y aviso, también en el mapa del conductor', () => {
+  for (const fuente of [pagina, salida]) {
+    assert.match(fuente, /mostrarSenalDeMarca\(/)
+    assert.match(fuente, /vibrarAlMarcar\(/)
+  }
+  assert.match(pagina, /await enqueueAll\(conOrigenAdmin\(entradasDeMarca\(/)
+})

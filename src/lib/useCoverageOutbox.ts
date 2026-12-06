@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CreateOutbox, mensajeSiFaltaHabilitarOrigen, type CoverageInput, type CoverageOutbox, type CoverageQueuedEvent } from './coverageOutbox'
+import { confirmadasAlDesaparecer } from './conciliarCobertura'
 import { supabase } from './supabase'
 
 const DEV = 'rkmioktcsgqqjshrlkmy'
@@ -11,6 +12,24 @@ export function useCoverageOutbox(userId: string | undefined) {
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [remoteRevision, setRemoteRevision] = useState(0)
+  // Lo último que se leyó de la cola y lo que esta pestaña ya sabe confirmado.
+  // Una marca que desaparece de la cola sin haber estado rechazada la confirmó
+  // otra pestaña: se sigue mostrando como confirmada (ver conciliarCobertura).
+  const conocidas = useRef<CoverageQueuedEvent[]>([])
+  const yaConfirmadas = useRef(new Set<string>())
+  const verCola = useCallback((box: CoverageOutbox) => {
+    const ahora = box.getEvents()
+    const deOtra = confirmadasAlDesaparecer(conocidas.current, ahora).filter(e => !yaConfirmadas.current.has(e.id))
+    conocidas.current = ahora
+    if (deOtra.length) {
+      for (const e of deOtra) yaConfirmadas.current.add(e.id)
+      const ids = new Set(deOtra.map(e => e.id))
+      const nuevas = deOtra.map(e => ({ ...e, confirmationOrder: ++confirmationOrder.current }))
+      setConfirmed(previous => [...previous.filter(e => !ids.has(e.id)), ...nuevas])
+    }
+    setEvents(ahora)
+    return { ahora, deOtra }
+  }, [])
 
   const sync = useCallback(async (forzar = false) => {
     const scope = active.current
@@ -23,17 +42,30 @@ export function useCoverageOutbox(userId: string | undefined) {
     try {
       const result = await scope.box.drain(undefined, { ignoreBackoff: forzar })
       if (scope.live && result.confirmed) setRemoteRevision(value => value + 1)
-      if (scope.live) { setEvents(scope.box.getEvents()); setError(null) }
+      if (scope.live) { verCola(scope.box); setError(null) }
     } catch (failure) {
       if (scope.live) setError(failure instanceof Error ? failure.message : 'No se pudo sincronizar la cobertura.')
     } finally {
       scope.running = false
       if (scope.live) setSending(false)
     }
-  }, [])
+    // Una marca que se encoló justo cuando terminaba este envío (por ejemplo,
+    // un «Deshacer» al final) no puede quedar esperando a que pase otra cosa:
+    // si quedó alguna lista para salir, se envía ya.
+    try {
+      const ahora = Date.now()
+      if (scope.live && scope.box.getEvents().some(e => e.status === 'pending' && !(e.nextAttemptAt && e.nextAttemptAt > ahora))) {
+        window.setTimeout(() => void otraVez.current(), 0)
+      }
+    } catch { /* El error de lectura ya lo muestra la cola. */ }
+  }, [verCola])
+  const otraVez = useRef<() => Promise<void>>(async () => {})
+  otraVez.current = sync
 
   useEffect(() => {
     setEvents([]); setConfirmed([]); setError(null); setSending(false)
+    conocidas.current = []
+    yaConfirmadas.current = new Set()
     if (!userId || !supabase) return
     let scope: NonNullable<typeof active.current>
     try {
@@ -64,6 +96,7 @@ export function useCoverageOutbox(userId: string | undefined) {
             return { confirmed: false, error: response.error.message, transient: !definitivo }
           }
           if (response.data !== event.id) return { confirmed: false, error: 'El servidor no confirmó el identificador de la marca.' }
+          yaConfirmadas.current.add(event.id)
           if (scope.live) {
             const order = ++confirmationOrder.current
             setConfirmed(previous => [...previous.filter(e => e.id !== event.id), { ...event, confirmationOrder: order }])
@@ -73,25 +106,28 @@ export function useCoverageOutbox(userId: string | undefined) {
       })
       scope = { userId, box, live: true, running: false }
       active.current = scope
-      setEvents(box.getEvents())
+      conocidas.current = box.getEvents()
+      setEvents(conocidas.current)
     } catch (failure) {
       active.current = null
       setError(failure instanceof Error ? failure.message : 'No se pudo abrir la cola de marcas.')
       return
     }
     const refresh = (forzar = false) => {
-      try { setEvents(scope.box.getEvents()) } catch (failure) { setError(String(failure)) }
+      try { verCola(scope.box) } catch (failure) { setError(String(failure)) }
       void sync(forzar)
     }
-    let knownIds = new Set(scope.box.getEvents().map(event => event.id))
     const storageChanged = (event: StorageEvent) => {
       if (event.key === scope.box.key || event.key === null) {
+        // Otra pestaña confirmó (o descartó) marcas: se vuelve a pedir la foto
+        // de la base. Mientras tanto, lo confirmado se sigue mostrando.
         try {
-          const nextIds = new Set(scope.box.getEvents().map(item => item.id))
-          if ([...knownIds].some(id => !nextIds.has(id))) setRemoteRevision(value => value + 1)
-          knownIds = nextIds
+          const antes = new Set(conocidas.current.map(item => item.id))
+          const { ahora } = verCola(scope.box)
+          const siguen = new Set(ahora.map(item => item.id))
+          if ([...antes].some(id => !siguen.has(id))) setRemoteRevision(value => value + 1)
         } catch (failure) { setError(String(failure)) }
-        refresh()
+        void sync()
       }
     }
     const alVolverLaSenal = () => refresh(true)
@@ -114,28 +150,36 @@ export function useCoverageOutbox(userId: string | undefined) {
       window.removeEventListener('focus', alVolverAlFoco)
       window.removeEventListener('beforeunload', beforeUnload)
     }
-  }, [userId, sync])
+  }, [userId, sync, verCola])
 
   const enqueue = useCallback(async (input: CoverageInput) => {
     const scope = active.current
     if (!scope?.live || scope.userId !== input.informado_por) throw new Error('No se pudo abrir la cola para esta cuenta.')
     const event = await scope.box.enqueue(input)
-    if (scope.live) setEvents(scope.box.getEvents())
+    if (scope.live) verCola(scope.box)
     // Quien llama encola todos los lados primero y después pide sync.
     return event
-  }, [])
+  }, [verCola])
+  /** Varias cuadras en una sola escritura: todas o ninguna, y la pantalla las pinta juntas. */
+  const enqueueAll = useCallback(async (inputs: readonly CoverageInput[]) => {
+    const scope = active.current
+    if (!scope?.live || inputs.some(input => scope.userId !== input.informado_por)) throw new Error('No se pudo abrir la cola para esta cuenta.')
+    const nuevos = await scope.box.enqueueAll(inputs)
+    if (scope.live) verCola(scope.box)
+    return nuevos
+  }, [verCola])
   const retry = useCallback(async () => {
     const scope = active.current
     if (!scope?.live) return
-    try { await scope.box.retryErrors(); setEvents(scope.box.getEvents()); await sync(true) }
+    try { await scope.box.retryErrors(); verCola(scope.box); await sync(true) }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'No se pudo reintentar.') }
-  }, [sync])
+  }, [sync, verCola])
   const discard = useCallback(async (ids?: string[]) => {
     const scope = active.current
     if (!scope?.live) return 0
     try {
       const quitadas = await scope.box.discard(ids)
-      setEvents(scope.box.getEvents())
+      verCola(scope.box)
       if (quitadas) setRemoteRevision(value => value + 1)
       setError(null)
       return quitadas
@@ -143,7 +187,7 @@ export function useCoverageOutbox(userId: string | undefined) {
       setError(failure instanceof Error ? failure.message : 'No se pudo descartar.')
       return 0
     }
-  }, [])
+  }, [verCola])
   // Reintento automático: la marca en espera por mala señal vuelve a salir
   // sola cuando se cumple su espera, sin que nadie toque nada.
   useEffect(() => {
@@ -159,5 +203,5 @@ export function useCoverageOutbox(userId: string | undefined) {
   const acknowledgeSnapshot = useCallback((order: number) => {
     setConfirmed(previous => previous.filter(event => event.confirmationOrder > order))
   }, [])
-  return { events, confirmed, error, sending, remoteRevision, enqueue, sync, retry, discard, checkpoint, acknowledgeSnapshot }
+  return { events, confirmed, error, sending, remoteRevision, enqueue, enqueueAll, sync, retry, discard, checkpoint, acknowledgeSnapshot }
 }

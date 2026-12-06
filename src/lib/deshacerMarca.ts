@@ -9,8 +9,12 @@
  */
 import type { CoverageInput } from './coverageOutbox.ts'
 
-/** Cuánto dura el aviso con el botón. */
-export const DURACION_DESHACER_MS = 8000
+/**
+ * Cuánto dura el aviso con el botón. Eran 8 s: con sol, guantes o el dedo
+ * lento no alcanzaba (meta M10 del plan: 10 s o más). Igual, el botón
+ * «Deshacer» de la barra de marcado sigue a mano después de que el aviso se va.
+ */
+export const DURACION_DESHACER_MS = 12000
 /** Cuánto dura el "Listo" que confirma que se deshizo. */
 export const DURACION_DESHECHA_MS = 3000
 
@@ -94,12 +98,16 @@ export function entradasParaDeshacer(
 
 export type Alcance =
   | { tipo: 'manzana'; etiqueta: string }
-  | { tipo: 'cuadra'; numero: number; etiqueta: string }
+  /** `rumbo`: «de arriba», «de la izquierda»… cuando es el único de su manzana. */
+  | { tipo: 'cuadra'; numero: number; etiqueta: string; rumbo?: string | null }
 
 export function describirAlcance(alcance: Alcance) {
   const rotulo = alcance.etiqueta.trim().toUpperCase()
   const manzana = rotulo ? `la manzana ${rotulo}` : 'una manzana sin rótulo'
-  return alcance.tipo === 'manzana' ? manzana : `la cuadra ${alcance.numero} de ${manzana}`
+  if (alcance.tipo === 'manzana') return manzana
+  // «La cuadra 3» no se ve en el mapa; «la de arriba», sí. El número queda
+  // solo cuando dos cuadras de la manzana miran para el mismo lado.
+  return alcance.rumbo ? `la cuadra ${alcance.rumbo} de ${manzana}` : `la cuadra ${alcance.numero} de ${manzana}`
 }
 
 /** "Marcaste la manzana B", dicho según el estado informado. */
@@ -113,12 +121,32 @@ export function textoDeMarca(estado: EstadoDeCobertura, alcance: Alcance) {
   }
 }
 
+/**
+ * Tocar algo que ya estaba así no cambia nada, pero se dice: antes no pasaba
+ * nada a la vista y era un «error mudo» (un toque en el borde que eligió la
+ * manzana de al lado, ya recorrida, y nadie se enteraba).
+ */
+export function textoSinCambio(estado: EstadoDeCobertura, alcance: Alcance) {
+  const donde = describirAlcance(alcance)
+  const inicio = donde.charAt(0).toUpperCase() + donde.slice(1)
+  switch (estado) {
+    case 'recorrido': return `${inicio} ya estaba recorrida: no cambió nada`
+    case 'no_accesible': return `${inicio} ya estaba como no accesible: no cambió nada`
+    case 'revisitar': return `${inicio} ya estaba para revisitar: no cambió nada`
+    case 'sin_dato': return `${inicio} no tenía marca: no cambió nada`
+  }
+}
+
 export const TEXTO_DESHECHO = 'Listo, quedó como estaba'
 
 export type MarcaReciente = {
   id: number
   texto: string
   cambios: CambioDeMarca[]
-  /** `deshecha`: ya se apretó el botón; se muestra la confirmación y nada más. */
-  fase: 'reciente' | 'deshecha'
+  /**
+   * `deshecha`: ya se apretó el botón; se muestra la confirmación y nada más.
+   * `sin-cambio`: el toque cayó en algo que ya estaba así; se dice y no hay
+   * nada que deshacer.
+   */
+  fase: 'reciente' | 'deshecha' | 'sin-cambio'
 }

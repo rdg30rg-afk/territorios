@@ -1,0 +1,119 @@
+/* Vista del hermano: la barra de marcado (publicador y conductor).
+
+   Mismas tres reglas que el resto de la vista:
+   1. Nada por debajo de 16 px (con «Muy grande», 20,8 px o más).
+   2. Todo lo que se toca mide 56 px de alto como mínimo; 12 px entre botones.
+   3. El color nunca va solo: cada botón tiene icono y palabra, y el estado
+      activo se dice con palabras arriba («Marcando: …») y con la tilde.
+
+   Lo cubre tests/marcado-facil-reglas.test.mjs, que lee este archivo. */
+
+.vh .barraMarcado {
+  display: grid; gap: 10px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface); color: var(--fg);
+  border-top: 2px solid var(--ink);
+}
+/* En el mapa de la pestaña va pegada arriba de las pestañas de abajo. */
+.vh .barraMarcado.fija {
+  position: fixed; left: 0; right: 0; z-index: 60;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  width: 100%; max-width: 560px; margin-inline: auto;
+  padding-bottom: 10px;
+  border: 2px solid var(--ink); border-radius: 18px 18px 0 0;
+  box-shadow: 0 -6px 18px rgba(22, 25, 29, .18);
+}
+/* La barra fija no tapa el final de la página: se le deja lugar. */
+.vh:has(.barraMarcado.fija) .vista.activa { padding-bottom: 360px; }
+
+/* Los avisos (Deshacer, envío) van adentro, arriba de los botones. */
+.vh .avisosCalle.enBarra { position: static; padding: 0; max-width: none; margin: 0; }
+.vh .avisosCalle.enBarra:not(:has(> .avisoCalle:not([hidden]))) { display: none; }
+
+.vh .barraArriba { display: flex; align-items: center; gap: 12px; }
+.vh .barraActivo {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0;
+  font: 600 clamp(16px, var(--t-label), 21px)/1.25 Urbanist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.vh .barraActivo .icono { flex: 0 0 auto; }
+.vh .barraActivo strong { font-weight: 800; }
+.vh .barraActivo.estado-revisitar { color: #173f73; }
+.vh .barraActivo.estado-no_accesible { color: #6e2020; }
+.vh .barraActivo.estado-sin_dato { color: #6e2020; }
+
+.vh .barraEstados { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.vh .barraFila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.vh .barraModos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+.vh .barraBoton,
+.vh .barraTerminar,
+.vh .barraEmpezar {
+  min-width: 0; min-height: var(--tap); margin: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 6px 4px; border: 2px solid var(--line); border-radius: 14px; cursor: pointer;
+  background: #fff; color: var(--ink);
+  font: 700 clamp(16px, var(--t-label), 21px)/1.15 Urbanist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-wrap: normal; word-break: normal; hyphens: none; text-align: center;
+}
+/* El elegido: oscuro y con la tilde en lugar de su icono (no solo color). */
+.vh .barraBoton[aria-pressed='true'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.vh .barraBoton:disabled { opacity: .55; cursor: default; }
+.vh .barraDeshacer:not(:disabled) { background: var(--lime); border-color: var(--ink); }
+
+.vh .barraTerminar { flex: 0 0 auto; flex-direction: row; gap: 6px; padding: 0 14px; background: var(--ink); color: #fff; border-color: var(--ink); }
+.vh .barraEmpezar { width: 100%; flex-direction: row; gap: 10px; border: 2px dashed var(--ink); }
+
+.vh .barraContador {
+  display: flex; align-items: center; gap: 8px; margin: 0; color: var(--fg-2);
+  font: 600 clamp(16px, var(--t-label), 21px)/1.25 Urbanist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.vh .barraContador .icono { flex: 0 0 auto; }
+
+/* Letra grande: los estados de a dos, para que cada palabra entre entera. */
+.vh[data-texto="grande"] .barraEstados,
+.vh[data-texto="muy-grande"] .barraEstados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 340px) {
+  .vh .barraEstados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ------------------------------------------- volver al territorio */
+.vh .cajaDeMapa { position: relative; }
+.vh .volverAlTerritorio {
+  position: absolute; top: 10px; right: 10px; z-index: 1000;
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: var(--tap); width: auto; max-width: calc(100% - 90px); margin: 0; padding: 0 16px;
+  border: 2px solid var(--ink); border-radius: 14px; cursor: pointer;
+  background: #fff; color: var(--ink);
+  font: 700 clamp(16px, var(--t-label), 21px)/1.15 Urbanist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 3px 10px rgba(22, 25, 29, .28);
+}
+.vh .volverAlTerritorio[hidden] { display: none; }
+
+/* -------------------------------------- señal en el lugar marcado */
+/* Un destello corto sobre lo que se acaba de marcar, con la tilde. */
+.vh .senalDeMarca {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 40px; min-height: 40px; padding: 0 10px; border-radius: 999px;
+  background: #fff; color: var(--ink); border: 3px solid var(--ink);
+  font: 800 clamp(16px, var(--t-label), 21px)/1 Urbanist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+  animation: senalDeMarca 1.6s ease-out forwards;
+}
+@keyframes senalDeMarca {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  70% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vh .senalDeMarca { animation: none; }
+}
+
+/* ------------------------------------------- el mapa del conductor */
+/* La misma barra, pegada abajo mientras se ve el mapa del formulario. */
+.vh .recorrido-salida .barraMarcado { position: sticky; bottom: 0; z-index: 5; border: 2px solid var(--ink); border-radius: 18px; }
+/* El mapa ya no es una estampilla: más alto, con + y − que se pueden tocar. */
+.vh .recorrido-salida .recorrido-mapa { height: 360px; }
+.vh .recorrido-salida .recorrido-mapa .leaflet-control-container .leaflet-control { pointer-events: auto; }
+.vh .recorrido-lista-titulo { margin: 0 0 8px; font: 600 clamp(16px, var(--t-label), 21px)/1.25 Urbanist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--fg-2); }
+.vh .recorrido-lista > div > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
