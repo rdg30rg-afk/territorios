@@ -4,7 +4,26 @@ import { Desplegable } from './Desplegable'
 import { supabase } from '../lib/supabase'
 import { readAllRows } from '../lib/readAllRows'
 import { suggestTerritories, type TerritoryCoverage } from '../lib/territorySuggestions'
+import { formatearPorcentaje } from '../lib/inicioAvisos'
 import { Icono } from './Icono'
+
+type Sugerencia = ReturnType<typeof suggestTerritories>[number]
+
+// Quien decide qué territorio dar pregunta «¿cuánto falta?», no «¿cuánto se
+// hizo?»: la fila lo dice en ese orden.
+function cuantoFalta(row: Sugerencia) {
+  if (row.category !== 'completar') return row.reason
+  const total = Number(row.lados)
+  const faltan = total - Number(row.lados_hechos)
+  if (!Number.isInteger(faltan) || faltan < 0) return row.reason
+  return `${faltan === 1 ? 'Falta 1 cuadra' : `Faltan ${faltan} cuadras`} de ${total} · ${formatearPorcentaje(row.percent ?? 0)} recorrido`
+}
+
+function ultimaMarca(age: number | null) {
+  if (age === null) return 'Sin fecha de última marca'
+  if (age === 0) return 'Última marca hoy'
+  return `Última marca hace ${age} ${age === 1 ? 'día' : 'días'}`
+}
 
 export function TerritorySuggestions() {
   const [rows,setRows] = useState<ReturnType<typeof suggestTerritories> | null>(null)
@@ -72,24 +91,22 @@ export function TerritorySuggestions() {
       : visible.length===0 ? <p className="table-hint">No hay territorios en este grupo.</p>
       : <ul className="para-revisar-lista">{displayed.map(row=>
         <li key={row.territory_id}>
-          <Link to={`/mapas?territorio=${encodeURIComponent(row.territory_id)}`}>
+          <Link to={`/mapas?vista=cobertura&territorio=${encodeURIComponent(row.territory_id)}`}>
             <strong>Territorio {row.name}</strong>
-            <span>{row.reason}</span>
-            <small>{row.age===null ? 'Sin fecha de última marca'
-              : row.age===0 ? 'Última marca hoy'
-              : `Hace ${row.age} ${row.age===1 ? 'día' : 'días'}`}</small>
+            <span>{cuantoFalta(row)}</span>
+            <small>{ultimaMarca(row.age)}</small>
             <Icono nombre="territorios" tamaño={20} className="para-revisar-flecha" />
           </Link>
         </li>)}</ul>}
 
-    <div className="para-revisar-pie">
-      {visible.length > 5 ? (
+    {/* Cada fila ya abre su territorio en Cobertura. Los dos accesos del pie
+        («Revisar los mapas», «Abrir el programa») repetían el menú lateral. */}
+    {visible.length > 5 ? (
+      <div className="para-revisar-pie">
         <button type="button" className="secondary-button" onClick={()=>setShowAll(value=>!value)}>
-          {showAll ? 'Ver sólo cinco' : `Ver todos (${visible.length})`}
+          {showAll ? 'Ver solo cinco' : `Ver todos (${visible.length})`}
         </button>
-      ) : null}
-      <Link className="secondary-button" to="/mapas">Revisar los mapas</Link>
-      <Link className="secondary-button" to="/salidas">Abrir el programa</Link>
-    </div>
+      </div>
+    ) : null}
   </section>
 }

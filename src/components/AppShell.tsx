@@ -101,13 +101,14 @@ export function AppShell() {
         <section className="user-card">
           <p className="eyebrow">Sesión</p>
           <strong>{profile?.full_name || user?.email || 'Usuario'}</strong>
+          {/* Decía «Rol: admin · Módulos: acceso completo»: el nombre interno
+              del rol y una lista que el menú de arriba ya muestra. */}
           <small>
-            Rol: {profile?.role ?? 'pendiente'} · Módulos:{' '}
             {adminPanel
-              ? 'acceso completo'
+              ? 'Acceso a todo el panel'
               : moduleAccess.length > 0
-                ? moduleAccess.map((clave) => moduloNombre[clave] ?? clave).join(', ')
-                : 'sin acceso asignado'}
+                ? `Puede usar: ${moduleAccess.map((clave) => moduloNombre[clave] ?? clave).join(', ')}`
+                : 'Todavía sin acceso asignado'}
           </small>
           <button type="button" className="ghost-button" onClick={() => void signOut()}>
             <Icono nombre="cerrar" tamaño={18} />
