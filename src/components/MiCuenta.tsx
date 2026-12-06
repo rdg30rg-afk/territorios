@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CampoCodigoGrupo } from './CampoCodigoGrupo'
 import { ConfirmarCerrarSesion } from './ConfirmarCerrarSesion'
+import { InstalarApp } from './InstalarApp'
 import { useAuth } from '../context/useAuth'
 import { supabase } from '../lib/supabase'
 import { comoErrorDeLaBase, decirElError } from '../lib/decirElError'
@@ -195,6 +196,8 @@ export function MiCuenta({ compact = false }: MiCuentaProps) {
           <Icono nombre="grupo" tamaño={18} />
           {contexto?.group_id ? 'Cambiar de grupo' : 'Sumarme a un grupo'}
         </button>
+
+        <InstalarApp />
 
         {error && <p className="nota" role="alert">{error}</p>}
         <button

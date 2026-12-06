@@ -7,6 +7,9 @@ import { AvisoAccesoLento } from './components/AvisoAccesoLento'
 import { ModuleGuard } from './components/ModuleGuard'
 import { PantallaDeFalla } from './components/PantallaDeFalla'
 import { RUTA_NUEVA_CONTRASENA } from './lib/authRedirect'
+// Se importa acá para que escuche desde el arranque: el navegador avisa una
+// sola vez que la app se puede instalar, antes de que cargue «Mi cuenta».
+import './lib/instalarApp'
 import { LoginPage } from './pages/LoginPage'
 // Sin `lazy` a propósito: esta página lee el permiso del enlace del correo en
 // la dirección al cargar el módulo, antes de que Supabase lo borre. Cargada

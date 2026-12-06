@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -28,6 +29,24 @@ const versionDeLosIconos = createHash('sha256')
   .digest('hex')
   .slice(0, 10)
 
+// La versión que llevan los reportes de error (src/lib/reportarError.ts):
+// cuándo se armó el build (hora UTC) y de qué commit. Antes todos decían
+// «sin-version» y había que adivinar la publicación por la fecha del error.
+// «+cambios» avisa que se armó con archivos sin commitear. Entra en los 40
+// caracteres que guarda `errores_cliente.version_app`.
+function versionDeLaApp() {
+  const armado = new Date().toISOString().slice(0, 16).replace('T', ' ')
+  try {
+    const git = (orden: string) =>
+      execSync(`git ${orden}`, { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    const commit = git('rev-parse --short=7 HEAD')
+    return `${armado} ${commit}${git('status --porcelain') ? '+cambios' : ''}`
+  } catch {
+    // Sin git (un zip del código): queda al menos la fecha del build.
+    return armado
+  }
+}
+
 // En un worktree, node_modules es un enlace a la carpeta del repositorio
 // principal: queda fuera de la raíz y Vite se niega a servir `?url` y
 // `?worker&url` de ahí. El trabajador de MapLibre se pide así
@@ -49,7 +68,10 @@ export default defineConfig({
   // solo a ::1 y el navegador en 127.0.0.1 termine mostrando caché obsoleta.
   server: { host: '127.0.0.1', port: 5173, strictPort: true, fs: { allow: carpetasQueSirveVite() } },
   // Para los componentes de React (Icono.tsx); el HTML usa %VERSION_ICONOS%.
-  define: { __VERSION_ICONOS__: JSON.stringify(versionDeLosIconos) },
+  define: {
+    __VERSION_ICONOS__: JSON.stringify(versionDeLosIconos),
+    __VERSION_APP__: JSON.stringify(versionDeLaApp()),
+  },
   // El editor de manzanas es una pagina aparte, no un componente de React.
   // Sin declararla aca, `vite build` solo empaqueta index.html: en el dev
   // server funcionaba porque sirve cualquier archivo del proyecto, y en
@@ -95,7 +117,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         lang: 'es-AR',
-        orientation: 'portrait-primary',
+        // Sin `orientation`: fijarla en vertical le impedía a la app instalada
+        // girar con el teléfono, y el mapa se lee mejor acostado.
         icons: [
           {
             src: `pwa/icon-192.png?v=${versionDeLaMarca}`,
@@ -120,18 +143,16 @@ export default defineConfig({
             type: 'image/png',
           },
         ],
+        // Los atajos (mantener apretado el ícono) iban a /mapas y /salidas,
+        // que son del panel: al hermano lo rebotaban. Van a pantallas que
+        // abre cualquiera. La vista del hermano es una sola dirección; sus
+        // pestañas no tienen dirección propia, así que hay un solo atajo.
         shortcuts: [
           {
-            name: 'Mapas y Territorios',
-            short_name: 'Mapas',
-            url: '/mapas',
-            description: 'Abrir el modulo de territorios',
-          },
-          {
-            name: 'Salidas',
-            short_name: 'Salidas',
-            url: '/salidas',
-            description: 'Abrir el modulo de salidas',
+            name: 'Predicación',
+            short_name: 'Predicación',
+            url: '/predicacion',
+            description: 'Ver el programa y tu territorio',
           },
         ],
       },
