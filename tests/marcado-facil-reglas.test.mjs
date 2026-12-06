@@ -197,3 +197,35 @@ test('barra más baja: 8 px de separación, estados con icono al lado en letra g
   assert.match(boton, /min-height: var\(--tap\)/)
   assert.match(vhCss, /--tap: 56px/)
 })
+
+// ------------------------------------------------- limpieza visual (D6)
+test('D6: en la barra el único botón negro es «Listo»; lo elegido va teñido, con borde de tinta y tilde', () => {
+  const sinComentarios = barraCss.replace(/\/\*[\s\S]*?\*\//g, '')
+  const negros = [...sinComentarios.matchAll(/([^{}]+)\{([^}]*background:\s*var\(--ink\)[^}]*)\}/g)].map((m) => m[1].trim())
+  assert.deepEqual(negros, ['.vh .barraTerminar'], `botones negros: ${negros.join(' | ')}`)
+  const elegido = bloques(barraCss, ".vh .barraBoton[aria-pressed='true']").join(';')
+  assert.match(elegido, /border: 2px solid var\(--ink\)/)
+  assert.match(elegido, /background: var\(--tinte/)
+  assert.match(elegido, /font-weight: 800/)
+  // Sin elegir: borde fino (que se vea al sol: 3:1 contra el blanco) y fondo blanco.
+  const boton = bloques(barraCss, '.vh .barraBoton').join(';')
+  assert.match(boton, /border: 1px solid var\(--borde-fino\)/)
+  assert.match(boton, /background: #fff/)
+  const fino = barraCss.match(/--borde-fino: (#[0-9a-f]{6})/)[1]
+  const canal = (c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)
+  const lum = (hex) => [1, 3, 5].map((i) => canal(parseInt(hex.slice(i, i + 2), 16))).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0)
+  assert.ok(1.05 / (lum(fino) + 0.05) >= 3, 'el borde fino se distingue del blanco')
+  // `aria-pressed` y la tilde siguen diciendo cuál está elegido (no solo color).
+  assert.match(barra, /aria-pressed=\{estado === e\.valor\}/)
+  assert.match(barra, /aria-pressed=\{modo === m\.valor\}/)
+  // «Empezar a marcar» ya no parece un hueco punteado.
+  assert.doesNotMatch(sinComentarios, /dashed/)
+})
+
+test('D6: los estados miden según su palabra (una fila de 60 px) y hay 12 px entre filas de botones', () => {
+  assert.match(barraCss, /\.vh \.barraEstados \{ display: flex; gap: 12px; \}/)
+  assert.match(barraCss, /\.vh \.barraEstados \.barraBoton \{ flex: 1 1 auto; \}/)
+  assert.match(barraCss, /\.vh \.barraEstados,\n\.vh \.barraFila \{ margin-top: 4px; \}/)
+  // En pantallas angostas y con letra grande, de a dos y con el icono al lado.
+  assert.match(barraCss, /@media \(max-width: 359px\) \{\n\s+\.vh \.barraEstados \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/)
+})
