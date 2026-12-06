@@ -16,6 +16,9 @@ export function CampoCodigoGrupo({
   const [codigo, setCodigo] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  // El código no da acceso solo: deja el pedido esperando al superintendente
+  // (migración 20261206020000). Hay que decirlo en el momento.
+  const [pedido, setPedido] = useState(false)
 
   const enviar = async () => {
     const limpio = normalizarCodigoGrupo(codigo)
@@ -25,10 +28,14 @@ export function CampoCodigoGrupo({
     }
     setEnviando(true)
     setError(null)
+    setPedido(false)
     const fallo = await alUnir(limpio)
     setEnviando(false)
     if (fallo) setError(fallo)
-    else setCodigo('')
+    else {
+      setCodigo('')
+      setPedido(true)
+    }
   }
 
   return (
@@ -55,6 +62,15 @@ export function CampoCodigoGrupo({
           {error}
         </p>
       ) : null}
+      {pedido && !error ? (
+        <p className="nota" role="status">
+          <Icono nombre="pendiente" tamaño={22} />
+          <span>
+            Listo, tu pedido quedó anotado. Ahora esperá la aprobación del superintendente de tu grupo: no hace
+            falta que hagas nada más.
+          </span>
+        </p>
+      ) : null}
       <button
         type="button"
         className="boton principal"
@@ -62,7 +78,7 @@ export function CampoCodigoGrupo({
         onClick={() => void enviar()}
       >
         <Icono nombre="grupo" tamaño={18} />
-        {enviando ? 'Entrando…' : ocupado ? 'Sin conexión' : 'Entrar al grupo'}
+        {enviando ? 'Enviando el pedido…' : ocupado ? 'Sin conexión' : 'Pedir entrar al grupo'}
       </button>
     </div>
   )
