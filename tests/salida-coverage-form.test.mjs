@@ -615,14 +615,27 @@ test('las dos cuadras de una calle no se pisan: cada una va adentro de su manzan
   assert.equal(h.mapMock.maps[0].panes.cuadras.style.zIndex, '450')
 })
 
-test('el toque decide por el lado de la calle; justo sobre el eje no elige y lo dice', async () => {
+// Ronda «después» (A, D): la pregunta ya no es un cartel sobre el mapa (salía
+// fuera de la pantalla o tapada): va en la barra, con un botón por manzana.
+test('el toque decide por el lado de la calle; justo sobre el eje pregunta en la barra con dos botones', async () => {
   const h = harness(enfrentadas)
   await h.openAndLoad()
   await h.elegirModo('lado')
   // Justo sobre el eje: no elige nada y pregunta cuál.
   await h.tocar({ x: 100, y: 50 })
   assert.equal(h.saveButton().props.disabled, true)
-  assert.match(h.mapMock.avisos.at(-1)?.texto ?? '', /Tocá más cerca de la manzana que querés marcar: ¿la D o la E\?/)
+  assert.equal(h.mapMock.avisos.length, 0, 'ya no hay cartel sobre el mapa')
+  const pregunta = h.barra().pregunta
+  assert.equal(pregunta.texto, '¿Qué manzana querés marcar: la D o la E?')
+  assert.deepEqual(pregunta.opciones.map((o) => o.texto).sort(), ['Manzana D', 'Manzana E'])
+  // El botón «Manzana D» marca la cuadra de la d que estaba bajo el dedo.
+  pregunta.opciones.find((o) => o.texto === 'Manzana D').alElegir()
+  await h.settle()
+  assert.equal(h.barra().pregunta, null)
+  assert.match(h.resumen(), /Manzana D entera · 1 cuadra elegida/)
+  // Se deshace para probar el otro lado.
+  h.barra().onDeshacer()
+  await h.settle()
   // Corrido 6 px hacia la e: es la e, aunque la línea de la d esté igual de cerca.
   await h.tocar({ x: 106, y: 50 })
   // La e tiene una sola cuadra: elegirla es elegir la manzana entera.

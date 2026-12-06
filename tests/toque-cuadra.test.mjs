@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import fs from 'node:fs'
-import { elegirCuadraDelLado, textoToqueDudoso, TEXTO_TOQUE_DUDOSO, BANDA_DUDOSA_PX } from '../src/lib/toqueCuadra.ts'
+import { elegirCuadraDelLado, textoToqueDudoso, preguntaToqueDudoso, TEXTO_TOQUE_DUDOSO, BANDA_DUDOSA_PX, MARGEN_LINEA_PX } from '../src/lib/toqueCuadra.ts'
 import { elegirCuadra } from '../src/lib/elegirCuadra.ts'
 import { trazoCuadra } from '../src/lib/trazoCuadra.ts'
 
@@ -96,14 +96,49 @@ test('del lado correcto aunque la línea de enfrente quede más cerca', () => {
   assert.equal(r.tipo === 'cuadra' && r.cuadra, 'e-oeste')
 })
 
-test('la franja dudosa es angosta: 4 px a cada lado del eje', () => {
+// Ronda «después» (D): antes, todo toque a menos de 4 px del eje preguntaba,
+// aunque cayera claramente más cerca de una de las dos líneas pintadas (a 103
+// px, con las líneas en 93 y 107, preguntaba). Ahora decide la línea: solo
+// pregunta si el toque queda a menos de MARGEN_LINEA_PX de diferencia.
+test('la franja dudosa es angosta y adentro decide la línea pintada más cercana', () => {
   const m = dosManzanas([{ x: 93, y: 10 }, { x: 93, y: 90 }], [{ x: 107, y: 10 }, { x: 107, y: 90 }])
   assert.equal(BANDA_DUDOSA_PX, 4)
+  assert.equal(MARGEN_LINEA_PX, 3)
   assert.equal(elegirCuadraDelLado({ x: 100, y: 50 }, m).tipo, 'dudoso')
-  assert.equal(elegirCuadraDelLado({ x: 103, y: 50 }, m).tipo, 'dudoso')
+  assert.equal(elegirCuadraDelLado({ x: 101, y: 50 }, m).tipo, 'dudoso', '1 px del eje: 2 px de diferencia, no alcanza')
+  const r = elegirCuadraDelLado({ x: 103, y: 50 }, m)
+  assert.equal(r.tipo === 'cuadra' && r.cuadra, 'e-oeste', '3 px del eje: 6 px más cerca de la línea de la e')
+  const izq = elegirCuadraDelLado({ x: 97, y: 50 }, m)
+  assert.equal(izq.tipo === 'cuadra' && izq.cuadra, 'd-este')
   assert.equal(elegirCuadraDelLado({ x: 104.5, y: 50 }, m).tipo, 'cuadra')
   assert.equal(elegirCuadraDelLado({ x: 95.5, y: 50 }, m).tipo, 'cuadra')
 })
+
+test('dudoso trae una opción por manzana con su cuadra más cercana (los botones de la barra)', () => {
+  const m = dosManzanas([{ x: 93, y: 10 }, { x: 93, y: 90 }], [{ x: 107, y: 10 }, { x: 107, y: 90 }])
+  const r = elegirCuadraDelLado({ x: 100, y: 50 }, m)
+  assert.equal(r.tipo, 'dudoso')
+  assert.deepEqual(r.opciones.map((o) => `${o.manzana}:${o.cuadra}`).sort(), ['d:d-este', 'e:e-oeste'])
+  assert.equal(preguntaToqueDudoso(['d', 'e']), '¿Qué manzana querés marcar: la d o la e?')
+})
+
+for (const zoom of [16, 17]) {
+  test(`D, zoom ${zoom}: tocar justo sobre la línea gris marca esa cuadra (antes fallaban 2 de 5)`, () => {
+    const manzanas = territorio14(zoom)
+    const linea = (letra, nombre) => manzanas.find((m) => m.item === letra).cuadras.find((c) => c.item === nombre).linea
+    for (const [letra, nombre] of [['d', 'd0'], ['e', 'e2']]) {
+      const l = linea(letra, nombre)
+      // Cinco toques a lo largo de la línea pintada, lejos de las esquinas.
+      for (const t of [0.3, 0.4, 0.5, 0.6, 0.7]) {
+        const i = Math.min(l.length - 2, Math.floor(t * (l.length - 1)))
+        const f = t * (l.length - 1) - i
+        const p = { x: l[i].x + (l[i + 1].x - l[i].x) * f, y: l[i].y + (l[i + 1].y - l[i].y) * f }
+        const r = elegirCuadraDelLado(p, manzanas)
+        assert.equal(r.tipo === 'cuadra' && r.cuadra, nombre, `sobre la línea de la ${letra} (${t})`)
+      }
+    }
+  })
+}
 
 test('en medio de una avenida con hueco entre manzanas también es dudoso; lejos, nada', () => {
   const m = [

@@ -103,7 +103,7 @@ import {
 } from '../lib/marcadoFacil'
 import { hayQueEncuadrar } from '../lib/encuadreMapa'
 import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
-import { BarraDeMarcado, BarraParaEmpezar } from '../components/BarraDeMarcado'
+import { BarraDeMarcado, BarraParaEmpezar, type PreguntaDeLaBarra } from '../components/BarraDeMarcado'
 import { textoDeEnvio, useModoDeEnvio } from '../lib/marcasPendientes'
 import { bloquearFondo, enfocarSinMover } from '../lib/vistaHermanoFondo'
 import { usePantallaEncendida } from '../lib/pantallaEncendida'
@@ -114,8 +114,8 @@ import '../styles/vista-hermano-marcado.css'
 import { resumirManzana, avanceDeManzanas, textoDeCuadras, type ResumenDeManzana } from '../lib/estadoManzana'
 import { elegirManzana } from '../lib/elegirCuadra'
 import { trazoDeLado } from '../lib/trazoCuadra'
-import { elegirCuadraDelLado, textoToqueDudoso } from '../lib/toqueCuadra'
-import { prepararTrazos, dibujarTrazo, estadoDelTrazo, avisarEnElMapa, COLOR_TRAZO, RELLENO_AL_MARCAR, SUAVIZADO_AL_MARCAR } from '../lib/estiloTrazo'
+import { elegirCuadraDelLado, preguntaToqueDudoso } from '../lib/toqueCuadra'
+import { prepararTrazos, dibujarTrazo, estadoDelTrazo, COLOR_TRAZO, RELLENO_AL_MARCAR, SUAVIZADO_AL_MARCAR } from '../lib/estiloTrazo'
 import { describirCuadra, motivoHumano, agruparRechazadas } from '../lib/marcasRechazadas'
 
 // Los tres mapas de la pantalla se arman igual.
@@ -765,6 +765,12 @@ export function PredicacionPage() {
     try { return tamanioGuardado(localStorage.getItem(TAMANIO_GUARDADO)) } catch { return 1 }
   })
   const [modoMarcar, setModoMarcar] = useState<'manzana' | 'lado'>('manzana')
+  // «¿La d o la e?»: un toque entre dos manzanas. Se contesta en la barra.
+  const [dudaDelToque, setDudaDelToque] = useState<{
+    etiquetas: string[]
+    opciones: Array<{ etiqueta: string; lado: Lado }>
+    mapa: L.Map
+  } | null>(null)
   // Se entra a marcar a proposito. Antes, un toque al pasar el dedo por el
   // mapa cambiaba el estado de una manzana y se guardaba solo. Mirar tiene
   // que ser lo que pasa cuando no pediste otra cosa.
@@ -1414,6 +1420,8 @@ export function PredicacionPage() {
   const resolverToque = useCallback(
     (mapaVivo: L.Map, punto: L.Point) => {
       if (!editando) return
+      // Un toque nuevo contesta (o descarta) la pregunta anterior.
+      setDudaDelToque(null)
       const proyectar = (la: number, ln: number) => {
         const q = mapaVivo.latLngToContainerPoint([la, ln])
         return { x: q.x, y: q.y }
@@ -1445,13 +1453,30 @@ export function PredicacionPage() {
       )
       if (toque.tipo === 'cuadra') marcarLado(toque.cuadra, mapaVivo)
       else if (toque.tipo === 'dudoso') {
-        const texto = textoToqueDudoso(toque.manzanas.map((m) => m.label))
-        setAviso(texto)
-        avisarEnElMapa(L, mapaVivo, mapaVivo.containerPointToLatLng(punto), texto)
+        // La pregunta va a la barra (siempre a la vista), no sobre el mapa.
+        setDudaDelToque({
+          etiquetas: toque.manzanas.map((m) => m.label),
+          opciones: toque.opciones.map((o) => ({ etiqueta: o.manzana.label, lado: o.cuadra })),
+          mapa: mapaVivo,
+        })
       }
     },
     [editando, modoMarcar, manzanas, ladosDe, marcarManzana, marcarLado],
   )
+  // Cambiar de modo o dejar de marcar descarta la pregunta.
+  useEffect(() => { setDudaDelToque(null) }, [modoMarcar, editando])
+  const preguntaDeLaBarra: PreguntaDeLaBarra | null = dudaDelToque
+    ? {
+        texto: preguntaToqueDudoso(dudaDelToque.etiquetas),
+        opciones: dudaDelToque.opciones.map((o) => ({
+          texto: `Manzana ${o.etiqueta}`,
+          alElegir: () => {
+            setDudaDelToque(null)
+            marcarLado(o.lado, dudaDelToque.mapa)
+          },
+        })),
+      }
+    : null
   // Los mapas se arman una vez; siempre llaman a la versión de este render.
   const toqueRef = useRef(resolverToque)
   toqueRef.current = resolverToque
@@ -2368,6 +2393,7 @@ export function PredicacionPage() {
             setMarcando(false)
           }}
           avisos={avisosCalle}
+          pregunta={preguntaDeLaBarra}
         />
       )}
 
@@ -2419,6 +2445,7 @@ export function PredicacionPage() {
           dibujarPropio={dibujarPropio}
           alTocar={alTocarMapa}
           avisos={avisosCalle}
+          pregunta={preguntaDeLaBarra}
           onCerrar={() => setHoja(null)}
           puedeMarcar={puedeMarcar}
           onEmpezar={() => setMarcando(true)}
@@ -3365,6 +3392,7 @@ function HojaMapa({
   dibujarPropio,
   alTocar,
   avisos,
+  pregunta = null,
   onCerrar,
   puedeMarcar = false,
   onEmpezar,
@@ -3394,6 +3422,8 @@ function HojaMapa({
   alTocar?: (m: L.Map, p: L.Point) => void
   /** Avisos de la calle (marcas pendientes, deshacer), pegados al borde de abajo del mapa. */
   avisos?: ReactNode
+  /** «¿La d o la e?», en la barra de marcado. */
+  pregunta?: PreguntaDeLaBarra | null
   onCerrar: () => void
 }) {
   const cerrarRef = useRef<HTMLButtonElement | null>(null)
@@ -3575,6 +3605,7 @@ function HojaMapa({
           onDeshacer={onDeshacer}
           contador={contador}
           onTerminar={onTerminar}
+          pregunta={pregunta}
         />
       ) : (
         <>

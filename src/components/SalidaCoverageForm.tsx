@@ -13,8 +13,8 @@ import { alTocarElMapa } from '../lib/blindajeToques'
 import type { useCoverageOutbox } from '../lib/useCoverageOutbox'
 import { elegirManzana } from '../lib/elegirCuadra'
 import { trazoCuadra } from '../lib/trazoCuadra'
-import { elegirCuadraDelLado, textoToqueDudoso } from '../lib/toqueCuadra'
-import { avisarEnElMapa, dibujarTrazo, estadoDelTrazo, prepararTrazos, RELLENO_AL_MARCAR } from '../lib/estiloTrazo'
+import { elegirCuadraDelLado, preguntaToqueDudoso } from '../lib/toqueCuadra'
+import { dibujarTrazo, estadoDelTrazo, prepararTrazos, RELLENO_AL_MARCAR } from '../lib/estiloTrazo'
 import { DURACION_DESHACER_MS, DURACION_DESHECHA_MS, TEXTO_DESHECHO, type Alcance, type MarcaReciente } from '../lib/deshacerMarca'
 import {
   alternarEnBorrador,
@@ -32,7 +32,7 @@ import {
 import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
 import { Icono } from './Icono'
 import { AvisoDeshacer } from './AvisoDeshacer'
-import { BarraDeMarcado } from './BarraDeMarcado'
+import { BarraDeMarcado, type PreguntaDeLaBarra } from './BarraDeMarcado'
 
 type Side = {
   id: string
@@ -141,6 +141,8 @@ export function SalidaCoverageForm({
   // Para «Deshacer»: cómo estaba lo elegido antes de cada toque.
   const [pila, setPila] = useState<Array<Map<string, CoverageState>>>([])
   const [aviso, setAviso] = useState<MarcaReciente | null>(null)
+  // «¿La D o la E?»: el toque cayó entre dos manzanas. Se contesta en la barra.
+  const [duda, setDuda] = useState<{ etiquetas: string[]; opciones: Array<{ etiqueta: string; side: Side }> } | null>(null)
   const [mapa, setMapa] = useState<L.Map | null>(null)
   const running = useRef(false)
   const queueRef = useRef(queue)
@@ -318,7 +320,26 @@ export function SalidaCoverageForm({
   // (toqueCuadra), con la línea como se dibuja. Justo sobre el eje, entre dos
   // manzanas, no elige: avisa. Dos toques seguidos sobre lo mismo son un
   // doble toque: cuentan una vez.
+  // Elegir una cuadra: por el toque o por el botón de la pregunta.
+  const elegirUnaCuadra = useCallback((side: Side) => {
+    const ahora = Date.now()
+    if (esToqueRepetido(ultimoToque.current, `l:${side.id}`, ahora)) return
+    ultimoToque.current = { clave: `l:${side.id}`, en: ahora }
+    const block = blocks.find((item) => item.id === side.manzana_id)
+    const anillo = block ? polygonPoints(block.geometry_geojson) : null
+    const linea = linePoints(side.geometry_geojson) ?? []
+    const vecinas = (sidesByBlock.get(side.manzana_id) ?? []).map((item) => linePoints(item.geometry_geojson) ?? [])
+    const rumbo = anillo ? rumboUnico(centroDe(anillo), linea, vecinas) : null
+    elegir(
+      [side.id],
+      { tipo: 'cuadra', numero: side.orden + 1, etiqueta: String(block?.label ?? ''), rumbo: rumbo ? frasesDeRumbo(rumbo) : null },
+      linea.length ? { donde: linea[Math.floor(linea.length / 2)], letra: String(block?.label ?? '').toUpperCase() } : undefined,
+    )
+  }, [blocks, sidesByBlock, elegir])
+
   const tocar = useCallback((map: L.Map, punto: { x: number; y: number }) => {
+    // Un toque nuevo contesta (o descarta) la pregunta anterior.
+    setDuda(null)
     const proyectar = (p: LatLngTuple) => {
       const q = map.latLngToContainerPoint(L.latLng(p[0], p[1]))
       return { x: q.x, y: q.y }
@@ -348,25 +369,30 @@ export function SalidaCoverageForm({
       }]
     }))
     if (toque.tipo === 'dudoso') {
-      avisarEnElMapa(L, map, map.containerPointToLatLng(L.point(punto.x, punto.y)), textoToqueDudoso(toque.manzanas))
+      // La pregunta va a la barra (siempre a la vista), no sobre el mapa.
+      setDuda({
+        etiquetas: toque.manzanas,
+        opciones: toque.opciones.map((o) => ({ etiqueta: o.manzana, side: o.cuadra })),
+      })
       return
     }
     if (toque.tipo !== 'cuadra') return
-    const side = toque.cuadra
-    const ahora = Date.now()
-    if (esToqueRepetido(ultimoToque.current, `l:${side.id}`, ahora)) return
-    ultimoToque.current = { clave: `l:${side.id}`, en: ahora }
-    const block = blocks.find((item) => item.id === side.manzana_id)
-    const anillo = block ? polygonPoints(block.geometry_geojson) : null
-    const linea = linePoints(side.geometry_geojson) ?? []
-    const vecinas = (sidesByBlock.get(side.manzana_id) ?? []).map((item) => linePoints(item.geometry_geojson) ?? [])
-    const rumbo = anillo ? rumboUnico(centroDe(anillo), linea, vecinas) : null
-    elegir(
-      [side.id],
-      { tipo: 'cuadra', numero: side.orden + 1, etiqueta: String(block?.label ?? ''), rumbo: rumbo ? frasesDeRumbo(rumbo) : null },
-      linea.length ? { donde: linea[Math.floor(linea.length / 2)], letra: String(block?.label ?? '').toUpperCase() } : undefined,
-    )
-  }, [mode, blocks, drawnSides, sidesByBlock, elegir, elegirManzanaEntera])
+    elegirUnaCuadra(toque.cuadra)
+  }, [mode, blocks, drawnSides, sidesByBlock, elegirManzanaEntera, elegirUnaCuadra])
+  // Cambiar de modo descarta la pregunta.
+  useEffect(() => { setDuda(null) }, [mode])
+  const pregunta: PreguntaDeLaBarra | null = duda
+    ? {
+        texto: preguntaToqueDudoso(duda.etiquetas),
+        opciones: duda.opciones.map((o) => ({
+          texto: `Manzana ${o.etiqueta}`,
+          alElegir: () => {
+            setDuda(null)
+            elegirUnaCuadra(o.side)
+          },
+        })),
+      }
+    : null
   const tocarRef = useRef(tocar)
   tocarRef.current = tocar
 
@@ -526,6 +552,7 @@ export function SalidaCoverageForm({
             contador={resumen}
             nota={onDeferred ? 'Se guarda cuando confirmes la salida' : 'Se guarda cuando toques Guardar'}
             avisos={<AvisoDeshacer marca={aviso} onDeshacer={deshacer} />}
+            pregunta={pregunta}
           />
           {!autoSelectAll && <div className="recorrido-lista">
             <p className="recorrido-lista-titulo">O elegí las manzanas por letra:</p>

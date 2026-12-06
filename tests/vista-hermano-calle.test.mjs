@@ -270,7 +270,11 @@ test('las cuadras se pintan y se tocan con la misma paralela hacia adentro', () 
   assert.match(tocar, /elegirCuadraDelLado\(/)
   // (con el mapa, para la señal en el lugar marcado de 08-marcado-facil)
   assert.match(tocar, /toque\.tipo === 'cuadra'\) marcarLado\(toque\.cuadra, mapaVivo\)/)
-  assert.match(tocar, /toque\.tipo === 'dudoso'[\s\S]*textoToqueDudoso\([\s\S]*setAviso\(texto\)[\s\S]*avisarEnElMapa\(/)
+  // Sobre el eje la pregunta va a la barra de marcado (ronda «después», A y
+  // D): antes era un cartel sobre el mapa que salía cortado o tapado.
+  assert.match(tocar, /toque\.tipo === 'dudoso'[\s\S]*setDudaDelToque\(\{/)
+  assert.doesNotMatch(tocar, /avisarEnElMapa\(/)
+  assert.match(pagina, /texto: `Manzana \$\{o\.etiqueta\}`/)
   // El estilo (halo, grosor según zoom, tramas) es uno solo, el de estiloTrazo:
   // ningún grosor clavado para las cuadras en la página.
   assert.match(pintar, /dibujarTrazo\(L, capa, /)

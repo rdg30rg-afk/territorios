@@ -10,6 +10,17 @@ import {
 import '../styles/barra-marcado.css'
 
 /**
+ * Un toque que cayó entre dos manzanas: la pregunta va ADENTRO de la barra
+ * (siempre a la vista), con un botón grande por manzana. Antes salía como
+ * cartel sobre el mapa, arriba del dedo, y quedaba fuera de la pantalla o
+ * tapado por «Dónde estoy» (ronda «después», A y D).
+ */
+export type PreguntaDeLaBarra = {
+  texto: string
+  opciones: ReadonlyArray<{ texto: string; alElegir: () => void }>
+}
+
+/**
  * La barra de marcado: fija abajo, a mano del pulgar, siempre a la vista
  * mientras se marca. La usan igual el publicador (mapa de la pestaña y mapa
  * grande) y el conductor (formulario de la salida): misma barra, mismos
@@ -35,6 +46,7 @@ export function BarraDeMarcado({
   textoTerminar = 'Listo',
   fija = false,
   avisos,
+  pregunta = null,
 }: {
   estado: EstadoDeMarca
   alElegirEstado: (estado: EstadoDeMarca) => void
@@ -53,10 +65,28 @@ export function BarraDeMarcado({
   fija?: boolean
   /** Los avisos de la calle (Deshacer, marcas pendientes), justo arriba de los botones. */
   avisos?: ReactNode
+  /** «¿La d o la e?»: el toque cayó entre dos manzanas. */
+  pregunta?: PreguntaDeLaBarra | null
 }) {
   const activo = ESTADOS_DE_LA_BARRA.find((e) => e.valor === estado) ?? ESTADOS_DE_LA_BARRA[0]
   return (
     <section className={fija ? 'barraMarcado fija' : 'barraMarcado'} aria-label="Marcar en el mapa">
+      {pregunta ? (
+        <div className="barraPregunta" role="group" aria-label="Elegí la manzana">
+          <p className="barraPreguntaTexto" role="status">
+            <Icono nombre="pendiente" tamaño={22} />
+            <span>{pregunta.texto}</span>
+          </p>
+          <div className="barraPreguntaOpciones">
+            {pregunta.opciones.map((o) => (
+              <button key={o.texto} type="button" className="barraBoton barraOpcion" onClick={o.alElegir}>
+                <Icono nombre="marcar" tamaño={22} />
+                {o.texto}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {avisos ? <div className="avisosCalle enBarra">{avisos}</div> : null}
       <div className="barraArriba">
         <p className={`barraActivo estado-${estado}`} role="status">

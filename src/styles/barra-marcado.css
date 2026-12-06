@@ -30,6 +30,19 @@
 .vh .avisosCalle.enBarra { position: static; padding: 0; max-width: none; margin: 0; }
 .vh .avisosCalle.enBarra:not(:has(> .avisoCalle:not([hidden]))) { display: none; }
 
+/* «¿La d o la e?»: adentro de la barra, con un botón grande por manzana. */
+.vh .barraPregunta {
+  display: grid; gap: 8px; padding: 8px 10px;
+  border: 2px solid var(--ink); border-radius: 14px; background: #fff4d6;
+}
+.vh .barraPreguntaTexto {
+  display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink);
+  font: 700 clamp(16px, var(--t-label), 21px)/1.25 Urbanist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.vh .barraPreguntaTexto .icono { flex: 0 0 auto; }
+.vh .barraPreguntaOpciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.vh .barraOpcion { flex-direction: row; background: var(--ink); color: #fff; border-color: var(--ink); }
+
 .vh .barraArriba { display: flex; align-items: center; gap: 12px; }
 .vh .barraActivo {
   flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0;

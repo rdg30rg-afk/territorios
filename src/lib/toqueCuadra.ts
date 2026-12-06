@@ -20,7 +20,21 @@ import { distanciaALinea, puntoEnPoligono, TOLERANCIA_CUADRA_PX, type Punto } fr
  */
 export const BANDA_DUDOSA_PX = 4
 
+/**
+ * Dentro de la franja dudosa decide la LÍNEA pintada (ronda «después», D): si
+ * el toque cae por lo menos esto más cerca de la línea de una manzana que de
+ * la de enfrente, se marca esa. A zoom 17 la línea gris queda a ~3 px del eje:
+ * tocar justo encima de ella (2 de 5 toques de D) ya no pregunta.
+ */
+export const MARGEN_LINEA_PX = 3
+
 export const TEXTO_TOQUE_DUDOSO = 'Tocá más cerca de la manzana'
+
+/** La pregunta corta de la barra de marcado, con un botón por manzana. */
+export function preguntaToqueDudoso(etiquetas: readonly string[]): string {
+  const [a, b] = etiquetas.filter(Boolean)
+  return a && b ? `¿Qué manzana querés marcar: la ${a} o la ${b}?` : '¿Qué manzana querés marcar?'
+}
 
 /** El aviso cuando el toque cayó entre dos manzanas: nombra las dos. */
 export function textoToqueDudoso(etiquetas: readonly string[]): string {
@@ -38,7 +52,12 @@ export type ManzanaTocable<M, C> = {
 
 export type ToqueCuadra<M, C> =
   | { tipo: 'cuadra'; cuadra: C; manzana: M }
-  | { tipo: 'dudoso'; manzanas: [M, M] }
+  | {
+      tipo: 'dudoso'
+      manzanas: [M, M]
+      /** La cuadra más cercana al toque de cada una: lo que marca cada botón. */
+      opciones: Array<{ manzana: M; cuadra: C }>
+    }
   | { tipo: 'nada' }
 
 /** Negativa adentro (cuánto falta para el borde), positiva afuera. */
@@ -47,11 +66,23 @@ function distanciaConSigno(p: Punto, anillo: readonly Punto[]): number {
   return puntoEnPoligono(p, anillo) ? -borde : borde
 }
 
+/** La cuadra de esta manzana cuya línea dibujada queda más cerca del toque. */
+function cuadraMasCercana<M, C>(p: Punto, m: ManzanaTocable<M, C>): { cuadra: C; d: number } | null {
+  let mejor: { cuadra: C; d: number } | null = null
+  for (const c of m.cuadras) {
+    if (!c.linea.length) continue
+    const d = distanciaALinea(p, c.linea)
+    if (!mejor || d < mejor.d) mejor = { cuadra: c.item, d }
+  }
+  return mejor
+}
+
 export function elegirCuadraDelLado<M, C>(
   p: Punto,
   manzanas: ReadonlyArray<ManzanaTocable<M, C>>,
   tolerancia = TOLERANCIA_CUADRA_PX,
   banda = BANDA_DUDOSA_PX,
+  margen = MARGEN_LINEA_PX,
 ): ToqueCuadra<M, C> {
   const medidas = manzanas
     .filter((m) => m.anillo.length >= 3)
@@ -59,14 +90,23 @@ export function elegirCuadraDelLado<M, C>(
     .sort((a, b) => a.d - b.d)
   const [primera, segunda] = medidas
   if (!primera || primera.d > tolerancia) return { tipo: 'nada' }
-  // Sobre el eje (o en medio de una avenida): las dos quedan casi igual.
-  if (segunda && segunda.d - primera.d < 2 * banda) return { tipo: 'dudoso', manzanas: [primera.m.item, segunda.m.item] }
-  let mejor: C | null = null, mejorDistancia = Infinity
-  for (const c of primera.m.cuadras) {
-    if (!c.linea.length) continue
-    const d = distanciaALinea(p, c.linea)
-    if (d < mejorDistancia) { mejorDistancia = d; mejor = c.item }
+  // Sobre el eje (o en medio de una avenida) las dos manzanas quedan casi
+  // igual: decide la línea pintada que está más cerca, si lo está claramente.
+  if (segunda && segunda.d - primera.d < 2 * banda) {
+    const a = cuadraMasCercana(p, primera.m)
+    const b = cuadraMasCercana(p, segunda.m)
+    const gana = a && b
+      ? (Math.abs(a.d - b.d) >= margen ? (a.d < b.d ? { ...a, m: primera.m } : { ...b, m: segunda.m }) : null)
+      // Una de las dos no tiene cuadras dibujadas: solo puede ser la otra.
+      : a ? { ...a, m: primera.m } : b ? { ...b, m: segunda.m } : null
+    if (gana && gana.d <= tolerancia) return { tipo: 'cuadra', cuadra: gana.cuadra, manzana: gana.m.item }
+    if (!a && !b) return { tipo: 'nada' }
+    const opciones: Array<{ manzana: M; cuadra: C }> = []
+    if (a) opciones.push({ manzana: primera.m.item, cuadra: a.cuadra })
+    if (b) opciones.push({ manzana: segunda.m.item, cuadra: b.cuadra })
+    return { tipo: 'dudoso', manzanas: [primera.m.item, segunda.m.item], opciones }
   }
-  if (mejor === null || mejorDistancia > tolerancia) return { tipo: 'nada' }
-  return { tipo: 'cuadra', cuadra: mejor, manzana: primera.m.item }
+  const mejor = cuadraMasCercana(p, primera.m)
+  if (!mejor || mejor.d > tolerancia) return { tipo: 'nada' }
+  return { tipo: 'cuadra', cuadra: mejor.cuadra, manzana: primera.m.item }
 }
