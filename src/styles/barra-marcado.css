@@ -174,3 +174,17 @@
 .vh .recorrido-salida .recorrido-mapa .leaflet-control-container .leaflet-control { pointer-events: auto; }
 .vh .recorrido-lista-titulo { margin: 0 0 8px; font: 600 clamp(16px, var(--t-label), 21px)/1.25 Urbanist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--fg-2); }
 .vh .recorrido-lista > div > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* Teléfonos bajos (640 px de alto o menos: un iPhone SE, un Android chico).
+   Medido a 320×568: la barra de arriba (81 px) y la de marcar (261 px) le
+   dejaban al mapa 226 px, el 40 %, y las letras de las manzanas se encimaban.
+   Acá se saca lo que no cambia ninguna decisión mientras se marca (la cuenta
+   «5 de 12 manzanas hechas», que ya está en la pestaña) y se aprietan los
+   márgenes. Ningún botón baja de 56 px. */
+@media (max-height: 640px) {
+  .vh .sobreMapa:has(> .barraMarcado) > .sobreBarra { padding-block: 4px; }
+  .vh .sobreMapa > .barraMarcado { gap: 6px; padding-block: 6px; }
+  .vh .sobreMapa > .barraMarcado .barraEstados,
+  .vh .sobreMapa > .barraMarcado .barraFila { margin-top: 0; }
+  .vh .sobreMapa > .barraMarcado .barraContador { display: none; }
+}
