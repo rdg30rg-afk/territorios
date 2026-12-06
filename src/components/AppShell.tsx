@@ -6,6 +6,7 @@ import { usePwaInstall } from '../hooks/usePwaInstall'
 import { canOpenAdminPanel } from '../lib/access'
 import { Icono } from './Icono'
 import { SimboloTerritorios } from './SimboloTerritorios'
+import '../styles/panel-nav.css'
 
 const moduloNombre: Record<string, string> = {
   mapas: 'Mapas',
@@ -72,6 +73,7 @@ export function AppShell() {
             <NavLink
               key={module.path}
               to={module.path}
+              title={module.summary}
               className={({ isActive }) =>
                 isActive ? 'module-link active' : 'module-link'
               }
@@ -88,7 +90,7 @@ export function AppShell() {
           ))}
         </nav>
 
-        <NavLink to="/predicacion" className="module-link vista-hermano-link">
+        <NavLink to="/predicacion" className="module-link vista-hermano-link" title="Lo que ve un publicador en el teléfono.">
           <span className="module-icon" aria-hidden="true">
             <Icono nombre="persona" tamaño={25} />
           </span>
@@ -98,8 +100,7 @@ export function AppShell() {
           </span>
         </NavLink>
 
-        <section className="user-card">
-          <p className="eyebrow">Sesión</p>
+        <section className="user-card" aria-label="Sesión">
           <strong>{profile?.full_name || user?.email || 'Usuario'}</strong>
           {/* Decía «Rol: admin · Módulos: acceso completo»: el nombre interno
               del rol y una lista que el menú de arriba ya muestra. */}

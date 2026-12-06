@@ -1,0 +1,43 @@
+/* La navegación del panel en una notebook chica (de 1025 a 1440 px de ancho).
+
+   Con 340 px de menú, una pantalla de 1280 le dejaba al contenido 940: un
+   cuarto de la pantalla para ocho enlaces. Y con dos renglones de bajada por
+   módulo el menú medía unos 900 px de alto: en 1280×720 «Cerrar sesión»
+   quedaba cortado.
+
+   Acá el menú mide 264 px, cada enlace es un renglón (la bajada se lee al
+   pasar el mouse) y la tarjeta de sesión se compacta. Por debajo de 1025 px el
+   menú ya es una barra arriba; por encima de 1440 queda como estaba. */
+@media (min-width: 1025px) and (max-width: 1440px) {
+  html .app-shell {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+
+  .app-shell .sidebar .module-nav {
+    gap: 0.3rem;
+  }
+
+  .app-shell .sidebar .module-link {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 0.65rem;
+    padding: 0.3rem 0.55rem;
+  }
+
+  .app-shell .sidebar .module-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .app-shell .sidebar .module-icon .icono {
+    width: 20px;
+    height: 20px;
+  }
+
+  .app-shell .sidebar .module-link small {
+    display: none;
+  }
+
+  .app-shell .sidebar .user-card {
+    padding: 0.8rem;
+  }
+}
