@@ -10,6 +10,47 @@
 > completa sigue sin verificar por incompatibilidad del servidor local.
 > El sistema no está terminado ni estos cambios sincronizados/publicados.
 
+> **Versión 2, estado al 6 de diciembre de 2026 (madrugada).** Leer esto primero.
+>
+> - **Versión 1** = etiqueta `v1` (`b2dda16`), lo publicado el 5/12. **Versión 2** =
+>   rama `v2`, sin publicar y sin subir al repositorio. No se fusiona en `dev`
+>   ni se publica sin el visto bueno del dueño. El plan entero está en
+>   `docs/PLAN-VERSION-2.md` (en el checkout principal).
+> - **Qué trae `v2`:** mapa del hermano con una sola línea por lado; «Mi
+>   territorio» con un solo botón («Marcar lo que recorrí») y «Guardado»; una
+>   sola cuenta de avance; informe del conductor con un solo botón; recuperar
+>   la contraseña por correo; hoja para cerrar sesión; pantalla de falla;
+>   pantalla grande (tableta y computadora); panel de territorios, usuarios,
+>   conductores (se desactivan, no se borran) y grupos; territorio del grupo
+>   (interfaz y migraciones); copia de seguridad completa con restauración
+>   probada.
+> - **Aplicado en la base de producción el 6/12:** solo
+>   `20261206010000_ajuste_geometria_en_su_lugar.sql` y el ajuste de dibujos
+>   (79 tandas, 627 manzanas, 2.093 lados, máximo 1,55 m, 120 cuadras marcadas
+>   intactas). El acta para verificar o deshacer está en
+>   `respaldos/2026-12-06-ajuste/acta.json` (fuera del repositorio):
+>   `node scripts/ajuste-manzanas/revertir.mjs --acta <acta> --ejecutar`.
+> - **Copia completa:** `respaldos/2026-12-06-completo/` (datos por la API más
+>   `catalogo-y-auth.json` con funciones, políticas, disparadores y usuarios).
+>   Ver `docs/COPIAS-DE-SEGURIDAD.md`.
+> - **Para publicar la versión 2, en este orden:** (1) copia nueva; (2) aplicar
+>   `20261206020000_grupo_territorio.sql` y `20261206030000_grupo_codigo_espera.sql`
+>   (reemplazan `informar_cobertura` y cambian qué pasa al usar un código de
+>   grupo: no aplicarlas con la versión 1 publicada y gente marcando);
+>   (3) publicar el programa; (4) probar marcar, pedir entrar a un grupo y el
+>   territorio del grupo. Las dos migraciones están probadas contra un esquema
+>   «como producción» (sin `20260921010000`, que sigue sin aplicar).
+> - **Correo de recuperación:** la pantalla está hecha y la dirección de vuelta
+>   ya está permitida en Supabase. Falta un servidor de envío propio (SMTP) en
+>   Supabase → Authentication → Emails: sin eso Supabase solo manda a los
+>   miembros del proyecto y no deja editar el texto del correo. La contraseña
+>   del SMTP la carga el dueño.
+> - **Sin aplicar, esperando el sí del dueño:** `scripts/limpieza/borrar-datos-de-prueba.sql`
+>   (24 filas, incluido el territorio «QA DEV» y 3 salidas «PRUEBA…»). Quedan
+>   además 2 informes de error de prueba (ids 8 y 9 de `errores_cliente`).
+> - **En la simulación** (`VITE_SIMULACION=1`) los errores ya no se informan a
+>   la base real.
+
 Estado del proyecto y lista de pendientes. **Leer esto al empezar una sesión**
 y al volver de una compactación, antes de tocar nada.
 
