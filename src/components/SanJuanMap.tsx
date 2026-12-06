@@ -8,11 +8,13 @@ import { difference } from '@turf/difference'
 import { featureCollection, point, polygon } from '@turf/helpers'
 import { intersect } from '@turf/intersect'
 import { union } from '@turf/union'
+import { Link } from 'react-router-dom'
 import { Modal } from './Modal'
 import { useAuth } from '../context/useAuth'
 import { canOpenAdminPanel } from '../lib/access'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { ordenarTerritorios } from '../lib/ordenarTerritorios'
+import { rotuloTerritorio } from '../lib/salidaEtiquetas'
 import { getTerritoryDeepLinkTransition } from '../lib/territoryDeepLink'
 import { crearCargadorTeselasExportacion, ponerFondo } from '../lib/fondoMapa'
 import { loadManzanaFormas, type ManzanaForma } from '../lib/loadManzanaFormas'
@@ -1461,7 +1463,7 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
     setIsSavingEditorDraft(true)
     setError(null)
     try {
-      if (new URL(import.meta.env.VITE_SUPABASE_URL).hostname !== 'rkmioktcsgqqjshrlkmy.supabase.co') throw Error('El guardado del taller está habilitado sólo en DEV.')
+      if (new URL(import.meta.env.VITE_SUPABASE_URL).hostname !== 'rkmioktcsgqqjshrlkmy.supabase.co') throw Error('El guardado del taller no está habilitado en esta base.')
       const removedSourceKeys = Object.values(editorWorkspace.draft.document.blocks)
         .filter((block) => block.sourceKey && !editorHistory.present.blocks[block.id])
         .map((block) => block.sourceKey as string)
@@ -1508,7 +1510,7 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
     try {
       const transport = createSupabaseEditorTransport(client)
       const project = new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0]
-      if (project !== 'rkmioktcsgqqjshrlkmy') throw Error('Este editor está habilitado sólo en DEV.')
+      if (project !== 'rkmioktcsgqqjshrlkmy') throw Error('Este editor no está habilitado en esta base.')
       const store = publicationAttemptStore(localStorage, project, profile.id)
       const send = async () => {
       if (liveEditorActor.current !== profile.id) throw Error('La sesión cambió. No se envió el lote.')
@@ -3835,7 +3837,7 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
                     const manzanas = manzanasPorTerritorio.get(territory.id) ?? 0
                     const resumen = [
                       manzanas > 0 ? `${manzanas} ${manzanas === 1 ? 'manzana' : 'manzanas'}` : null,
-                      typeof pct === 'number' ? `${pct}%` : null,
+                      typeof pct === 'number' ? `${pct}% recorrido` : null,
                     ].filter(Boolean).join(' · ')
                     return resumen ? <small className="territory-pct">{resumen}</small> : null
                   })()}
@@ -3872,6 +3874,40 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
                   <span className={currentGeometry ? 'active' : ''}>3. Guardar</span>
                 </div>
               </div>
+              ) : null}
+
+              {/* Solo lectura: quien elige un territorio vino a verlo en el
+                  mapa. Antes se abría una ficha encima (fecha de alta, «Forma:
+                  contorno», el color en hexadecimal) que tapaba justo eso. Lo
+                  que sirve para decidir cabe en este renglón. */}
+              {!editingEnabled ? (
+                <div className="mapa-elegido" role="status">
+                  {selectedTerritory ? (
+                    <>
+                      <strong>{rotuloTerritorio(selectedTerritory.name)}</strong>
+                      <span>
+                        {[
+                          (manzanasPorTerritorio.get(selectedTerritory.id) ?? 0) > 0
+                            ? `${manzanasPorTerritorio.get(selectedTerritory.id)} ${manzanasPorTerritorio.get(selectedTerritory.id) === 1 ? 'manzana' : 'manzanas'}`
+                            : null,
+                          typeof cobertura.get(selectedTerritory.id) === 'number'
+                            ? `${cobertura.get(selectedTerritory.id)}% recorrido`
+                            : null,
+                          selectedTerritory.description?.trim() || null,
+                        ].filter(Boolean).join(' · ')}
+                      </span>
+                      <Link
+                        className="ghost-button"
+                        to={`/mapas?vista=cobertura&territorio=${encodeURIComponent(selectedTerritory.id)}`}
+                      >
+                        <Icono nombre="cobertura" tamaño={18} />
+                        Ver qué falta recorrer
+                      </Link>
+                    </>
+                  ) : (
+                    <span>Elegí un territorio de la lista o tocalo en el mapa.</span>
+                  )}
+                </div>
               ) : null}
 
               <div className="map-toolbar-acciones">
@@ -4336,7 +4372,7 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
         </div>
 
         <Modal
-          abierto={Boolean(selectedTerritory) && fichaAbierta && !modoEdicion}
+          abierto={editingEnabled && Boolean(selectedTerritory) && fichaAbierta && !modoEdicion}
           alCerrar={() => setFichaAbierta(false)}
           titulo={selectedTerritory ? selectedTerritory.name : 'Territorio'}
           bajada="Color, manzanas y datos del territorio enfocado en el mapa."
