@@ -33,7 +33,9 @@ test('Actualizar programa aparece una sola vez y solo en Salidas', () => {
 
 test('el desplegable de cuenta queda acotado y usable en mobile', () => {
   assert.match(css, /\.vh \.miCuenta\.compacto \.auth-form\s*\{[\s\S]*?width: min\(360px, calc\(100vw - 24px\)\);[\s\S]*?overflow-y: auto;/)
-  assert.match(css, /max-height: min\(520px, calc\(100dvh - 88px\)\)/)
+  // Con «Instalar la app» adentro, 520 px cortaban «Cerrar sesión» por la mitad.
+  // El tope deja a la vista la barra de arriba y las pestañas de abajo.
+  assert.match(css, /max-height: min\(640px, calc\(100dvh - 176px\)\)/)
   assert.match(css, /@media \(max-width: 380px\)[\s\S]*?\.cuentaTexto \{ display: none; \}/)
   assert.match(css, /\.vh \.barra-controles\s*\{[\s\S]*?gap: 8px;/)
 })
