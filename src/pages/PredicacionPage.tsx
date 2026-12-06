@@ -94,7 +94,10 @@ import '../styles/vista-hermano.css'
 import '../styles/vista-hermano-calle.css'
 import '../styles/vista-hermano-marcado.css'
 import { resumirManzana, avanceDeManzanas, textoDeCuadras, type ResumenDeManzana } from '../lib/estadoManzana'
-import { elegirManzana, elegirCuadra } from '../lib/elegirCuadra'
+import { elegirManzana } from '../lib/elegirCuadra'
+import { trazoDeLado } from '../lib/trazoCuadra'
+import { elegirCuadraDelLado, textoToqueDudoso } from '../lib/toqueCuadra'
+import { prepararTrazos, dibujarTrazo, estadoDelTrazo, avisarEnElMapa, RELLENO_AL_MARCAR, SUAVIZADO_AL_MARCAR } from '../lib/estiloTrazo'
 import { describirCuadra, motivoHumano, agruparRechazadas } from '../lib/marcasRechazadas'
 
 // Los tres mapas de la pantalla se arman igual.
@@ -140,6 +143,9 @@ function ponerFondo(m: L.Map) {
   m.attributionControl.setPrefix(false)
   ponerTeselas(L, m)
   m.getPane('overlayPane')!.style.mixBlendMode = 'multiply'
+  // Las cuadras van en su propio panel, sin multiply: si no, el halo blanco
+  // no se ve.
+  prepararTrazos(m)
 }
 
 // Se piden las proximas, no todas. Sesenta son mas de un mes de programa:
@@ -638,6 +644,7 @@ function pintarManzanas(
   manzanas: Manzana[],
   ladosDe: (mz: Manzana) => Lado[],
   estados: Record<string, string>,
+  marcando = false,
 ) {
   // Tocar el mapa lo resuelve un solo manejador del mapa (elige la manzana o
   // cuadra más cercana al toque), así que acá nada se toca.
@@ -650,7 +657,10 @@ function pintarManzanas(
       weight: 2,
       dashArray: c.guiones,
       fillColor: c.relleno,
-      fillOpacity: c.opacidad,
+      // Marcando, el relleno baja para que se vean las calles; el estado
+      // sigue en el borde, el signo de la letra y el trazo de las cuadras.
+      fillOpacity: marcando ? c.opacidad * RELLENO_AL_MARCAR : c.opacidad,
+      smoothFactor: marcando ? SUAVIZADO_AL_MARCAR : 1,
       interactive: false,
     }).addTo(capa)
     L.marker(centroDe(anillo), {
@@ -716,18 +726,6 @@ type Evento = {
 }
 
 const soloDia = (iso: string) => new Date(iso).toLocaleDateString('sv-SE')
-
-// Los lados se guardan sobre el borde real. Se dibujan corridos hacia adentro:
-// si no, el lado de esta manzana y el de la de enfrente caerian casi encima y
-// el dedo no podria elegir.
-function haciaAdentro(punto: [number, number], centro: [number, number]): [number, number] {
-  const d = Math.hypot(
-    (centro[1] - punto[1]) * Math.cos((punto[0] * Math.PI) / 180) * 111320,
-    (centro[0] - punto[0]) * 110540,
-  )
-  const k = d ? Math.min(9 / d, 0.35) : 0
-  return [punto[0] + (centro[0] - punto[0]) * k, punto[1] + (centro[1] - punto[1]) * k]
-}
 
 type ReservaPropia = {
   id: string; territory_id: string; assigned_to: string | null; requested_by: string | null
@@ -1306,7 +1304,7 @@ export function PredicacionPage() {
   // ----------------------------------------------------------- mapas
   const dibujarPropio = useCallback(
     (capa: L.LayerGroup) => {
-      pintarManzanas(capa, manzanas, ladosDe, estados)
+      pintarManzanas(capa, manzanas, ladosDe, estados, editando)
 
       // En «Por cuadra» y marcando se ven todas las cuadras. En «Manzana
       // entera» (o mirando) igual se ven las que tienen una marca: antes
@@ -1316,26 +1314,13 @@ export function PredicacionPage() {
 
       for (const mz of manzanas) {
         if (!mz.geometry_geojson) continue
-        const centro: [number, number] = [Number(mz.lat), Number(mz.lng)]
         for (const lado of ladosDe(mz)) {
-          const linea = lado.geometry_geojson.coordinates.map(([x, y]: [number, number]) =>
-            haciaAdentro([y, x], centro),
-          )
-          const estado = estados[lado.id]
-          if (!todas && (!estado || estado === 'sin_dato')) continue
-          const ok = estado === 'recorrido'
-          // Además del color, la trama: raya cortada para «No accesible» y
-          // larga para «Para revisitar».
-          const color = ok ? '#0f6b47' : estado === 'no_accesible' ? '#8a2b2b' : estado === 'revisitar' ? '#1d4f8f' : '#6a6e77'
-          const guiones = estado === 'no_accesible' ? '2 7' : estado === 'revisitar' ? '12 7' : undefined
-          // Elegir la cuadra lo hace el manejador del mapa, con la más cercana al toque.
-          L.polyline(linea, {
-            color,
-            weight: ok || guiones ? 7 : 5,
-            opacity: ok || guiones ? 1 : 0.75,
-            dashArray: guiones,
-            interactive: false,
-          }).addTo(capa)
+          const estado = estadoDelTrazo(estados[lado.id])
+          if (!todas && estado === 'sin_marca') continue
+          // Corrida en paralelo hacia adentro de su manzana (la misma línea
+          // que usa el toque). El estilo -halo, grosor según el zoom, puntos
+          // para «No accesible» y rayas para «Para revisitar»- es de estiloTrazo.
+          dibujarTrazo(L, capa, trazoDeLado(mz.geometry_geojson, lado.geometry_geojson), { estado })
         }
       }
     },
@@ -1364,22 +1349,25 @@ export function PredicacionPage() {
         if (mz) marcarManzana(mz)
         return
       }
-      const candidatas: Array<{ item: Lado; linea: Array<{ x: number; y: number }> }> = []
-      for (const mz of manzanas) {
-        if (!mz.geometry_geojson) continue
-        const centro: [number, number] = [Number(mz.lat), Number(mz.lng)]
-        for (const lado of ladosDe(mz)) {
-          candidatas.push({
+      // La cuadra del lado de la calle donde cayó el toque, con la línea como
+      // se dibuja. Justo sobre el eje, entre dos manzanas, no marca: avisa.
+      const toque = elegirCuadraDelLado(
+        p,
+        manzanas.filter((m) => m.geometry_geojson).map((m) => ({
+          item: m,
+          anillo: anilloDe(m.geometry_geojson!).map(([la, ln]) => proyectar(la, ln)),
+          cuadras: ladosDe(m).map((lado) => ({
             item: lado,
-            linea: lado.geometry_geojson.coordinates.map(([x, y]: [number, number]) => {
-              const [la, ln] = haciaAdentro([y, x], centro)
-              return proyectar(la, ln)
-            }),
-          })
-        }
+            linea: trazoDeLado(m.geometry_geojson!, lado.geometry_geojson).map(([la, ln]) => proyectar(la, ln)),
+          })),
+        })),
+      )
+      if (toque.tipo === 'cuadra') marcarLado(toque.cuadra)
+      else if (toque.tipo === 'dudoso') {
+        const texto = textoToqueDudoso(toque.manzanas.map((m) => m.label))
+        setAviso(texto)
+        avisarEnElMapa(L, mapaVivo, mapaVivo.containerPointToLatLng(punto), texto)
       }
-      const lado = elegirCuadra(p, candidatas)
-      if (lado) marcarLado(lado)
     },
     [editando, modoMarcar, manzanas, ladosDe, marcarManzana, marcarLado],
   )

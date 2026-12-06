@@ -253,19 +253,35 @@ test('la copia solo se guarda del territorio propio y solo desde lo que trajo la
   assert.doesNotMatch(guardado[1], /cola\./)
 })
 
-test('el algoritmo de caras y el dibujo de las líneas siguen como estaban', () => {
-  assert.match(pagina, /function haciaAdentro\(punto: \[number, number\], centro: \[number, number\]\): \[number, number\] \{/)
-  assert.match(pagina, /const k = d \? Math\.min\(9 \/ d, 0\.35\) : 0/)
-  assert.match(pagina, /\(centro\[1\] - punto\[1\]\) \* Math\.cos\(\(punto\[0\] \* Math\.PI\) \/ 180\) \* 111320/)
-  assert.match(pagina, /\(centro\[0\] - punto\[0\]\) \* 110540/)
-  assert.match(pagina, /haciaAdentro\(\[y, x\], centro\)/)
-  // La zona de toque ya no es una franja invisible de 26 px: la cuadra más cercana la elige elegirCuadra.
-  assert.match(pagina, /elegirCuadra\(p, candidatas\)/)
-  assert.match(pagina, /weight: ok \|\| guiones \? 7 : 5,/)
+test('las cuadras se pintan y se tocan con la misma paralela hacia adentro', () => {
+  // Se fue el «9 m hacia el centro» (inclinaba, quebraba y sacaba cuadras de
+  // su manzana): la línea la calcula trazoCuadra, probada con datos reales en
+  // tests/trazo-cuadra.test.mjs.
+  assert.doesNotMatch(pagina, /haciaAdentro/)
+  assert.match(pagina, /from '\.\.\/lib\/trazoCuadra'/)
+  // El pintado y el toque usan la MISMA línea: si no, se elige una cuadra
+  // distinta de la que se ve.
+  const pintar = pagina.match(/const dibujarPropio = useCallback\(([\s\S]*?)\n  \)\n/)?.[1]
+  const tocar = pagina.match(/const resolverToque = useCallback\(([\s\S]*?)\n  \)\n/)?.[1]
+  assert.ok(pintar && tocar, 'no se encontraron dibujarPropio y resolverToque')
+  assert.match(pintar, /trazoDeLado\(mz\.geometry_geojson, lado\.geometry_geojson\)/)
+  assert.match(tocar, /trazoDeLado\(m\.geometry_geojson!, lado\.geometry_geojson\)/)
+  // El toque elige del lado correcto de la calle; sobre el eje no marca y lo dice.
+  assert.match(tocar, /elegirCuadraDelLado\(/)
+  assert.match(tocar, /toque\.tipo === 'cuadra'\) marcarLado\(toque\.cuadra\)/)
+  assert.match(tocar, /toque\.tipo === 'dudoso'[\s\S]*textoToqueDudoso\([\s\S]*setAviso\(texto\)[\s\S]*avisarEnElMapa\(/)
+  // El estilo (halo, grosor según zoom, tramas) es uno solo, el de estiloTrazo:
+  // ningún grosor clavado para las cuadras en la página.
+  assert.match(pintar, /dibujarTrazo\(L, capa, /)
+  assert.doesNotMatch(pintar, /weight:/)
+  assert.match(pagina, /function ponerFondo\(m: L\.Map\) \{[\s\S]*?prepararTrazos\(m\)\n\}/)
+  // T8: el conductor dibuja con las mismas piezas.
+  const formulario = leer('src/components/SalidaCoverageForm.tsx')
+  for (const modulo of ['trazoCuadra', 'toqueCuadra', 'estiloTrazo']) assert.match(formulario, new RegExp(`from '\\.\\./lib/${modulo}'`))
 })
 
 test('las piezas de lógica no dependen del navegador ni de Vite, así que se prueban en Node', () => {
-  for (const archivo of ['teselasPrecarga', 'copiaDeMapa', 'almacenSinSenal', 'deshacerMarca', 'marcasPendientes', 'pantallaEncendida']) {
+  for (const archivo of ['teselasPrecarga', 'copiaDeMapa', 'almacenSinSenal', 'deshacerMarca', 'marcasPendientes', 'pantallaEncendida', 'trazoCuadra', 'toqueCuadra', 'estiloTrazo']) {
     const fuente = leer(`src/lib/${archivo}.ts`)
     assert.doesNotMatch(fuente, /import\.meta\.env/, archivo)
     assert.doesNotMatch(fuente, /from '\.\/(?:fondoMapa|supabase)/, archivo)

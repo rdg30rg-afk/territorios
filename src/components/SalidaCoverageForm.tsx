@@ -6,6 +6,9 @@ import { readAllRows } from '../lib/readAllRows'
 import { canReportSalidaCoverage, prepareSalidaCoverage } from '../lib/salidaCoverage'
 import { linePoints } from '../lib/heatmapGeometry'
 import { nearestPath } from '../lib/recorridoGesture'
+import { trazoCuadra } from '../lib/trazoCuadra'
+import { elegirCuadraDelLado, textoToqueDudoso } from '../lib/toqueCuadra'
+import { avisarEnElMapa, dibujarTrazo, estadoDelTrazo, prepararTrazos, RELLENO_AL_MARCAR } from '../lib/estiloTrazo'
 import type { CoverageState } from '../lib/coverageSummary'
 import { ponerFondo } from '../lib/fondoMapa'
 import type { useCoverageOutbox } from '../lib/useCoverageOutbox'
@@ -111,6 +114,19 @@ export function SalidaCoverageForm({
     return grouped
   }, [sides])
   const selectedSides = useMemo(() => sides.filter((side) => selected.has(side.id)), [selected, sides])
+  // Cada cuadra se dibuja corrida en paralelo hacia adentro de su manzana,
+  // igual que en el mapa del publicador: sobre el borde real, la de un lado
+  // de la calle y la de enfrente quedaban una encima de la otra.
+  const drawnSides = useMemo(() => {
+    const rings = new Map(blocks.map((block) => [block.id, polygonPoints(block.geometry_geojson)]))
+    const drawn = new Map<string, LatLngTuple[]>()
+    for (const side of sides) {
+      const points = linePoints(side.geometry_geojson)
+      const ring = rings.get(side.manzana_id)
+      if (points) drawn.set(side.id, ring ? trazoCuadra(ring, points).linea : points)
+    }
+    return drawn
+  }, [blocks, sides])
   const selectedBlockLabels = useMemo(
     () => blocks.filter((block) => {
       const own = sidesByBlock.get(block.id) ?? []
@@ -191,6 +207,7 @@ export function SalidaCoverageForm({
     map.attributionControl.setPrefix(false)
     ponerFondo(L, map)
     map.getPane('overlayPane')!.style.mixBlendMode = 'multiply'
+    prepararTrazos(map)
     const layer = L.layerGroup().addTo(map)
     for (const block of blocks) {
       const points = polygonPoints(block.geometry_geojson)
@@ -203,7 +220,8 @@ export function SalidaCoverageForm({
         color: drafted ? '#172018' : queued ? '#8a5b16' : complete ? '#236447' : '#6a6e77',
         weight: drafted || queued ? 4 : 2,
         fillColor: drafted ? '#c8ef4f' : queued ? '#f4cb72' : complete ? '#8bc5a4' : '#f4f0e9',
-        fillOpacity: drafted ? 0.66 : queued ? 0.58 : complete ? 0.48 : 0.24,
+        // Dibujando cuadras el relleno baja, para que se vean las calles.
+        fillOpacity: (drafted ? 0.66 : queued ? 0.58 : complete ? 0.48 : 0.24) * (mode === 'lado' ? RELLENO_AL_MARCAR : 1),
       }).addTo(layer)
       polygon.bindTooltip(String(block.label).toUpperCase(), {
         permanent: true,
@@ -212,22 +230,52 @@ export function SalidaCoverageForm({
       })
       if (mode === 'manzana') polygon.on('click', () => toggleSides(own.map((side) => side.id)))
     }
+    // La cuadra del lado de la calle donde cayó el toque (no la de enfrente).
+    // Justo sobre el eje, entre dos manzanas, no elige: avisa.
+    const sideAt = (x: number, y: number, warn: boolean) => {
+      const project = (point: LatLngTuple) => {
+        const screen = map.latLngToContainerPoint(L.latLng(point[0], point[1]))
+        return { x: screen.x, y: screen.y }
+      }
+      const touch = elegirCuadraDelLado({ x, y }, blocks.flatMap((block) => {
+        const ring = polygonPoints(block.geometry_geojson)
+        if (!ring) return []
+        return [{
+          item: String(block.label).toUpperCase(),
+          anillo: ring.map(project),
+          cuadras: (sidesByBlock.get(block.id) ?? []).flatMap((side) => {
+            const drawn = drawnSides.get(side.id)
+            return drawn ? [{ item: side.id, linea: drawn.map(project) }] : []
+          }),
+        }]
+      }))
+      if (touch.tipo === 'cuadra') return touch.cuadra
+      if (touch.tipo === 'dudoso' && warn) {
+        avisarEnElMapa(L, map, map.containerPointToLatLng(L.point(x, y)), textoToqueDudoso(touch.manzanas))
+      }
+      return touch.tipo === 'dudoso' ? null : undefined
+    }
     if (mode === 'lado') {
       const visibleLines = new Map<string, L.Polyline>()
       for (const side of sides) {
-        const points = linePoints(side.geometry_geojson)
+        const points = drawnSides.get(side.id)
         if (!points) continue
         const drafted = selected.has(side.id)
         const queued = Boolean(pendingState[side.id])
-        const complete = current[side.id] === 'recorrido'
         L.polyline(points, { color: '#000', opacity: 0, weight: 28 })
-          .addTo(layer).on('click', () => toggleSides([side.id]))
-        const visible = L.polyline(points, {
-          color: drafted ? '#172018' : queued ? '#8a5b16' : complete ? '#236447' : '#6a6e77',
-          weight: drafted || queued ? 8 : complete ? 7 : 5,
-          opacity: 1,
-          interactive: false,
-        }).addTo(layer)
+          .addTo(layer).on('click', (event?: L.LeafletMouseEvent) => {
+            // Las zonas de toque de dos cuadras enfrentadas se pisan: decide
+            // el lado de la calle, no la línea que quedó arriba.
+            const chosen = event?.containerPoint ? sideAt(event.containerPoint.x, event.containerPoint.y, true) : undefined
+            if (chosen !== null) toggleSides([chosen ?? side.id])
+          })
+        // Mismo trazo que el publicador (halo, puntas redondas, tramas por
+        // estado); lo elegido va en negro y más grueso.
+        const visible = dibujarTrazo(L, layer, points, {
+          estado: estadoDelTrazo(current[side.id]),
+          color: drafted ? '#172018' : queued ? '#8a5b16' : undefined,
+          extra: drafted || queued ? 1 : 0,
+        })
         visibleLines.set(side.id, visible)
       }
       ;(map as L.Map & { __recorridoLines?: Map<string, L.Polyline> }).__recorridoLines = visibleLines
@@ -235,11 +283,24 @@ export function SalidaCoverageForm({
     map.fitBounds(L.latLngBounds(allPoints).pad(0.12), { animate: false, maxZoom: 17 })
     let drawing = false
     let stroke = new Set(selected)
-    const markNearest = (event: PointerEvent) => {
+    const markNearest = (event: PointerEvent, touch = false) => {
       const bounds = mapElement.current?.getBoundingClientRect()
       if (!bounds) return
+      const x = event.clientX - bounds.left, y = event.clientY - bounds.top
+      // Al apoyar el dedo, la cuadra del lado correcto de la calle; al
+      // arrastrar por la calle, la línea más cercana.
+      if (touch) {
+        const chosen = sideAt(x, y, true)
+        if (chosen === null) return
+        if (chosen && pendingState[chosen] !== state) {
+          stroke.add(chosen)
+          ;(map as L.Map & { __recorridoLines?: Map<string, L.Polyline> }).__recorridoLines
+            ?.get(chosen)?.setStyle({ color: '#172018' })
+          return
+        }
+      }
       const paths = sides.flatMap((side) => {
-        const points = linePoints(side.geometry_geojson)
+        const points = drawnSides.get(side.id)
         if (!points) return []
         return [{
           id: side.id,
@@ -249,11 +310,11 @@ export function SalidaCoverageForm({
           }),
         }]
       })
-      const nearest = nearestPath({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, paths)
+      const nearest = nearestPath({ x, y }, paths)
       if (nearest && pendingState[nearest] !== state) {
         stroke.add(nearest)
         ;(map as L.Map & { __recorridoLines?: Map<string, L.Polyline> }).__recorridoLines
-          ?.get(nearest)?.setStyle({ color: '#172018', weight: 8 })
+          ?.get(nearest)?.setStyle({ color: '#172018' })
       }
     }
     const startDrawing = (event: PointerEvent) => {
@@ -261,7 +322,7 @@ export function SalidaCoverageForm({
       drawing = true
       stroke = new Set(selected)
       mapElement.current?.setPointerCapture?.(event.pointerId)
-      markNearest(event)
+      markNearest(event, true)
       event.preventDefault()
     }
     const draw = (event: PointerEvent) => {
@@ -286,7 +347,7 @@ export function SalidaCoverageForm({
       element?.removeEventListener('pointercancel', stopDrawing)
       map.remove()
     }
-  }, [blocks, current, editing, loading, mode, pendingState, selected, sides, sidesByBlock, state, toggleSides])
+  }, [blocks, current, drawnSides, editing, loading, mode, pendingState, selected, sides, sidesByBlock, state, toggleSides])
 
   if (!allowed) return null
 

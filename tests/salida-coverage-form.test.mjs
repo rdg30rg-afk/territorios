@@ -5,6 +5,9 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import { canReportSalidaCoverage, prepareSalidaCoverage } from '../src/lib/salidaCoverage.ts'
 import { linePoints } from '../src/lib/heatmapGeometry.ts'
+import * as trazoCuadra from '../src/lib/trazoCuadra.ts'
+import * as toqueCuadra from '../src/lib/toqueCuadra.ts'
+import * as estiloTrazo from '../src/lib/estiloTrazo.ts'
 
 // Ejecuta el componente TSX real transpilado con hooks y transporte controlados.
 // Leaflet queda reducido a capas que conservan sus handlers: no se monta DOM ni
@@ -62,6 +65,10 @@ function createLeafletMock() {
         record.tooltip = String(content)
         return layer
       },
+      setStyle(style) {
+        Object.assign(record.options, style)
+        return layer
+      },
       on(event, handler) {
         record.handlers[event] = handler
         return layer
@@ -72,12 +79,21 @@ function createLeafletMock() {
     return layer
   }
 
+  // Proyección fija de prueba: 100 000 px por grado (≈ 1 px por metro).
+  const ESCALA = 100000
+  const avisos = []
   const leaflet = {
     map(_element, options) {
-      const mapRecord = { options, removed: false, fitBounds: null }
+      const mapRecord = { options, removed: false, fitBounds: null, panes: { overlayPane: { style: {} } }, handlers: {} }
       const map = {
         attributionControl: { setPrefix() {} },
-        getPane() { return { style: {} } },
+        getPane(name) { return mapRecord.panes[name] },
+        createPane(name) { return (mapRecord.panes[name] = { style: {} }) },
+        on(event, handler) { mapRecord.handlers[event] = handler; return map },
+        getZoom() { return 17 },
+        eachLayer() {},
+        latLngToContainerPoint(ll) { return { x: (ll.lng + 68.5) * ESCALA, y: (-31.48 - ll.lat) * ESCALA } },
+        containerPointToLatLng(p) { return { lat: -31.48 - p.y / ESCALA, lng: p.x / ESCALA - 68.5 } },
         fitBounds(bounds, fitOptions) { mapRecord.fitBounds = { bounds, fitOptions } },
         remove() {
           mapRecord.removed = true
@@ -101,6 +117,12 @@ function createLeafletMock() {
     },
     polygon(points, options) { return recordLayer('polygon', points, options) },
     polyline(points, options) { return recordLayer('polyline', points, options) },
+    latLng(lat, lng) { return { lat, lng } },
+    point(x, y) { return { x, y } },
+    tooltip() {
+      const aviso = { texto: '', setLatLng() { return aviso }, setContent(c) { aviso.texto = c.textContent ?? String(c); return aviso }, addTo() { avisos.push(aviso); return aviso }, remove() {} }
+      return aviso
+    },
     latLngBounds(points) {
       return { points, pad() { return this } }
     },
@@ -110,6 +132,8 @@ function createLeafletMock() {
     leaflet,
     maps,
     layers,
+    avisos,
+    ESCALA,
     activeLayers() { return layers.filter(layer => !layer.removed) },
   }
 }
@@ -245,6 +269,9 @@ function harness({
       if (name.endsWith('salidaCoverage')) return { canReportSalidaCoverage, prepareSalidaCoverage }
       if (name.endsWith('heatmapGeometry')) return { linePoints }
       if (name.endsWith('recorridoGesture')) return { nearestPath: () => null }
+      if (name.endsWith('trazoCuadra')) return trazoCuadra
+      if (name.endsWith('toqueCuadra')) return toqueCuadra
+      if (name.endsWith('estiloTrazo')) return estiloTrazo
       if (name.endsWith('fondoMapa')) return { ponerFondo() {} }
       if (name.endsWith('Icono')) return { Icono: () => null }
       throw Error(`Dependencia inesperada: ${name}`)
@@ -253,6 +280,8 @@ function harness({
     Promise,
     setTimeout,
     clearTimeout,
+    Map,
+    Set,
   })
 
   function render() {
@@ -295,14 +324,14 @@ function harness({
     record.handlers.click()
     return settle()
   }
-  function clickSide(id) {
+  function clickSide(id, event) {
     const index = sides.findIndex(side => side.id === id)
     assert.notEqual(index, -1, `Lado inexistente en fixture: ${id}`)
     const hits = mapMock.activeLayers().filter(layer => (
       layer.kind === 'polyline' && layer.options.opacity === 0 && layer.options.weight === 28
     ))
     assert.ok(hits[index]?.handlers.click, `Lado sin hit target de selección: ${id}`)
-    hits[index].handlers.click()
+    hits[index].handlers.click(event)
     return settle()
   }
   async function openAndLoad() {
@@ -451,4 +480,68 @@ test('el mapa de recorrido expone un gesto táctil de marcar por arrastre', asyn
   for (const event of ['pointerdown', 'pointermove', 'pointerup']) {
     assert.equal(typeof element.listeners?.get(event), 'function', `Falta handler táctil ${event}`)
   }
+})
+
+// Dos manzanas que comparten el borde sobre el eje de una calle (como en la
+// base: cada manzana llega hasta el medio de la calle).
+const enfrentadas = {
+  blocks: [
+    { id: 'block-1', label: 'd', geometry_geojson: polygon(-68.5, -31.5) },
+    { id: 'block-2', label: 'e', geometry_geojson: polygon(-68.49, -31.5) },
+  ],
+  sides: [
+    {
+      id: 'd-este', manzana_id: 'block-1', territory_id: 'territory', orden: 1,
+      geometry_version: 1, vigente_hasta: null,
+      geometry_geojson: { type: 'LineString', coordinates: [[-68.49, -31.5], [-68.49, -31.49]] },
+    },
+    {
+      id: 'e-oeste', manzana_id: 'block-2', territory_id: 'territory', orden: 3,
+      geometry_version: 1, vigente_hasta: null,
+      geometry_geojson: { type: 'LineString', coordinates: [[-68.49, -31.49], [-68.49, -31.5]] },
+    },
+  ],
+  coverage: [],
+}
+
+test('las dos cuadras de una calle no se pisan: cada una va adentro de su manzana', async () => {
+  const h = harness({ ...enfrentadas, coverage: [{ lado_id: 'd-este', estado: 'no_accesible' }] })
+  await h.openAndLoad()
+  const lineas = h.mapMock.activeLayers().filter((l) => l.kind === 'polyline' && l.options.trazo?.parte === 'linea')
+  assert.equal(lineas.length, 2)
+  const [d, e] = lineas.map((l) => l.points)
+  // El eje está en lng -68.49: la d queda al oeste y la e al este, separadas.
+  for (const [, lng] of d) assert.ok(lng < -68.49, `la d se sale de su manzana: ${lng}`)
+  for (const [, lng] of e) assert.ok(lng > -68.49, `la e se sale de su manzana: ${lng}`)
+  const metros = (e[0][1] - d[0][1]) * 111320 * Math.cos((31.5 * Math.PI) / 180)
+  assert.ok(metros > 12 && metros < 16, `separación entre las dos: ${metros} m`)
+  // Mismo estilo que el publicador: halo blanco debajo de la marcada, puntas
+  // redondas, puntos para «No accesible» y su propio panel. La sin marca va
+  // sin halo: tampoco se distingue solo por el color.
+  const halos = h.mapMock.activeLayers().filter((l) => l.kind === 'polyline' && l.options.trazo?.parte === 'halo')
+  assert.equal(halos.length, 1)
+  assert.deepEqual(halos[0].points, d)
+  assert.equal(halos[0].options.color, '#ffffff')
+  assert.equal(lineas[0].options.lineCap, 'round')
+  assert.match(lineas[0].options.dashArray, /^0\.1 /)
+  assert.equal(lineas[1].options.dashArray, undefined)
+  assert.equal(lineas[0].options.pane, 'cuadras')
+})
+
+test('el toque decide por el lado de la calle, no por la zona de toque que quedó arriba', async () => {
+  const h = harness(enfrentadas)
+  await h.openAndLoad()
+  const { ESCALA } = h.mapMock
+  const eje = (-68.49 + 68.5) * ESCALA
+  const medio = (-31.48 + 31.495) * ESCALA
+  // Justo sobre el eje: no marca nada y lo dice.
+  await h.clickSide('d-este', { containerPoint: { x: eje, y: medio } })
+  assert.doesNotMatch(h.text(), /lado marcado/)
+  assert.match(h.mapMock.avisos.at(-1)?.texto ?? '', /Tocá más cerca de la manzana/)
+  // Corrido 6 px hacia la e: aunque el clic lo haya recibido la zona de la d, es la e.
+  await h.clickSide('d-este', { containerPoint: { x: eje + 6, y: medio } })
+  assert.match(h.text(), /1 lado marcado/)
+  await h.saveButton().props.onClick()
+  await h.settle()
+  assert.deepEqual(h.enqueued.map((x) => x.lado_id), ['e-oeste'])
 })
