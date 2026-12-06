@@ -26,13 +26,18 @@
 //   --omitir=PREFIJO     además, no aplica las migraciones que empiezan así.
 //   --aplicar=PREFIJO    aplica una que por defecto se saltea por no estar en
 //                        producción (ver MIGRACIONES_QUE_NO_SE_APLICAN).
+//   --despues=MODULO     con la base ya restaurada y antes de borrarla, importa
+//                        ese módulo y llama a su export default con
+//                        { pg, base, cluster, local, resultado } (lo usa
+//                        scripts/limpieza/ensayar.mjs para ensayar un SQL).
+//   --sin-informe        no escribe el informe dentro de la carpeta de la copia.
 //
 // Termina con código 0 solo si todo lo copiado se restauró y coincide.
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { findPgBin, run, withCluster } from '../tests/helpers/postgres-local.mjs'
 
 process.umask(0o077)
@@ -41,6 +46,8 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const argumentos = process.argv.slice(2)
 const carpetaDada = argumentos.find((valor) => !valor.startsWith('--')) || process.env.SUPABASE_BACKUP_DIR
 const esquemaDelRepo = argumentos.includes('--esquema-del-repo')
+const sinInforme = argumentos.includes('--sin-informe')
+const moduloDespues = argumentos.find((valor) => valor.startsWith('--despues='))?.slice('--despues='.length)
 const puerto = process.env.RESTORE_POSTGRES_PORT || '55480'
 
 // Migraciones que están en el repo pero NO en producción. La base no lleva
@@ -829,6 +836,11 @@ async function restaurar(cluster) {
   compararVistas(pg, local, produccion, resultado)
   comprobarClavesForaneas(pg, local, resultado)
   consultasConSentido(pg, manifiesto, local, resultado)
+
+  if (moduloDespues) {
+    const { default: despues } = await import(pathToFileURL(path.resolve(moduloDespues)).href)
+    await despues({ pg, base: BASE, cluster, local, resultado })
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -896,9 +908,13 @@ if (resultado.relaciones.length && resultado.consultas) {
 }
 
 const carpetaInforme = path.join(copia, 'restauracion')
-await mkdir(carpetaInforme, { recursive: true, mode: 0o700 })
-const informe = path.join(carpetaInforme, `resultado-${empezo.toISOString().replace(/[:.]/g, '-')}.json`)
-await writeFile(informe, `${JSON.stringify(resultado, null, 2)}\n`, { mode: 0o600 })
+const informe = sinInforme
+  ? '(no se escribió: --sin-informe)'
+  : path.join(carpetaInforme, `resultado-${empezo.toISOString().replace(/[:.]/g, '-')}.json`)
+if (!sinInforme) {
+  await mkdir(carpetaInforme, { recursive: true, mode: 0o700 })
+  await writeFile(informe, `${JSON.stringify(resultado, null, 2)}\n`, { mode: 0o600 })
+}
 
 titulo(`Veredicto: ${resultado.veredicto}`)
 console.log(
