@@ -1040,10 +1040,9 @@ export function TerritorioPersonalPage() {
                         <div>
                           <strong>{territoryName}</strong>
                           <p>
-                            Lo pide {requestedByName}
                             {reservation.requested_by
-                              ? ` · ${groupsByProfile.get(reservation.requested_by) ?? 'Sin grupo'}`
-                              : ''}
+                              ? `Lo pide ${requestedByName} · ${groupsByProfile.get(reservation.requested_by) ?? 'Sin grupo'}`
+                              : 'Pedido sin persona vinculada'}
                           </p>
                           {reservation.reserved_for && reservation.reserved_for !== requestedByName ? (
                             <p>Nombre escrito en el pedido: {reservation.reserved_for}</p>

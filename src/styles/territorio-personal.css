@@ -75,7 +75,7 @@
 .personal-fila > div > small { font-size: 0.82rem; overflow-wrap: anywhere; }
 .personal-fila > .personal-fila-quien > p { font-weight: 600; }
 .personal-fila > .personal-fila-que > strong { font-size: 1.05rem; }
-.personal-fila .status-pill { justify-self: start; }
+.personal-fila .status-pill { justify-self: start; padding: 0.1rem 0.5rem; }
 
 .personal-fila > .personal-fila-acciones {
   grid-area: acciones;
@@ -114,7 +114,7 @@
 
 @media (min-width: 1280px) {
   .personal-reservation-card.personal-fila {
-    grid-template-columns: minmax(8.5rem, 1fr) minmax(0, 1.1fr) minmax(0, 1.3fr) 18rem;
+    grid-template-columns: minmax(8.5rem, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr) 18rem;
     grid-template-areas: 'que quien avance acciones';
   }
 }
