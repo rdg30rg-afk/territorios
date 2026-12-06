@@ -13,7 +13,7 @@ insert into public.grupo_territorio (id, group_id, territory_id, origen) values
   ('50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
     '20000000-0000-0000-0000-000000000001', 'excel');
 \set ON_ERROR_STOP off
-\ir ../../../supabase/migrations/20261206010000_grupo_territorio.sql
+\ir ../../../supabase/migrations/20261206020000_grupo_territorio.sql
 rollback;
 \set ON_ERROR_STOP on
 select public.assert_true(
@@ -27,7 +27,7 @@ update public.grupo_territorio set territory_id = '20000000-0000-0000-0000-00000
 insert into public.grupo_territorio (group_id, territory_id, origen) values
   ('10000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000002', 'excel');
 \set ON_ERROR_STOP off
-\ir ../../../supabase/migrations/20261206010000_grupo_territorio.sql
+\ir ../../../supabase/migrations/20261206020000_grupo_territorio.sql
 rollback;
 \set ON_ERROR_STOP on
 select public.assert_true(
@@ -36,8 +36,8 @@ select public.assert_true(
 
 -- c) arreglados los datos, se aplica (dos veces) y las filas viejas se respetan.
 delete from public.grupo_territorio where group_id = '10000000-0000-0000-0000-000000000002';
-\ir ../../../supabase/migrations/20261206010000_grupo_territorio.sql
-\ir ../../../supabase/migrations/20261206010000_grupo_territorio.sql
+\ir ../../../supabase/migrations/20261206020000_grupo_territorio.sql
+\ir ../../../supabase/migrations/20261206020000_grupo_territorio.sql
 select public.assert_true(
   (select count(*) = 1 and bool_and(origen = 'excel' and vigente_hasta is null and devuelto_at is null)
    from public.grupo_territorio),

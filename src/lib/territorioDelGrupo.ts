@@ -2,7 +2,7 @@
  * EL TERRITORIO DEL GRUPO (y el pedido de ingreso que espera aprobación)
  *
  * Consultas tipadas contra las funciones de las migraciones
- * 20261206010000_grupo_territorio.sql y 20261206020000_grupo_codigo_espera.sql.
+ * 20261206020000_grupo_territorio.sql y 20261206030000_grupo_codigo_espera.sql.
  *
  * Quién puede qué lo decide la base; acá sólo se pregunta y se muestra:
  *   - lo VE todo miembro confirmado del grupo (y quien conduce su salida);

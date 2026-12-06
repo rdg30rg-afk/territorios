@@ -18,8 +18,8 @@ select public.actuar_como('00000000-0000-0000-0000-000000000001');
 select public.asignar_territorio('20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002');
 reset role;
 
-\ir ../../../supabase/migrations/20261206010000_grupo_territorio.sql
-\ir ../../../supabase/migrations/20261206010000_grupo_territorio.sql
+\ir ../../../supabase/migrations/20261206020000_grupo_territorio.sql
+\ir ../../../supabase/migrations/20261206020000_grupo_territorio.sql
 
 set role authenticated;
 

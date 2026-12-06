@@ -26,8 +26,8 @@ select public.assert_true(
   (select access_status = 'active' from public.profiles where id = '00000000-0000-0000-0000-00000000000b'),
   'Se esperaba reproducir G9: rechazar no desactiva');
 
-\ir ../../../supabase/migrations/20261206020000_grupo_codigo_espera.sql
-\ir ../../../supabase/migrations/20261206020000_grupo_codigo_espera.sql
+\ir ../../../supabase/migrations/20261206030000_grupo_codigo_espera.sql
+\ir ../../../supabase/migrations/20261206030000_grupo_codigo_espera.sql
 
 -- 2. Las cuentas ya activadas no se tocan.
 select public.assert_true(

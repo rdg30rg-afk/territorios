@@ -24,8 +24,8 @@ const ETAPAS = [
 const migracion = (nombre) => readFileSync(resolve('supabase/migrations', nombre), 'utf8')
 
 test('la del territorio se puede aplicar ya; la del código va con la versión 2', () => {
-  const territorio = migracion('20261206010000_grupo_territorio.sql')
-  const codigo = migracion('20261206020000_grupo_codigo_espera.sql')
+  const territorio = migracion('20261206020000_grupo_territorio.sql')
+  const codigo = migracion('20261206030000_grupo_codigo_espera.sql')
   assert.match(codigo.split('\n')[0], /APLICAR JUNTO CON LA PUBLICACIÓN DE LA VERSIÓN 2/)
   assert.doesNotMatch(territorio, /APLICAR JUNTO CON LA PUBLICACIÓN/)
   // La del territorio no toca el ingreso por código ni la activación de cuentas.
