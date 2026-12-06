@@ -10,9 +10,15 @@
  * El botón va como control de Leaflet arriba a la derecha (lejos del + y −).
  * El punto azul y el círculo de precisión van en un panel propio que NO se
  * limpia con `capa.clearLayers()` y no toma toques: tocar sobre el punto marca
- * la manzana de abajo. Si el mapa se rearma (el del conductor lo hace a cada
- * toque), se vuelve a llamar a `conectar` y el punto pasa al mapa nuevo sin
- * cortar el GPS.
+ * la manzana de abajo. Si el mapa se rearma («Actualizar mapa» del conductor),
+ * se vuelve a llamar a `conectar` y el punto pasa al mapa nuevo sin cortar el
+ * GPS.
+ *
+ * «Volver al territorio» es UNO solo por mapa y vive en esta misma columna,
+ * debajo del cartel (antes había dos botones arriba a la derecha, uno encima
+ * del otro). Aparece si la vista se fue del territorio (`seFueDelTerritorio`:
+ * el centro quedó fuera del territorio agrandado un 25 %) o si el GPS dice que
+ * estás fuera de él.
  *
  * La lógica (estados, permiso, distancia, palabras) está en `ubicacion.ts`; lo
  * que se ve, en `components/DondeEstoyPanel.tsx`.
@@ -31,10 +37,11 @@ import {
   type Anillo,
   type Lectura,
 } from './ubicacion'
+import { seFueDelTerritorio, type Caja } from './encuadreMapa'
 import { PanelDondeEstoy } from '../components/DondeEstoyPanel'
 
 const PANEL = 'dondeEstoy'
-// Encima de las letras de manzana (600) y de los nombres de calle (450).
+// Encima de las cuadras (450), los nombres de calle (520) y las letras de manzana (600).
 const PANEL_Z = '640'
 const AZUL = '#1a66d9'
 
@@ -65,17 +72,22 @@ type Forma = { geometry_geojson?: unknown }
 const limitesDe = (anillos: ReadonlyArray<Anillo>) =>
   L.latLngBounds(anillos.flatMap((anillo) => anillo.map(([lat, lng]) => L.latLng(lat, lng))))
 
+const aCaja = (b: L.LatLngBounds): Caja => ({ sur: b.getSouth(), oeste: b.getWest(), norte: b.getNorth(), este: b.getEast() })
+
 export function useDondeEstoy({
   activo,
   formas,
   fijo = false,
+  alVolver,
 }: {
   /** El mapa está a la vista. Cuando deja de estarlo se corta el GPS. */
   activo: boolean
   /** Las manzanas del territorio, como vienen de la base. */
   formas: ReadonlyArray<Forma>
-  /** El mapa no se arrastra (el del conductor): nunca centra, encuadra. */
+  /** El mapa no se arrastra: nunca centra, encuadra. */
   fijo?: boolean
+  /** Qué hace «Volver al territorio» si el mapa tiene su propio encuadre. */
+  alVolver?: () => void
 }) {
   const [ubicacion] = useState(() => crearUbicacion(entornoDelNavegador()))
   const estado = useSyncExternalStore(ubicacion.suscribir, ubicacion.estado, ubicacion.estado)
@@ -90,10 +102,30 @@ export function useDondeEstoy({
   // El primer dato después del toque mueve el mapa. Los que siguen, no: el
   // dedo manda.
   const encuadrarAlLlegar = useRef(false)
+  const alVolverRef = useRef(alVolver)
+  // La vista se fue del territorio (arrastre, «−» o «Dónde estoy» lejos).
+  const [lejos, setLejos] = useState(false)
+
+  useEffect(() => {
+    alVolverRef.current = alVolver
+  }, [alVolver])
+
+  const mirarSiSeFue = useCallback(() => {
+    const mapa = mapaRef.current
+    const anillosAhora = anillosRef.current
+    if (!mapa || !anillosAhora.length) { setLejos(false); return }
+    try {
+      setLejos(seFueDelTerritorio(aCaja(mapa.getBounds()), aCaja(limitesDe(anillosAhora))))
+    } catch {
+      // Un mapa sin tamaño todavía no tiene vista.
+      setLejos(false)
+    }
+  }, [])
 
   useEffect(() => {
     anillosRef.current = anillos
-  }, [anillos])
+    mirarSiSeFue()
+  }, [anillos, mirarSiSeFue])
 
   const distancia = estado.lectura
     ? distanciaAlTerritorio([estado.lectura.lat, estado.lectura.lng], anillos)
@@ -164,6 +196,7 @@ export function useDondeEstoy({
   )
 
   const volverAlTerritorio = useCallback(() => {
+    if (alVolverRef.current) { alVolverRef.current(); return }
     const mapa = mapaRef.current
     const anillosAhora = anillosRef.current
     if (!mapa || !anillosAhora.length) return
@@ -212,18 +245,24 @@ export function useDondeEstoy({
         const Control = L.Control.extend({ onAdd: () => caja, onRemove: () => {} })
         new Control({ position: 'topright' }).addTo(mapa)
       }
+      mapa.on('moveend zoomend', mirarSiSeFue)
       mapa.once('unload', () => {
+        mapa.off('moveend zoomend', mirarSiSeFue)
         if (mapaRef.current !== mapa) return
         mapaRef.current = null
         capasRef.current = null
       })
       pintar()
+      mirarSiSeFue()
     },
-    [caja, pintar],
+    [caja, pintar, mirarSiSeFue],
   )
 
   const control = caja
-    ? createPortal(<PanelDondeEstoy vista={vista} onTocar={tocar} onVolver={volverAlTerritorio} />, caja)
+    ? createPortal(
+        <PanelDondeEstoy vista={vista} volver={vista.volver || lejos} onTocar={tocar} onVolver={volverAlTerritorio} />,
+        caja,
+      )
     : null
 
   return { conectar, control }

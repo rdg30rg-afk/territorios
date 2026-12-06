@@ -5,16 +5,33 @@ import { supabase } from '../lib/supabase'
 import { readAllRows } from '../lib/readAllRows'
 import { canReportSalidaCoverage, prepareSalidaCoverage } from '../lib/salidaCoverage'
 import { linePoints } from '../lib/heatmapGeometry'
-import { nearestPath } from '../lib/recorridoGesture'
-import { trazoCuadra } from '../lib/trazoCuadra'
-import { elegirCuadraDelLado, textoToqueDudoso } from '../lib/toqueCuadra'
-import { avisarEnElMapa, dibujarTrazo, estadoDelTrazo, prepararTrazos, RELLENO_AL_MARCAR } from '../lib/estiloTrazo'
 import type { CoverageState } from '../lib/coverageSummary'
 import { ponerFondo } from '../lib/fondoMapa'
 import { ponerNombresDeCalles } from '../lib/capaNombresCalles'
 import { useDondeEstoy } from '../lib/useDondeEstoy'
 import type { useCoverageOutbox } from '../lib/useCoverageOutbox'
+import { elegirManzana } from '../lib/elegirCuadra'
+import { trazoCuadra } from '../lib/trazoCuadra'
+import { elegirCuadraDelLado, textoToqueDudoso } from '../lib/toqueCuadra'
+import { avisarEnElMapa, dibujarTrazo, estadoDelTrazo, prepararTrazos, RELLENO_AL_MARCAR } from '../lib/estiloTrazo'
+import { DURACION_DESHACER_MS, DURACION_DESHECHA_MS, TEXTO_DESHECHO, type Alcance, type MarcaReciente } from '../lib/deshacerMarca'
+import {
+  alternarEnBorrador,
+  apilar,
+  desapilar,
+  esToqueRepetido,
+  estadoDespuesDeMarcar,
+  frasesDeRumbo,
+  resumirBorrador,
+  rumboUnico,
+  signoDeEstado,
+  textoDeBorrador,
+  vibrarAlMarcar,
+} from '../lib/marcadoFacil'
+import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
 import { Icono } from './Icono'
+import { AvisoDeshacer } from './AvisoDeshacer'
+import { BarraDeMarcado } from './BarraDeMarcado'
 
 type Side = {
   id: string
@@ -39,17 +56,20 @@ type SalidaCoverageFormProps = {
   /** Si viene, «Continuar» no guarda nada todavía: entrega una función que
    *  guarda todas las marcas y la cantidad marcada. Así el informe se guarda
    *  entero al final, junto con el resultado. */
-  onDeferred?: (commit: () => Promise<void>, resumen: { lados: number; manzanas: number }) => void
+  onDeferred?: (commit: () => Promise<void>, resumen: { lados: number; manzanas: number; texto: string }) => void
   onCancel?: () => void
   onDirtyChange?: (dirty: boolean) => void
 }
 
-const coverageChoices: Array<{ value: CoverageState; label: string }> = [
-  { value: 'recorrido', label: 'Recorrida' },
-  { value: 'revisitar', label: 'Para volver' },
-  { value: 'no_accesible', label: 'No accesible' },
-  { value: 'sin_dato', label: 'Quitar marca' },
-]
+// Color de lo elegido según su estado. Además del color, el trazo es el del
+// publicador (estiloTrazo): puntos para «no accesible», rayas largas para
+// «revisitar», y lo elegido va con halo y más grueso.
+const COLOR_ELEGIDA: Record<CoverageState, string> = {
+  recorrido: '#172018',
+  revisitar: '#1d4f8f',
+  no_accesible: '#8a2b2b',
+  sin_dato: '#6a6e77',
+}
 
 function polygonPoints(geometry: unknown): LatLngTuple[] | null {
   if (!geometry || typeof geometry !== 'object') return null
@@ -69,6 +89,27 @@ function polygonPoints(geometry: unknown): LatLngTuple[] | null {
   return points
 }
 
+const centroDe = (puntos: readonly LatLngTuple[]): LatLngTuple => {
+  const n = puntos.length || 1
+  return [puntos.reduce((a, p) => a + p[0], 0) / n, puntos.reduce((a, p) => a + p[1], 0) / n]
+}
+
+/**
+ * El mapa del conductor para informar lo recorrido en la salida.
+ *
+ * Se marca igual que en el mapa del publicador (diciembre de 2026): la misma
+ * barra de marcado abajo, un toque por manzana o por cuadra, el mismo aviso
+ * con «Deshacer», y el mapa se acerca, se aleja y se arrastra. La diferencia:
+ * lo elegido no se guarda hasta confirmar la salida. Arreglos de la ronda
+ * «antes» (C):
+ * - El mapa ya no se recarga solo ni borra lo elegido cuando la cola confirma
+ *   algo (antes dependía de `queue.remoteRevision`): solo se actualiza lo ya
+ *   informado.
+ * - Cambiar de estado o de «manzana / cuadra» no borra nada: cada cuadra
+ *   elegida guarda su estado.
+ * - Tocar de nuevo una cuadra o manzana elegida la saca (antes solo había
+ *   «Descartar selección», que borraba todo).
+ */
 export function SalidaCoverageForm({
   outing,
   queue,
@@ -85,19 +126,32 @@ export function SalidaCoverageForm({
   const [sides, setSides] = useState<Side[]>([])
   const [blocks, setBlocks] = useState<Block[]>([])
   const [current, setCurrent] = useState<Record<string, CoverageState>>({})
-  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  // Lo elegido: cada cuadra con su estado. Se guarda al confirmar.
+  const [borrador, setBorrador] = useState<Map<string, CoverageState>>(() => new Map())
   const [state, setState] = useState<CoverageState>('recorrido')
-  const [mode, setMode] = useState<MarkMode>('lado')
+  // Por manzana de entrada: es lo que dice la instrucción («tocá las manzanas»).
+  const [mode, setMode] = useState<MarkMode>('manzana')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [lastSent, setLastSent] = useState<string | null>(null)
   const [confirmed, setConfirmed] = useState(false)
+  // Para «Deshacer»: cómo estaba lo elegido antes de cada toque.
+  const [pila, setPila] = useState<Array<Map<string, CoverageState>>>([])
+  const [aviso, setAviso] = useState<MarcaReciente | null>(null)
+  const [mapa, setMapa] = useState<L.Map | null>(null)
   const running = useRef(false)
   const queueRef = useRef(queue)
   queueRef.current = queue
+  const borradorRef = useRef(borrador)
+  borradorRef.current = borrador
+  const pilaRef = useRef(pila)
+  pilaRef.current = pila
+  const numeroDeAviso = useRef(0)
+  const ultimoToque = useRef<{ clave: string; en: number } | null>(null)
   const mapElement = useRef<HTMLDivElement>(null)
+  const capa = useRef<L.LayerGroup | null>(null)
   const actor = profile ? { ...profile, puede_informar_salidas: contexto?.puede_informar_salidas } : null
   const allowed = canReportSalidaCoverage(actor, outing)
   const pending = useMemo(
@@ -115,7 +169,11 @@ export function SalidaCoverageForm({
     for (const side of sides) grouped.set(side.manzana_id, [...(grouped.get(side.manzana_id) ?? []), side])
     return grouped
   }, [sides])
-  const selectedSides = useMemo(() => sides.filter((side) => selected.has(side.id)), [selected, sides])
+  const idsByBlock = useMemo(() => {
+    const ids = new Map<string, string[]>()
+    for (const [id, own] of sidesByBlock) ids.set(id, own.map((side) => side.id))
+    return ids
+  }, [sidesByBlock])
   // Cada cuadra se dibuja corrida en paralelo hacia adentro de su manzana,
   // igual que en el mapa del publicador: sobre el borde real, la de un lado
   // de la calle y la de enfrente quedaban una encima de la otra.
@@ -129,21 +187,37 @@ export function SalidaCoverageForm({
     }
     return drawn
   }, [blocks, sides])
+  const selectedSides = useMemo(() => sides.filter((side) => borrador.has(side.id)), [borrador, sides])
   const selectedBlockLabels = useMemo(
     () => blocks.filter((block) => {
       const own = sidesByBlock.get(block.id) ?? []
-      return own.length > 0 && own.every((side) => selected.has(side.id))
+      return own.length > 0 && own.every((side) => borrador.has(side.id))
     }).map((block) => String(block.label).toUpperCase()),
-    [blocks, selected, sidesByBlock],
+    [blocks, borrador, sidesByBlock],
   )
+  const resumen = useMemo(() => resumirBorrador(borrador, blocks, idsByBlock), [borrador, blocks, idsByBlock])
+  // «Dónde estoy» y el único «Volver al territorio» (el mapa ya se arrastra:
+  // centra en vos, no encuadra).
+  const ubicacion = useDondeEstoy({ activo: editing, formas: blocks })
+  const conectarUbicacion = ubicacion.conectar
 
   useEffect(() => {
     if (lastSent && queue.confirmed.some((item) => item.id === lastSent)) setConfirmed(true)
   }, [lastSent, queue.confirmed])
 
-  useEffect(() => onDirtyChange?.(selected.size > 0), [onDirtyChange, selected.size])
+  useEffect(() => onDirtyChange?.(borrador.size > 0), [onDirtyChange, borrador.size])
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
 
+  // El aviso con «Deshacer» dura lo mismo que el del publicador.
+  useEffect(() => {
+    if (!aviso) return
+    const timer = setTimeout(() => setAviso(null), aviso.fase === 'reciente' ? DURACION_DESHACER_MS : DURACION_DESHECHA_MS)
+    return () => clearTimeout(timer)
+  }, [aviso])
+
+  // El dibujo y lo informado se cargan al abrir y con «Actualizar mapa».
+  // NO cuando la cola confirma algo: eso recargaba el mapa y borraba lo
+  // elegido a medias, ocho veces en diez minutos durante la prueba.
   useEffect(() => {
     if (!editing || !allowed || !supabase || !outing.terrId) return
     let live = true
@@ -152,7 +226,8 @@ export function SalidaCoverageForm({
     setSides([])
     setBlocks([])
     setCurrent({})
-    setSelected(new Set())
+    setBorrador(new Map())
+    setPila([])
     void Promise.all([
       readAllRows<Side>((from, to) => supabase!.from('manzana_lados')
         .select('id, manzana_id, territory_id, orden, geometry_version, vigente_hasta, geometry_geojson')
@@ -172,195 +247,207 @@ export function SalidaCoverageForm({
       if (live) setLoading(false)
     })
     return () => { live = false }
-  }, [editing, allowed, outing.terrId, revision, queue.remoteRevision])
+  }, [editing, allowed, outing.terrId, revision])
+
+  // Cuando la cola confirma algo (propio o de otra pestaña), solo se pone al
+  // día lo ya informado. Lo elegido y el mapa quedan como están.
+  const remoteVista = useRef(queue.remoteRevision)
+  useEffect(() => {
+    if (remoteVista.current === queue.remoteRevision) return
+    remoteVista.current = queue.remoteRevision
+    if (!editing || !allowed || !supabase || !outing.terrId) return
+    let live = true
+    void readAllRows<CoverageRow>((from, to) => supabase!.from('cobertura_lado_actual')
+      .select('lado_id, estado').eq('territory_id', outing.terrId!).order('lado_id').range(from, to))
+      .then((coverage) => { if (live) setCurrent(Object.fromEntries(coverage.map((item) => [item.lado_id, item.estado]))) })
+      .catch(() => { /* Sin señal se sigue con lo que había: no se borra nada. */ })
+    return () => { live = false }
+  }, [queue.remoteRevision, editing, allowed, outing.terrId])
 
   useEffect(() => {
-    if (autoSelectAll && sides.length) setSelected(new Set(sides.map((side) => side.id)))
+    if (autoSelectAll && sides.length) setBorrador(new Map(sides.map((side) => [side.id, 'recorrido' as CoverageState])))
   }, [autoSelectAll, sides])
 
-  const toggleSides = useCallback((ids: string[]) => {
+  // Elegir o sacar: un toque con el estado de la barra. Si ya estaba elegido
+  // con ese mismo estado, lo saca.
+  const elegir = useCallback((ids: string[], alcance: Alcance, senal?: { donde: LatLngTuple; letra: string }) => {
     const changeable = ids.filter((id) => pendingState[id] !== state)
     if (!changeable.length) return
-    setSelected((before) => {
-      const next = new Set(before)
-      const allSelected = changeable.every((id) => next.has(id))
-      for (const id of changeable) {
-        if (allSelected) next.delete(id)
-        else next.add(id)
-      }
-      return next
-    })
-  }, [pendingState, state])
+    const antes = borradorRef.current
+    const despues = alternarEnBorrador(antes, changeable, state)
+    const sacada = changeable.every((id) => !despues.has(id))
+    borradorRef.current = despues
+    setBorrador(despues)
+    const nuevaPila = apilar(pilaRef.current, new Map(antes))
+    pilaRef.current = nuevaPila
+    setPila(nuevaPila)
+    setError(null)
+    setAviso({ id: ++numeroDeAviso.current, texto: textoDeBorrador(state, alcance, sacada), cambios: [], fase: 'reciente' })
+    vibrarAlMarcar(typeof navigator === 'undefined' ? null : navigator)
+    if (senal && mapa) mostrarSenalDeMarca(mapa, senal.donde, `${sacada ? '○' : signoDeEstado(state)} ${senal.letra}`)
+    if (!sacada) {
+      const siguiente = estadoDespuesDeMarcar(state)
+      if (siguiente !== state) setState(siguiente)
+    }
+  }, [pendingState, state, mapa])
 
-  // El mapa no se arrastra: «Dónde estoy» encuadra en vez de centrar.
-  const ubicacion = useDondeEstoy({ activo: editing, formas: blocks, fijo: true })
-  const conectarUbicacion = ubicacion.conectar
+  const deshacer = useCallback(() => {
+    const { marca, resto } = desapilar(pilaRef.current)
+    if (!marca) return
+    borradorRef.current = marca
+    setBorrador(marca)
+    pilaRef.current = resto
+    setPila(resto)
+    setAviso({ id: ++numeroDeAviso.current, texto: TEXTO_DESHECHO, cambios: [], fase: 'deshecha' })
+  }, [])
 
+  const elegirManzanaEntera = useCallback((block: Block, conSenal: boolean) => {
+    const own = sidesByBlock.get(block.id) ?? []
+    const puntos = polygonPoints(block.geometry_geojson)
+    const letra = String(block.label).toUpperCase()
+    elegir(
+      own.map((side) => side.id),
+      { tipo: 'manzana', etiqueta: String(block.label) },
+      conSenal && puntos ? { donde: centroDe(puntos), letra } : undefined,
+    )
+  }, [elegir, sidesByBlock])
+
+  // Un toque en el mapa elige la manzana o la cuadra, igual que en el mapa del
+  // publicador: la cuadra, del lado de la calle donde cayó el toque
+  // (toqueCuadra), con la línea como se dibuja. Justo sobre el eje, entre dos
+  // manzanas, no elige: avisa. Dos toques seguidos sobre lo mismo son un
+  // doble toque: cuentan una vez.
+  const tocar = useCallback((map: L.Map, punto: { x: number; y: number }) => {
+    const proyectar = (p: LatLngTuple) => {
+      const q = map.latLngToContainerPoint(L.latLng(p[0], p[1]))
+      return { x: q.x, y: q.y }
+    }
+    if (mode === 'manzana') {
+      const block = elegirManzana(punto, blocks.flatMap((item) => {
+        const puntos = polygonPoints(item.geometry_geojson)
+        return puntos ? [{ item, anillo: puntos.map(proyectar) }] : []
+      }))
+      if (!block) return
+      const ahora = Date.now()
+      if (esToqueRepetido(ultimoToque.current, `m:${block.id}`, ahora)) return
+      ultimoToque.current = { clave: `m:${block.id}`, en: ahora }
+      elegirManzanaEntera(block, true)
+      return
+    }
+    const toque = elegirCuadraDelLado(punto, blocks.flatMap((item) => {
+      const anillo = polygonPoints(item.geometry_geojson)
+      if (!anillo) return []
+      return [{
+        item: String(item.label).toUpperCase(),
+        anillo: anillo.map(proyectar),
+        cuadras: (sidesByBlock.get(item.id) ?? []).flatMap((lado) => {
+          const linea = drawnSides.get(lado.id)
+          return linea ? [{ item: lado, linea: linea.map(proyectar) }] : []
+        }),
+      }]
+    }))
+    if (toque.tipo === 'dudoso') {
+      avisarEnElMapa(L, map, map.containerPointToLatLng(L.point(punto.x, punto.y)), textoToqueDudoso(toque.manzanas))
+      return
+    }
+    if (toque.tipo !== 'cuadra') return
+    const side = toque.cuadra
+    const ahora = Date.now()
+    if (esToqueRepetido(ultimoToque.current, `l:${side.id}`, ahora)) return
+    ultimoToque.current = { clave: `l:${side.id}`, en: ahora }
+    const block = blocks.find((item) => item.id === side.manzana_id)
+    const anillo = block ? polygonPoints(block.geometry_geojson) : null
+    const linea = linePoints(side.geometry_geojson) ?? []
+    const vecinas = (sidesByBlock.get(side.manzana_id) ?? []).map((item) => linePoints(item.geometry_geojson) ?? [])
+    const rumbo = anillo ? rumboUnico(centroDe(anillo), linea, vecinas) : null
+    elegir(
+      [side.id],
+      { tipo: 'cuadra', numero: side.orden + 1, etiqueta: String(block?.label ?? ''), rumbo: rumbo ? frasesDeRumbo(rumbo) : null },
+      linea.length ? { donde: linea[Math.floor(linea.length / 2)], letra: String(block?.label ?? '').toUpperCase() } : undefined,
+    )
+  }, [mode, blocks, drawnSides, sidesByBlock, elegir, elegirManzanaEntera])
+  const tocarRef = useRef(tocar)
+  tocarRef.current = tocar
+
+  // El mapa se arma una vez por carga: se acerca con + y −, con los dedos, y
+  // se arrastra. Antes era fijo, sin zoom y hasta 17: una manzana medía 30 px.
   useEffect(() => {
-    if (!editing || !mapElement.current || loading || !blocks.length) return
+    if (!editing || loading || !blocks.length || !sides.length || !mapElement.current) return
     const allPoints = blocks.flatMap((block) => polygonPoints(block.geometry_geojson) ?? [])
     if (!allPoints.length) return
     const map = L.map(mapElement.current, {
       zoomControl: false,
-      dragging: false,
-      scrollWheelZoom: false,
       doubleClickZoom: false,
-      boxZoom: false,
-      keyboard: false,
-      touchZoom: false,
       zoomAnimation: false,
+      maxZoom: 20,
+      zoomSnap: 0.25,
     })
     map.attributionControl.setPrefix(false)
     ponerFondo(L, map)
     map.getPane('overlayPane')!.style.mixBlendMode = 'multiply'
+    // Capas, de abajo arriba: manzanas (400) < cuadras (450) < nombres de
+    // calle (520) < letras (600) < punto azul (640) y controles.
     prepararTrazos(map)
     ponerNombresDeCalles(L, map)
     conectarUbicacion(map)
-    const layer = L.layerGroup().addTo(map)
+    L.control.zoom({ position: 'topleft', zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(map)
+    capa.current = L.layerGroup().addTo(map)
+    map.fitBounds(L.latLngBounds(allPoints).pad(0.08), { animate: false })
+    map.on('click', (event: L.LeafletMouseEvent) => tocarRef.current(map, event.containerPoint))
+    setMapa(map)
+    return () => {
+      capa.current = null
+      setMapa(null)
+      map.remove()
+    }
+  }, [blocks, sides, editing, loading, conectarUbicacion])
+
+  // Pintar: se rehace la capa, no el mapa (el zoom y el lugar se quedan).
+  useEffect(() => {
+    const layer = capa.current
+    if (!mapa || !layer) return
+    layer.clearLayers()
     for (const block of blocks) {
       const points = polygonPoints(block.geometry_geojson)
       if (!points) continue
       const own = sidesByBlock.get(block.id) ?? []
-      const drafted = own.some((side) => selected.has(side.id))
+      const entera = own.length > 0 && own.every((side) => borrador.has(side.id))
       const queued = own.some((side) => pendingState[side.id])
       const complete = own.length > 0 && own.every((side) => current[side.id] === 'recorrido')
-      const polygon = L.polygon(points, {
-        color: drafted ? '#172018' : queued ? '#8a5b16' : complete ? '#236447' : '#6a6e77',
-        weight: drafted || queued ? 4 : 2,
-        fillColor: drafted ? '#c8ef4f' : queued ? '#f4cb72' : complete ? '#8bc5a4' : '#f4f0e9',
-        // Dibujando cuadras el relleno baja, para que se vean las calles.
-        fillOpacity: (drafted ? 0.66 : queued ? 0.58 : complete ? 0.48 : 0.24) * (mode === 'lado' ? RELLENO_AL_MARCAR : 1),
-      }).addTo(layer)
-      polygon.bindTooltip(String(block.label).toUpperCase(), {
+      // Lima solo si se eligió la manzana ENTERA. Una cuadra sola se ve como
+      // una raya gruesa, no como la manzana pintada (antes no se distinguía).
+      L.polygon(points, {
+        color: entera ? '#172018' : queued ? '#8a5b16' : complete ? '#236447' : '#6a6e77',
+        weight: entera || queued ? 3 : 2,
+        fillColor: entera ? '#c8ef4f' : queued ? '#f4cb72' : complete ? '#8bc5a4' : '#f4f0e9',
+        // Marcando cuadras el relleno baja, para que se vean las calles.
+        fillOpacity: (entera ? 0.66 : queued ? 0.58 : complete ? 0.48 : 0.24) * (mode === 'lado' ? RELLENO_AL_MARCAR : 1),
+        interactive: false,
+      }).addTo(layer).bindTooltip(String(block.label).toUpperCase(), {
         permanent: true,
         direction: 'center',
         className: 'recorrido-mapa-etiqueta',
       })
-      if (mode === 'manzana') polygon.on('click', () => toggleSides(own.map((side) => side.id)))
     }
-    // La cuadra del lado de la calle donde cayó el toque (no la de enfrente).
-    // Justo sobre el eje, entre dos manzanas, no elige: avisa.
-    const sideAt = (x: number, y: number, warn: boolean) => {
-      const project = (point: LatLngTuple) => {
-        const screen = map.latLngToContainerPoint(L.latLng(point[0], point[1]))
-        return { x: screen.x, y: screen.y }
-      }
-      const touch = elegirCuadraDelLado({ x, y }, blocks.flatMap((block) => {
-        const ring = polygonPoints(block.geometry_geojson)
-        if (!ring) return []
-        return [{
-          item: String(block.label).toUpperCase(),
-          anillo: ring.map(project),
-          cuadras: (sidesByBlock.get(block.id) ?? []).flatMap((side) => {
-            const drawn = drawnSides.get(side.id)
-            return drawn ? [{ item: side.id, linea: drawn.map(project) }] : []
-          }),
-        }]
-      }))
-      if (touch.tipo === 'cuadra') return touch.cuadra
-      if (touch.tipo === 'dudoso' && warn) {
-        avisarEnElMapa(L, map, map.containerPointToLatLng(L.point(x, y)), textoToqueDudoso(touch.manzanas))
-      }
-      return touch.tipo === 'dudoso' ? null : undefined
+    // Mismo trazo que el publicador (halo, puntas redondas, tramas por
+    // estado, corrida hacia adentro); lo elegido, con su color y más grueso.
+    for (const side of sides) {
+      const points = drawnSides.get(side.id)
+      if (!points) continue
+      const elegido = borrador.get(side.id)
+      const queued = pendingState[side.id]
+      const informado = estadoDelTrazo(current[side.id])
+      if (!elegido && !queued && informado === 'sin_marca' && mode !== 'lado') continue
+      if (elegido) dibujarTrazo(L, layer, points, { estado: estadoDelTrazo(elegido), color: COLOR_ELEGIDA[elegido], extra: 2 }, mapa.getZoom())
+      else if (queued) dibujarTrazo(L, layer, points, { estado: estadoDelTrazo(queued), color: '#8a5b16', extra: 1 }, mapa.getZoom())
+      else dibujarTrazo(L, layer, points, { estado: informado }, mapa.getZoom())
     }
-    if (mode === 'lado') {
-      const visibleLines = new Map<string, L.Polyline>()
-      for (const side of sides) {
-        const points = drawnSides.get(side.id)
-        if (!points) continue
-        const drafted = selected.has(side.id)
-        const queued = Boolean(pendingState[side.id])
-        L.polyline(points, { color: '#000', opacity: 0, weight: 28 })
-          .addTo(layer).on('click', (event?: L.LeafletMouseEvent) => {
-            // Las zonas de toque de dos cuadras enfrentadas se pisan: decide
-            // el lado de la calle, no la línea que quedó arriba.
-            const chosen = event?.containerPoint ? sideAt(event.containerPoint.x, event.containerPoint.y, true) : undefined
-            if (chosen !== null) toggleSides([chosen ?? side.id])
-          })
-        // Mismo trazo que el publicador (halo, puntas redondas, tramas por
-        // estado); lo elegido va en negro y más grueso.
-        const visible = dibujarTrazo(L, layer, points, {
-          estado: estadoDelTrazo(current[side.id]),
-          color: drafted ? '#172018' : queued ? '#8a5b16' : undefined,
-          extra: drafted || queued ? 1 : 0,
-        })
-        visibleLines.set(side.id, visible)
-      }
-      ;(map as L.Map & { __recorridoLines?: Map<string, L.Polyline> }).__recorridoLines = visibleLines
-    }
-    map.fitBounds(L.latLngBounds(allPoints).pad(0.12), { animate: false, maxZoom: 17 })
-    let drawing = false
-    let stroke = new Set(selected)
-    const markNearest = (event: PointerEvent, touch = false) => {
-      const bounds = mapElement.current?.getBoundingClientRect()
-      if (!bounds) return
-      const x = event.clientX - bounds.left, y = event.clientY - bounds.top
-      // Al apoyar el dedo, la cuadra del lado correcto de la calle; al
-      // arrastrar por la calle, la línea más cercana.
-      if (touch) {
-        const chosen = sideAt(x, y, true)
-        if (chosen === null) return
-        if (chosen && pendingState[chosen] !== state) {
-          stroke.add(chosen)
-          ;(map as L.Map & { __recorridoLines?: Map<string, L.Polyline> }).__recorridoLines
-            ?.get(chosen)?.setStyle({ color: '#172018' })
-          return
-        }
-      }
-      const paths = sides.flatMap((side) => {
-        const points = drawnSides.get(side.id)
-        if (!points) return []
-        return [{
-          id: side.id,
-          points: points.map((point) => {
-            const screen = map.latLngToContainerPoint(L.latLng(point[0], point[1]))
-            return { x: screen.x, y: screen.y }
-          }),
-        }]
-      })
-      const nearest = nearestPath({ x, y }, paths)
-      if (nearest && pendingState[nearest] !== state) {
-        stroke.add(nearest)
-        ;(map as L.Map & { __recorridoLines?: Map<string, L.Polyline> }).__recorridoLines
-          ?.get(nearest)?.setStyle({ color: '#172018' })
-      }
-    }
-    const startDrawing = (event: PointerEvent) => {
-      if (mode !== 'lado') return
-      drawing = true
-      stroke = new Set(selected)
-      mapElement.current?.setPointerCapture?.(event.pointerId)
-      markNearest(event, true)
-      event.preventDefault()
-    }
-    const draw = (event: PointerEvent) => {
-      if (!drawing || mode !== 'lado') return
-      markNearest(event)
-      event.preventDefault()
-    }
-    const stopDrawing = () => {
-      if (!drawing) return
-      drawing = false
-      setSelected(new Set(stroke))
-    }
-    const element = mapElement.current
-    element?.addEventListener('pointerdown', startDrawing)
-    element?.addEventListener('pointermove', draw)
-    element?.addEventListener('pointerup', stopDrawing)
-    element?.addEventListener('pointercancel', stopDrawing)
-    return () => {
-      element?.removeEventListener('pointerdown', startDrawing)
-      element?.removeEventListener('pointermove', draw)
-      element?.removeEventListener('pointerup', stopDrawing)
-      element?.removeEventListener('pointercancel', stopDrawing)
-      map.remove()
-    }
-  }, [blocks, conectarUbicacion, current, drawnSides, editing, loading, mode, pendingState, selected, sides, sidesByBlock, state, toggleSides])
+  }, [mapa, blocks, sides, sidesByBlock, drawnSides, borrador, pendingState, current, mode])
 
   if (!allowed) return null
 
   const closeEditor = () => {
-    if (selected.size) {
+    if (borrador.size) {
       setError('Tenés cambios sin guardar. Guardalos o tocá “Descartar selección”.')
       return
     }
@@ -369,12 +456,43 @@ export function SalidaCoverageForm({
     onCancel?.()
   }
 
+  const guardar = async () => {
+    if (!selectedSides.length || running.current) return
+    const elegidas = selectedSides.map((side) => ({ side, estado: borrador.get(side.id) ?? 'recorrido' }))
+    if (onDeferred) {
+      const chosenActor = actor
+      onDeferred(async () => {
+        await queueRef.current.enqueueAll(elegidas.map(({ side, estado }) => prepareSalidaCoverage(chosenActor, outing, side, estado)))
+        void queueRef.current.sync()
+      }, { lados: elegidas.length, manzanas: selectedBlockLabels.length, texto: resumen })
+      return
+    }
+    running.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      // Todas o ninguna: si el teléfono no puede guardar, lo elegido queda.
+      const saved = await queue.enqueueAll(elegidas.map(({ side, estado }) => prepareSalidaCoverage(actor, outing, side, estado)))
+      setLastSent(saved[saved.length - 1]?.id ?? null)
+      setConfirmed(false)
+      setBorrador(new Map())
+      setPila([])
+      void queue.sync()
+      onSaved?.()
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'No pudimos conservar todas las marcas.')
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+
   return <section className={`module-detail-list recorrido-salida${autoOpen ? ' recorrido-pantalla' : ''}`}>
     {!autoOpen && <div className="cierre-paso-encabezado">
       <span className="cierre-paso-numero" aria-hidden="true">2</span>
       <div>
         <h3>¿Qué territorio recorrieron?</h3>
-        <p>Marcá las manzanas completas o dibujá con el dedo por las calles recorridas.</p>
+        <p>Tocá las manzanas o las cuadras recorridas. Abajo elegís qué marcás.</p>
       </div>
     </div>}
     {lastSent && <p role="status">{confirmed ? 'El servidor confirmó la última marca.' : 'Las marcas quedaron guardadas en este teléfono y esperan confirmación.'}</p>}
@@ -385,85 +503,67 @@ export function SalidaCoverageForm({
     {!editing ? <button type="button" className="boton principal" disabled={busy} onClick={() => setInternalEditing(true)}>
       <Icono nombre="marcar" tamaño={18} />Marcar en el mapa
     </button> : <div className="recorrido-editor">
-      {!autoSelectAll && <div className="recorrido-modos" role="group" aria-label="Cómo querés marcar">
-        <button type="button" aria-pressed={mode === 'lado'} onClick={() => { setMode('lado'); setSelected(new Set()) }}>Dibujar con el dedo</button>
-        <button type="button" aria-pressed={mode === 'manzana'} onClick={() => { setMode('manzana'); setSelected(new Set()) }}>Elegir manzanas</button>
-      </div>}
-      {!autoSelectAll && <div className="recorrido-estados" role="group" aria-label="Qué querés informar">
-        {coverageChoices.map((choice) => <button type="button" key={choice.value} aria-pressed={state === choice.value}
-          onClick={() => { setState(choice.value); setSelected(new Set()); setError(null) }}>{choice.label}</button>)}
-      </div>}
       {loading ? <div className="recorrido-mapa-cargando" role="status">Cargando el mapa…</div> : !sides.length || !blocks.length ?
         <p>No hay un dibujo disponible para informar el recorrido.</p> : <>
-          <div ref={mapElement} className={`recorrido-mapa${mode === 'lado' ? ' dibujando' : ''}`} aria-label="Mapa para marcar el recorrido de la salida" />
-          {ubicacion.control}
+          <div className="cajaDeMapa">
+            <div ref={mapElement} className="recorrido-mapa" aria-label="Mapa para marcar el recorrido de la salida" />
+            {ubicacion.control}
+          </div>
           <div className="recorrido-leyenda" aria-label="Referencias del mapa">
             <span><i className="actual" />Ya informada</span>
             <span><i className="elegida" />Elegida ahora</span>
             <span><i className="enviando" />Esperando envío</span>
             <span><i className="pendiente" />Sin marcar</span>
           </div>
-          {!autoSelectAll && <details className="recorrido-lista" open>
-            <summary>Manzanas completas por letra</summary>
+          <BarraDeMarcado
+            estado={state}
+            alElegirEstado={(valor) => { setState(valor); setError(null) }}
+            modo={mode}
+            alElegirModo={setMode}
+            puedeDeshacer={pila.length > 0}
+            onDeshacer={deshacer}
+            contador={resumen}
+            nota={onDeferred ? 'Se guarda cuando confirmes la salida' : 'Se guarda cuando toques Guardar'}
+            avisos={<AvisoDeshacer marca={aviso} onDeshacer={deshacer} />}
+          />
+          {!autoSelectAll && <div className="recorrido-lista">
+            <p className="recorrido-lista-titulo">O elegí las manzanas por letra:</p>
             <div>
               {blocks.map((block) => {
                 const own = sidesByBlock.get(block.id) ?? []
-                const chosen = own.length > 0 && own.every((side) => selected.has(side.id))
+                const chosen = own.length > 0 && own.every((side) => borrador.get(side.id) === state)
                 return <button type="button" key={block.id} aria-pressed={chosen}
                   disabled={!own.length || own.every((side) => pendingState[side.id] === state)}
-                  onClick={() => toggleSides(own.map((side) => side.id))}>
+                  onClick={() => elegirManzanaEntera(block, false)}>
+                  <Icono nombre={chosen ? 'tilde' : 'territorios'} tamaño={18} />
                   Manzana {String(block.label).toUpperCase()}
                 </button>
               })}
             </div>
-          </details>}
+          </div>}
           <p className="recorrido-resumen" aria-live="polite">
             {selectedSides.length
-              ? `${selectedBlockLabels.length ? `Manzana${selectedBlockLabels.length === 1 ? '' : 's'} ${selectedBlockLabels.join(', ')} completa${selectedBlockLabels.length === 1 ? '' : 's'} · ` : ''}${selectedSides.length} lado${selectedSides.length === 1 ? '' : 's'} marcado${selectedSides.length === 1 ? '' : 's'}`
-              : mode === 'manzana' ? 'Tocá las letras en el mapa o elegilas abajo.' : 'Pasá el dedo por los lados que recorrieron.'}
+              ? `${resumen} · ${selectedSides.length} ${selectedSides.length === 1 ? 'cuadra elegida' : 'cuadras elegidas'}`
+              : mode === 'manzana' ? 'Tocá las manzanas en el mapa o elegilas por letra.' : 'Tocá las cuadras que recorrieron.'}
           </p>
         </>}
       <div className="recorrido-acciones">
-        <button type="button" className="boton secundario" disabled={!selected.size || busy} onClick={() => { setSelected(new Set()); setError(null) }}>
+        <button type="button" className="boton secundario" disabled={!borrador.size || busy} onClick={() => {
+          setPila(apilar(pila, new Map(borrador)))
+          setBorrador(new Map())
+          setError(null)
+        }}>
           <Icono nombre="cerrar" tamaño={18} />Descartar selección
         </button>
-        <button type="button" className="boton principal" disabled={busy || !selectedSides.length} onClick={async () => {
-          if (!selectedSides.length || running.current) return
-          if (onDeferred) {
-            const chosen = [...selectedSides]
-            const chosenState = state
-            const chosenActor = actor
-            onDeferred(async () => {
-              for (const side of chosen) await queueRef.current.enqueue(prepareSalidaCoverage(chosenActor, outing, side, chosenState))
-              void queueRef.current.sync()
-            }, { lados: chosen.length, manzanas: selectedBlockLabels.length })
-            return
-          }
-          running.current = true
-          setBusy(true)
-          setError(null)
-          const remaining = new Set(selected)
-          try {
-            for (const side of selectedSides) {
-              const saved = await queue.enqueue(prepareSalidaCoverage(actor, outing, side, state))
-              remaining.delete(side.id)
-              setLastSent(saved.id)
-              setConfirmed(false)
-            }
-            setSelected(new Set())
-            void queue.sync()
-            onSaved?.()
-          } catch (failure) {
-            setSelected(remaining)
-            setError(failure instanceof Error ? failure.message : 'No pudimos conservar todas las marcas.')
-          } finally {
-            running.current = false
-            setBusy(false)
-          }
-        }}><Icono nombre="guardar" tamaño={18} />{busy ? 'Guardando…' : autoOpen ? 'Continuar' : `Guardar ${selectedSides.length || ''} ${selectedSides.length === 1 ? 'lado' : 'lados'}`}</button>
+        <button type="button" className="boton principal" disabled={busy || !selectedSides.length} onClick={() => void guardar()}>
+          <Icono nombre="guardar" tamaño={18} />{busy ? 'Guardando…' : autoOpen ? 'Continuar' : `Guardar ${selectedSides.length || ''} ${selectedSides.length === 1 ? 'cuadra' : 'cuadras'}`}
+        </button>
       </div>
       <div className="recorrido-editor-pie">
-        <button type="button" className="boton texto" disabled={loading || busy} onClick={() => setRevision((value) => value + 1)}><Icono nombre="reintentar" tamaño={18} />Actualizar mapa</button>
+        <button type="button" className="boton texto" disabled={loading || busy} onClick={() => {
+          if (borrador.size && !window.confirm('¿Actualizar el mapa? Se pierde lo que elegiste y todavía no guardaste.')) return
+          setRevision((value) => value + 1)
+        }}><Icono nombre="reintentar" tamaño={18} />Actualizar mapa</button>
         <button type="button" className="boton texto" disabled={busy} onClick={closeEditor}><Icono nombre="cerrar" tamaño={18} />Cancelar</button>
       </div>
     </div>}

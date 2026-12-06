@@ -19,8 +19,9 @@ const lados = [
   { id: 'c', manzana_id: 'm', geometry_version: 4 },
 ]
 
-test('el aviso dura 8 segundos y la confirmación de deshacer, 3', () => {
-  assert.equal(DURACION_DESHACER_MS, 8000)
+// 05-ronda-antes: con 8 segundos el aviso se iba antes de que la persona lo leyera.
+test('el aviso dura 12 segundos y la confirmación de deshacer, 3', () => {
+  assert.equal(DURACION_DESHACER_MS, 12000)
   assert.equal(DURACION_DESHECHA_MS, 3000)
 })
 

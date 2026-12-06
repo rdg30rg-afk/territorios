@@ -118,12 +118,19 @@ test('el mapa de informe es una superficie completa y el resultado recibe fecha 
   assert.match(result, /!hideOccurredAt[\s\S]{0,500}datetime-local/)
 })
 
-test('el mapa conserva mapa + lista de manzanas y permite detectar una manzana completa', () => {
+// Diciembre de 2026 (08-marcado-facil): antes se elegía arrastrando el dedo
+// sobre el mapa, que además estaba fijo. Ahora arrastrar mueve el mapa (con +
+// y −) y se elige con toques; tocar de nuevo lo saca. La manzana elegida
+// entera se pinta y se nombra «entera».
+test('el mapa conserva mapa + lista de manzanas y permite detectar una manzana entera', () => {
   assert.match(coverage, /recorrido-mapa/)
   assert.match(coverage, /Manzana /)
-  assert.match(coverage, /selectedBlocks|selectedBlockLabels|manzanaCompleta|bloqueCompleto/)
-  assert.match(coverage, /completa/i)
-  assert.match(coverage, /onPointerDown|pointerdown|touchstart/)
-  assert.match(coverage, /onPointerMove|pointermove|touchmove/)
-  assert.match(coverage, /onPointerUp|pointerup|touchend/)
+  assert.match(coverage, /selectedBlockLabels/)
+  assert.match(coverage, /const entera = own\.length > 0 && own\.every/)
+  assert.match(coverage, /map\.on\('click'/)
+  assert.match(coverage, /alternarEnBorrador\(/)
+  assert.doesNotMatch(coverage, /dragging: false|touchZoom: false|scrollWheelZoom: false/)
+  assert.match(coverage, /L\.control\.zoom\(/)
+  // Guardar es todo o nada: una sola escritura en la cola.
+  assert.match(coverage, /queue\.enqueueAll\(/)
 })

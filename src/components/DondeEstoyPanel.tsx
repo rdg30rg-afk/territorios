@@ -3,6 +3,7 @@
  * Lo arma y lo mete en el mapa `useDondeEstoy` (src/lib/useDondeEstoy.tsx).
  */
 import type { VistaUbicacion } from '../lib/ubicacion'
+import { Icono } from './Icono'
 import '../styles/donde-estoy.css'
 
 const SIGNO: Partial<Record<VistaUbicacion['clase'], string>> = {
@@ -18,10 +19,13 @@ const SIGNO: Partial<Record<VistaUbicacion['clase'], string>> = {
 
 export function PanelDondeEstoy({
   vista,
+  volver,
   onTocar,
   onVolver,
 }: {
   vista: VistaUbicacion
+  /** La vista se fue del territorio o el GPS dice que estás fuera. */
+  volver: boolean
   onTocar: () => void
   onVolver: () => void
 }) {
@@ -43,12 +47,14 @@ export function PanelDondeEstoy({
           </p>
         ) : null}
         {vista.detalle ? <p className="dondeEstoyDetalle">{vista.detalle}</p> : null}
-        {vista.volver ? (
-          <button type="button" className="dondeEstoyVolver" onClick={onVolver}>
-            Volver al territorio
-          </button>
-        ) : null}
       </div>
+      {/* Fuera del cartel: también aparece con el GPS apagado, si se arrastró lejos. */}
+      {volver ? (
+        <button type="button" className="dondeEstoyVolver" onClick={onVolver}>
+          <Icono nombre="territorios" tamaño={22} />
+          Volver al territorio
+        </button>
+      ) : null}
     </>
   )
 }

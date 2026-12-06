@@ -228,8 +228,8 @@ test('la página arma la vista de la calle con los cuatro pedidos', () => {
   assert.match(pagina, /usePantallaEncendida\(editando && vista === 'territorio'\)/)
   // H3: aviso de deshacer y el camino de siempre (eventos nuevos, no borrado).
   assert.match(pagina, /<AvisoDeshacer marca=\{enMapa \? reciente : null\}/)
-  assert.match(pagina, /entradasParaDeshacer\(reciente\.cambios, miTerritorio\.id, profile\.id\)/)
-  assert.match(pagina, /await enqueue\(entrada\)/)
+  // Deshacer escribe todas las cuadras de una vez (todas o ninguna).
+  assert.match(pagina, /await enqueueAll\(conOrigenAdmin\(entradasParaDeshacer\(reciente\.cambios, territorioId, userId\)/)
   // H4: marcas pendientes a partir de la cola.
   assert.match(pagina, /const marcasEnCola = enCaminoLista\.length/)
   assert.match(pagina, /<MarcasPendientes[\s\S]*?enLinea=\{online\}/)
@@ -268,7 +268,8 @@ test('las cuadras se pintan y se tocan con la misma paralela hacia adentro', () 
   assert.match(tocar, /trazoDeLado\(m\.geometry_geojson!, lado\.geometry_geojson\)/)
   // El toque elige del lado correcto de la calle; sobre el eje no marca y lo dice.
   assert.match(tocar, /elegirCuadraDelLado\(/)
-  assert.match(tocar, /toque\.tipo === 'cuadra'\) marcarLado\(toque\.cuadra\)/)
+  // (con el mapa, para la señal en el lugar marcado de 08-marcado-facil)
+  assert.match(tocar, /toque\.tipo === 'cuadra'\) marcarLado\(toque\.cuadra, mapaVivo\)/)
   assert.match(tocar, /toque\.tipo === 'dudoso'[\s\S]*textoToqueDudoso\([\s\S]*setAviso\(texto\)[\s\S]*avisarEnElMapa\(/)
   // El estilo (halo, grosor según zoom, tramas) es uno solo, el de estiloTrazo:
   // ningún grosor clavado para las cuadras en la página.

@@ -5,13 +5,23 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import { canReportSalidaCoverage, prepareSalidaCoverage } from '../src/lib/salidaCoverage.ts'
 import { linePoints } from '../src/lib/heatmapGeometry.ts'
+import * as elegirCuadra from '../src/lib/elegirCuadra.ts'
+import * as deshacerMarca from '../src/lib/deshacerMarca.ts'
+import * as marcadoFacil from '../src/lib/marcadoFacil.ts'
 import * as trazoCuadra from '../src/lib/trazoCuadra.ts'
 import * as toqueCuadra from '../src/lib/toqueCuadra.ts'
 import * as estiloTrazo from '../src/lib/estiloTrazo.ts'
 
-// Ejecuta el componente TSX real transpilado con hooks y transporte controlados.
-// Leaflet queda reducido a capas que conservan sus handlers: no se monta DOM ni
-// se depende del comportamiento interno de Leaflet para probar la selección.
+// Ejecuta el componente TSX real transpilado con hooks y transporte
+// controlados. Leaflet queda reducido a un mapa que proyecta lat/lng a
+// píxeles con una cuenta fija, para tocar el mapa como lo hace el dedo: con el
+// handler de «click» del mapa y la elección real (elegirCuadra para la
+// manzana, toqueCuadra para la cuadra del lado correcto de la calle).
+//
+// Diciembre de 2026 (08-marcado-facil): se reescribió porque el formulario
+// cambió de fondo. Antes se elegía arrastrando el dedo o tocando polígonos
+// con handlers propios, el mapa era fijo y había «Elegir manzanas» /
+// «Dibujar con el dedo». Ahora es la misma barra de marcado del publicador.
 const source = await readFile(new URL('../src/components/SalidaCoverageForm.tsx', import.meta.url), 'utf8')
 const code = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
@@ -50,68 +60,68 @@ const currentCoverage = [{ lado_id: 'side-a-1', estado: 'recorrido' }]
 const outing = { id: 'outing', driverId: 'driver', terrId: 'territory' }
 const driverProfile = { id: 'person', access_status: 'active', driver_id: 'driver' }
 
+// Proyección fija: la manzana A ocupa x 0–100, y 0–100; la B, x 200–300.
+// La cuadra a-1 es el borde de abajo de A (y = 100), la a-2 el de la derecha
+// (x = 100) y la b-1 el de abajo de B.
+const ESCALA = 10000
+const proyectar = (lat, lng) => ({ x: (lng + 68.5) * ESCALA, y: (-31.49 - lat) * ESCALA })
+const TOQUES = {
+  A: { x: 50, y: 50 },
+  B: { x: 250, y: 50 },
+  'side-a-1': { x: 50, y: 100 },
+  'side-a-2': { x: 100, y: 50 },
+  'side-b-1': { x: 250, y: 100 },
+}
+
 function createLeafletMock() {
   const maps = []
   const layers = []
+  const controls = []
+  const avisos = []
 
   function recordLayer(kind, points, options = {}) {
-    const record = { kind, points, options, handlers: {}, tooltip: '', removed: false, map: null }
+    const record = { kind, points, options, tooltip: '', group: null }
     const layer = {
-      addTo(target) {
-        record.map = target.map ?? target
-        return layer
-      },
-      bindTooltip(content) {
-        record.tooltip = String(content)
-        return layer
-      },
-      setStyle(style) {
-        Object.assign(record.options, style)
-        return layer
-      },
-      on(event, handler) {
-        record.handlers[event] = handler
-        return layer
-      },
+      addTo(target) { record.group = target; target.layers?.push(record); return layer },
+      bindTooltip(content) { record.tooltip = String(content); return layer },
     }
-    record.layer = layer
     layers.push(record)
     return layer
   }
 
-  // Proyección fija de prueba: 100 000 px por grado (≈ 1 px por metro).
-  const ESCALA = 100000
-  const avisos = []
   const leaflet = {
     map(_element, options) {
-      const mapRecord = { options, removed: false, fitBounds: null, panes: { overlayPane: { style: {} } }, handlers: {} }
+      const mapRecord = { options, removed: false, handlers: {}, fitBounds: [], panes: { overlayPane: { style: {} } } }
       const map = {
         attributionControl: { setPrefix() {} },
         getPane(name) { return mapRecord.panes[name] },
         createPane(name) { return (mapRecord.panes[name] = { style: {} }) },
-        on(event, handler) { mapRecord.handlers[event] = handler; return map },
         getZoom() { return 17 },
         eachLayer() {},
-        latLngToContainerPoint(ll) { return { x: (ll.lng + 68.5) * ESCALA, y: (-31.48 - ll.lat) * ESCALA } },
-        containerPointToLatLng(p) { return { lat: -31.48 - p.y / ESCALA, lng: p.x / ESCALA - 68.5 } },
-        fitBounds(bounds, fitOptions) { mapRecord.fitBounds = { bounds, fitOptions } },
-        remove() {
-          mapRecord.removed = true
-          for (const layer of layers) if (layer.map === map) layer.removed = true
-        },
+        containerPointToLatLng(p) { return { lat: -31.49 - p.y / ESCALA, lng: p.x / ESCALA - 68.5 } },
+        fitBounds(bounds, fitOptions) { mapRecord.fitBounds.push({ bounds, fitOptions }) },
+        on(event, handler) { mapRecord.handlers[event] = handler; return map },
+        off() { return map },
+        latLngToContainerPoint(ll) { return proyectar(ll.lat, ll.lng) },
+        invalidateSize() {},
+        remove() { mapRecord.removed = true },
       }
       mapRecord.map = map
       maps.push(mapRecord)
       return map
     },
-    tileLayer() { return { addTo() { return this } } },
+    control: {
+      zoom(options) {
+        const control = { options, map: null, addTo(map) { control.map = map; return control } }
+        controls.push(control)
+        return control
+      },
+    },
     layerGroup() {
       const group = {
-        map: null,
-        addTo(map) {
-          group.map = map
-          return group
-        },
+        layers: [],
+        addTo() { return group },
+        clearLayers() { group.layers.length = 0 },
       }
       return group
     },
@@ -120,22 +130,13 @@ function createLeafletMock() {
     latLng(lat, lng) { return { lat, lng } },
     point(x, y) { return { x, y } },
     tooltip() {
-      const aviso = { texto: '', setLatLng() { return aviso }, setContent(c) { aviso.texto = c.textContent ?? String(c); return aviso }, addTo() { avisos.push(aviso); return aviso }, remove() {} }
+      const aviso = { texto: '', setLatLng() { return aviso }, setContent(c) { aviso.texto = String(c); return aviso }, addTo() { avisos.push(aviso); return aviso }, remove() {} }
       return aviso
     },
-    latLngBounds(points) {
-      return { points, pad() { return this } }
-    },
+    latLngBounds(points) { return { points, pad() { return this } } },
   }
 
-  return {
-    leaflet,
-    maps,
-    layers,
-    avisos,
-    ESCALA,
-    activeLayers() { return layers.filter(layer => !layer.removed) },
-  }
+  return { leaflet, maps, layers, controls, avisos }
 }
 
 function harness({
@@ -146,13 +147,17 @@ function harness({
   coverage = currentCoverage,
   enqueueImpl = null,
   queueError = null,
+  props = {},
 } = {}) {
   const slots = []
   const effects = []
   const effectRecords = new Map()
   const enqueued = []
+  const enqueueCalls = []
   const loadTables = []
   const syncs = []
+  const senales = []
+  const clock = { now: 1_000_000 }
   let cursor = 0
   let tree = null
 
@@ -220,36 +225,26 @@ function harness({
     confirmed: [],
     error: queueError,
     sending: false,
-    async enqueue(payload) {
-      enqueued.push(payload)
-      if (enqueueImpl) return enqueueImpl(payload)
-      return { id: `event-${enqueued.length}` }
+    remoteRevision: 0,
+    async enqueue(payload) { return (await queue.enqueueAll([payload]))[0] },
+    async enqueueAll(payloads) {
+      enqueueCalls.push(payloads)
+      if (enqueueImpl) return enqueueImpl(payloads)
+      enqueued.push(...payloads)
+      return payloads.map((_, index) => ({ id: `event-${enqueued.length - payloads.length + index + 1}` }))
     },
     async sync() { syncs.push(true) },
     async retry() {},
   }
 
   const mapMock = createLeafletMock()
-  const makeElement = () => {
-    const listeners = new Map()
-    return {
-      nodeName: 'DIV',
-      listeners,
-      addEventListener(type, handler) { listeners.set(type, handler) },
-      removeEventListener(type, handler) {
-        if (listeners.get(type) === handler) listeners.delete(type)
-      },
-      getBoundingClientRect() { return { left: 0, top: 0, width: 800, height: 600 } },
-      setPointerCapture() {},
-    }
-  }
   const jsx = (type, props) => {
     const nextProps = props ?? {}
-    if (nextProps.ref && typeof nextProps.ref === 'object') {
-      nextProps.ref.current ??= makeElement()
-    }
+    if (nextProps.ref && typeof nextProps.ref === 'object') nextProps.ref.current ??= { nodeName: 'DIV' }
     return { type, props: nextProps }
   }
+  const BarraDeMarcado = () => null
+  const AvisoDeshacer = () => null
   const exports = {}
   // Estable entre renders, como el de verdad: `conectar` está en las
   // dependencias del efecto que arma el mapa.
@@ -271,7 +266,10 @@ function harness({
       }
       if (name.endsWith('salidaCoverage')) return { canReportSalidaCoverage, prepareSalidaCoverage }
       if (name.endsWith('heatmapGeometry')) return { linePoints }
-      if (name.endsWith('recorridoGesture')) return { nearestPath: () => null }
+      if (name.endsWith('elegirCuadra')) return elegirCuadra
+      if (name.endsWith('deshacerMarca')) return deshacerMarca
+      if (name.endsWith('marcadoFacil')) return marcadoFacil
+      if (name.endsWith('senalDeMarca')) return { mostrarSenalDeMarca: (_mapa, donde, texto) => senales.push({ donde, texto }) }
       if (name.endsWith('trazoCuadra')) return trazoCuadra
       if (name.endsWith('toqueCuadra')) return toqueCuadra
       if (name.endsWith('estiloTrazo')) return estiloTrazo
@@ -281,19 +279,24 @@ function harness({
       if (name.endsWith('capaNombresCalles')) return { ponerNombresDeCalles() { return () => {} } }
       if (name.endsWith('useDondeEstoy')) return { useDondeEstoy: () => ubicacionQuieta }
       if (name.endsWith('Icono')) return { Icono: () => null }
+      if (name.endsWith('AvisoDeshacer')) return { AvisoDeshacer }
+      if (name.endsWith('BarraDeMarcado')) return { BarraDeMarcado }
       throw Error(`Dependencia inesperada: ${name}`)
     },
     Error,
     Promise,
-    setTimeout,
-    clearTimeout,
     Map,
     Set,
+    Date: { now: () => clock.now },
+    // Los avisos duran 12 s: no hace falta esperarlos de verdad.
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    window: { confirm: () => true },
   })
 
   function render() {
     cursor = 0
-    tree = exports.SalidaCoverageForm({ outing, queue })
+    tree = exports.SalidaCoverageForm({ outing, queue, ...props })
     return tree
   }
   function nodes(node = tree) {
@@ -321,49 +324,53 @@ function harness({
     return node
   }
   function saveButton() {
-    const node = nodes().find(value => value.type === 'button' && text(value).startsWith('Guardar '))
+    const node = nodes().find(value => value.type === 'button' && /^(Guardar |Continuar)/.test(text(value)))
     assert.ok(node, 'Botón de guardado ausente')
     return node
   }
-  function clickBlock(label) {
-    const record = mapMock.activeLayers().find(layer => layer.kind === 'polygon' && layer.tooltip === label.toUpperCase())
-    assert.ok(record?.handlers.click, `Manzana sin handler de selección: ${label}`)
-    record.handlers.click()
-    return settle()
+  function barra() {
+    const node = nodes().find(value => value.type === BarraDeMarcado)
+    assert.ok(node, 'Barra de marcado ausente')
+    return node.props
   }
-  function clickSide(id, event) {
-    const index = sides.findIndex(side => side.id === id)
-    assert.notEqual(index, -1, `Lado inexistente en fixture: ${id}`)
-    const hits = mapMock.activeLayers().filter(layer => (
-      layer.kind === 'polyline' && layer.options.opacity === 0 && layer.options.weight === 28
-    ))
-    assert.ok(hits[index]?.handlers.click, `Lado sin hit target de selección: ${id}`)
-    hits[index].handlers.click(event)
-    return settle()
+  function aviso() {
+    return barra().avisos?.props?.marca ?? null
   }
+  function resumen() {
+    const node = nodes().find(value => value.props?.className === 'recorrido-resumen')
+    return node ? text(node) : ''
+  }
+  // Un toque del dedo en el mapa. Cada toque es 1 s después del anterior,
+  // salvo que se pida otra cosa (para probar el doble toque).
+  async function tocar(donde, { msDespues = 1000 } = {}) {
+    clock.now += msDespues
+    const map = mapMock.maps.find(item => !item.removed)
+    assert.ok(map?.handlers.click, 'El mapa no escucha los toques')
+    map.handlers.click({ containerPoint: typeof donde === 'string' ? TOQUES[donde] : donde })
+    await settle()
+  }
+  async function elegirEstado(estado) { barra().alElegirEstado(estado); await settle() }
+  async function elegirModo(modo) { barra().alElegirModo(modo); await settle() }
   async function openAndLoad() {
     await settle()
-    button('Marcar en el mapa').props.onClick()
-    await settle()
+    if (!props.autoOpen) {
+      button('Marcar en el mapa').props.onClick()
+      await settle()
+    }
   }
 
   return {
-    button,
-    clickBlock,
-    clickSide,
-    openAndLoad,
-    saveButton,
-    nodes,
-    text: () => text(tree),
-    settle,
-    render,
-    enqueued,
-    loadTables,
-    syncs,
-    queue,
-    mapMock,
+    button, saveButton, barra, aviso, resumen, tocar, elegirEstado, elegirModo, openAndLoad,
+    nodes, text: () => text(tree), settle, render,
+    enqueued, enqueueCalls, loadTables, syncs, senales, queue, mapMock,
   }
 }
+
+const payload = (lado, manzana, version, estado = 'recorrido') => ({
+  lado_id: lado, manzana_id: manzana, territory_id: 'territory',
+  geometry_version: version, estado, origen: 'cierre_salida',
+  salida_id: 'outing', informado_por: 'person',
+})
 
 test('modo inicial no carga las tres tablas ni encola marcas', async () => {
   const h = harness()
@@ -372,80 +379,171 @@ test('modo inicial no carga las tres tablas ni encola marcas', async () => {
   assert.equal(h.enqueued.length, 0)
 })
 
-test('abre con Marcar en el mapa, carga las tres tablas y selecciona una manzana', async () => {
+test('abre con Marcar en el mapa, carga las tres tablas y un toque elige la manzana', async () => {
   const h = harness()
   await h.openAndLoad()
   assert.deepEqual([...new Set(h.loadTables)].sort(), [
     'cobertura_lado_actual', 'manzana_lados', 'territorio_manzanas',
   ])
-  h.button('Elegir manzanas').props.onClick()
-  await h.settle()
-  await h.clickBlock('B-02')
-  assert.match(h.text(), /Manzana B(?:-02)? completa · 1 lado marcado/)
+  // Arranca en «manzana» y «Recorrida»: es lo que dice la instrucción.
+  assert.equal(h.barra().modo, 'manzana')
+  assert.equal(h.barra().estado, 'recorrido')
+  await h.tocar('B')
+  assert.match(h.resumen(), /Manzana B-02 entera · 1 cuadra elegida/)
+  assert.equal(h.aviso().texto, 'Elegiste la manzana B-02 como recorrida')
+  assert.deepEqual(h.senales.map(s => s.texto), ['✓ B-02'])
   assert.equal(h.saveButton().props.disabled, false)
   assert.equal(h.enqueued.length, 0)
 })
 
-test('en modo Dibujar con el dedo selecciona un lado con el handler de la hit-line', async () => {
+test('C: tocar de nuevo la misma manzana la saca, y un doble toque cuenta una sola vez', async () => {
   const h = harness()
   await h.openAndLoad()
-  h.button('Dibujar con el dedo').props.onClick()
-  await h.settle()
-  assert.equal(h.button('Dibujar con el dedo').props['aria-pressed'], true)
-  await h.clickSide('side-a-2')
-  assert.match(h.text(), /1 lado marcado/)
-  assert.equal(h.saveButton().props.disabled, false)
+  await h.tocar('B')
+  await h.tocar('B', { msDespues: 150 }) // doble toque: no la saca
+  assert.match(h.resumen(), /Manzana B-02 entera/)
+  await h.tocar('B') // otro toque, más tarde: ahora sí la saca
+  assert.doesNotMatch(h.resumen(), /B-02/)
+  assert.equal(h.aviso().texto, 'Sacaste la manzana B-02 de lo elegido')
+  assert.equal(h.saveButton().props.disabled, true)
 })
 
-test('selección múltiple y doble clic producen un solo envío por lado y payloads correctos', async () => {
+test('C: en «Cuadra» se elige y se saca una sola cuadra, y se nombra por su rumbo', async () => {
+  const h = harness({ coverage: [] })
+  await h.openAndLoad()
+  await h.elegirModo('lado')
+  await h.tocar('side-a-2')
+  assert.match(h.resumen(), /1 cuadra de la A-01 · 1 cuadra elegida/)
+  assert.equal(h.aviso().texto, 'Elegiste la cuadra de la derecha de la manzana A-01 como recorrida')
+  await h.tocar('side-a-1')
+  assert.match(h.resumen(), /Manzana A-01 entera · 2 cuadras elegidas/)
+  await h.tocar('side-a-2')
+  assert.match(h.resumen(), /1 cuadra de la A-01/)
+  assert.match(h.aviso().texto, /^Sacaste la cuadra de la derecha/)
+})
+
+test('C: cambiar de estado o de modo no borra lo elegido; cada cuadra guarda su estado', async () => {
   const h = harness()
   await h.openAndLoad()
-  h.button('Elegir manzanas').props.onClick()
+  await h.tocar('A')
+  await h.elegirEstado('revisitar')
+  await h.elegirModo('lado')
+  await h.tocar('side-b-1')
+  assert.match(h.resumen(), /Manzanas A-01 y B-02 enteras · 3 cuadras elegidas/)
+  await h.saveButton().props.onClick()
   await h.settle()
-  await h.clickBlock('A-01')
-  await h.clickBlock('B-02')
-  assert.match(h.text(), /Manzanas A-01, B-02 completas · 3 lados marcados/)
+  assert.deepEqual(h.enqueued, [
+    payload('side-a-1', 'block-1', 1),
+    payload('side-a-2', 'block-1', 1),
+    payload('side-b-1', 'block-2', 2, 'revisitar'),
+  ])
+})
 
+test('Deshacer vuelve atrás de a un toque, de la última para atrás', async () => {
+  const h = harness()
+  await h.openAndLoad()
+  assert.equal(h.barra().puedeDeshacer, false)
+  await h.tocar('A')
+  await h.tocar('B')
+  h.barra().onDeshacer()
+  await h.settle()
+  assert.match(h.resumen(), /^Manzana A-01 entera/)
+  assert.equal(h.aviso().fase, 'deshecha')
+  h.barra().onDeshacer()
+  await h.settle()
+  assert.equal(h.saveButton().props.disabled, true)
+  assert.equal(h.barra().puedeDeshacer, false)
+})
+
+test('«Quitar» sirve para una marca y la barra vuelve sola a «Recorrida»', async () => {
+  const h = harness()
+  await h.openAndLoad()
+  await h.elegirEstado('sin_dato')
+  await h.tocar('A')
+  assert.equal(h.aviso().texto, 'Vas a quitar la marca de la manzana A-01')
+  assert.equal(h.barra().estado, 'recorrido')
+})
+
+test('guardar escribe todo de una vez: un solo enqueueAll aunque se toque dos veces', async () => {
+  const h = harness()
+  await h.openAndLoad()
+  await h.tocar('A')
+  await h.tocar('B')
   const save = h.saveButton()
   await Promise.all([save.props.onClick(), save.props.onClick()])
   await h.settle()
-
-  assert.equal(h.enqueued.length, 3)
+  assert.equal(h.enqueueCalls.length, 1)
   assert.deepEqual(h.enqueued, [
-    {
-      lado_id: 'side-a-1', manzana_id: 'block-1', territory_id: 'territory',
-      geometry_version: 1, estado: 'recorrido', origen: 'cierre_salida',
-      salida_id: 'outing', informado_por: 'person',
-    },
-    {
-      lado_id: 'side-a-2', manzana_id: 'block-1', territory_id: 'territory',
-      geometry_version: 1, estado: 'recorrido', origen: 'cierre_salida',
-      salida_id: 'outing', informado_por: 'person',
-    },
-    {
-      lado_id: 'side-b-1', manzana_id: 'block-2', territory_id: 'territory',
-      geometry_version: 2, estado: 'recorrido', origen: 'cierre_salida',
-      salida_id: 'outing', informado_por: 'person',
-    },
+    payload('side-a-1', 'block-1', 1),
+    payload('side-a-2', 'block-1', 1),
+    payload('side-b-1', 'block-2', 2),
   ])
   assert.equal(h.syncs.length, 1)
-  assert.match(h.text(), /Tocá las letras en el mapa o elegilas abajo/)
+  assert.match(h.resumen(), /Tocá las manzanas en el mapa o elegilas por letra/)
 })
 
-test('un error de enqueue conserva la selección pendiente y muestra el error', async () => {
+test('un error al guardar conserva lo elegido y muestra el error', async () => {
   const h = harness({ enqueueImpl: async () => { throw Error('almacenamiento local lleno') } })
   await h.openAndLoad()
-  h.button('Elegir manzanas').props.onClick()
-  await h.settle()
-  await h.clickBlock('B-02')
+  await h.tocar('B')
   await h.saveButton().props.onClick()
   await h.settle()
-
   assert.match(h.text(), /almacenamiento local lleno/)
-  assert.match(h.text(), /Manzana B(?:-02)? completa · 1 lado marcado/)
+  assert.match(h.resumen(), /Manzana B-02 entera/)
   assert.doesNotMatch(h.text(), /El servidor confirmó la última marca/)
-  assert.equal(h.enqueued.length, 1)
   assert.equal(h.saveButton().props.disabled, false)
+})
+
+test('C: cuando la cola confirma algo, el mapa no se recarga ni se borra lo elegido', async () => {
+  const h = harness()
+  await h.openAndLoad()
+  await h.tocar('A')
+  const cargasAntes = h.loadTables.length
+  h.queue.remoteRevision = 1
+  await h.settle()
+  // Solo se vuelve a pedir lo ya informado.
+  assert.deepEqual(h.loadTables.slice(cargasAntes), ['cobertura_lado_actual'])
+  assert.equal(h.mapMock.maps.length, 1)
+  assert.equal(h.mapMock.maps[0].removed, false)
+  assert.match(h.resumen(), /Manzana A-01 entera/)
+})
+
+test('C: el mapa se acerca, se aleja y se arrastra, y no hace zoom con el doble toque', async () => {
+  const h = harness()
+  await h.openAndLoad()
+  const { options } = h.mapMock.maps[0]
+  assert.notEqual(options.dragging, false)
+  assert.notEqual(options.touchZoom, false)
+  assert.equal(options.doubleClickZoom, false)
+  assert.ok(options.maxZoom >= 19)
+  assert.equal(h.mapMock.controls.length, 1)
+  assert.equal(h.mapMock.controls[0].options.zoomInTitle, 'Acercar el mapa')
+})
+
+test('la lista por letra elige y saca la manzana entera, sin depender del mapa', async () => {
+  const h = harness()
+  await h.openAndLoad()
+  h.button('Manzana A-01').props.onClick()
+  await h.settle()
+  assert.equal(h.button('Manzana A-01').props['aria-pressed'], true)
+  h.button('Manzana A-01').props.onClick()
+  await h.settle()
+  assert.equal(h.button('Manzana A-01').props['aria-pressed'], false)
+  assert.equal(h.senales.length, 0)
+})
+
+test('con onDeferred, «Continuar» no guarda: entrega una función que guarda todo junto', async () => {
+  let diferido = null
+  const h = harness({ props: { autoOpen: true, onDeferred: (commit, resumen) => { diferido = { commit, resumen } } } })
+  await h.openAndLoad()
+  await h.tocar('A')
+  await h.saveButton().props.onClick()
+  assert.equal(h.enqueued.length, 0)
+  assert.equal(diferido.resumen.lados, 2)
+  assert.equal(diferido.resumen.texto, 'Manzana A-01 entera')
+  await diferido.commit()
+  assert.equal(h.enqueueCalls.length, 1)
+  assert.equal(h.enqueued.length, 2)
 })
 
 test('otro conductor activo puede informar, pero un publicador o una cuenta inactiva no ve el formulario', async () => {
@@ -466,31 +564,9 @@ test('otro conductor activo puede informar, pero un publicador o una cuenta inac
   assert.equal(inactive.render(), null)
 })
 
-test('al completar todos los lados el resumen nombra la manzana completa', async () => {
-  const h = harness({ coverage: [] })
-  await h.openAndLoad()
-
-  await h.clickSide('side-a-1')
-  await h.clickSide('side-a-2')
-
-  assert.match(h.text(), /Manzana A(?:-01)? completa/)
-})
-
-test('el mapa de recorrido expone un gesto táctil de marcar por arrastre', async () => {
-  const h = harness()
-  await h.openAndLoad()
-  const mapa = h.nodes().find((node) => String(node.props?.className ?? '').startsWith('recorrido-mapa'))
-  assert.ok(mapa, 'Mapa de recorrido ausente')
-
-  const element = mapa.props.ref?.current
-  assert.ok(element, 'Elemento DOM del mapa ausente')
-  for (const event of ['pointerdown', 'pointermove', 'pointerup']) {
-    assert.equal(typeof element.listeners?.get(event), 'function', `Falta handler táctil ${event}`)
-  }
-})
-
 // Dos manzanas que comparten el borde sobre el eje de una calle (como en la
-// base: cada manzana llega hasta el medio de la calle).
+// base: cada manzana llega hasta el medio de la calle). Con esta proyección el
+// eje (lng -68.49) cae en x = 100 y el medio de la cuadra en y = 50.
 const enfrentadas = {
   blocks: [
     { id: 'block-1', label: 'd', geometry_geojson: polygon(-68.5, -31.5) },
@@ -511,10 +587,12 @@ const enfrentadas = {
   coverage: [],
 }
 
-test('las dos cuadras de una calle no se pisan: cada una va adentro de su manzana', async () => {
+test('las dos cuadras de una calle no se pisan: cada una va adentro de su manzana, con el trazo del publicador', async () => {
   const h = harness({ ...enfrentadas, coverage: [{ lado_id: 'd-este', estado: 'no_accesible' }] })
   await h.openAndLoad()
-  const lineas = h.mapMock.activeLayers().filter((l) => l.kind === 'polyline' && l.options.trazo?.parte === 'linea')
+  await h.elegirModo('lado')
+  const capa = h.mapMock.layers.filter((l) => l.group?.layers?.includes(l))
+  const lineas = capa.filter((l) => l.kind === 'polyline' && l.options.trazo?.parte === 'linea')
   assert.equal(lineas.length, 2)
   const [d, e] = lineas.map((l) => l.points)
   // El eje está en lng -68.49: la d queda al oeste y la e al este, separadas.
@@ -522,10 +600,9 @@ test('las dos cuadras de una calle no se pisan: cada una va adentro de su manzan
   for (const [, lng] of e) assert.ok(lng > -68.49, `la e se sale de su manzana: ${lng}`)
   const metros = (e[0][1] - d[0][1]) * 111320 * Math.cos((31.5 * Math.PI) / 180)
   assert.ok(metros > 12 && metros < 16, `separación entre las dos: ${metros} m`)
-  // Mismo estilo que el publicador: halo blanco debajo de la marcada, puntas
-  // redondas, puntos para «No accesible» y su propio panel. La sin marca va
-  // sin halo: tampoco se distingue solo por el color.
-  const halos = h.mapMock.activeLayers().filter((l) => l.kind === 'polyline' && l.options.trazo?.parte === 'halo')
+  // Halo blanco debajo de la marcada, puntas redondas, puntos para «No
+  // accesible» y su propio panel. La sin marca va sin halo.
+  const halos = capa.filter((l) => l.kind === 'polyline' && l.options.trazo?.parte === 'halo')
   assert.equal(halos.length, 1)
   assert.deepEqual(halos[0].points, d)
   assert.equal(halos[0].options.color, '#ffffff')
@@ -533,21 +610,21 @@ test('las dos cuadras de una calle no se pisan: cada una va adentro de su manzan
   assert.match(lineas[0].options.dashArray, /^0\.1 /)
   assert.equal(lineas[1].options.dashArray, undefined)
   assert.equal(lineas[0].options.pane, 'cuadras')
+  assert.equal(h.mapMock.maps[0].panes.cuadras.style.zIndex, '450')
 })
 
-test('el toque decide por el lado de la calle, no por la zona de toque que quedó arriba', async () => {
+test('el toque decide por el lado de la calle; justo sobre el eje no elige y lo dice', async () => {
   const h = harness(enfrentadas)
   await h.openAndLoad()
-  const { ESCALA } = h.mapMock
-  const eje = (-68.49 + 68.5) * ESCALA
-  const medio = (-31.48 + 31.495) * ESCALA
-  // Justo sobre el eje: no marca nada y lo dice.
-  await h.clickSide('d-este', { containerPoint: { x: eje, y: medio } })
-  assert.doesNotMatch(h.text(), /lado marcado/)
-  assert.match(h.mapMock.avisos.at(-1)?.texto ?? '', /Tocá más cerca de la manzana/)
-  // Corrido 6 px hacia la e: aunque el clic lo haya recibido la zona de la d, es la e.
-  await h.clickSide('d-este', { containerPoint: { x: eje + 6, y: medio } })
-  assert.match(h.text(), /1 lado marcado/)
+  await h.elegirModo('lado')
+  // Justo sobre el eje: no elige nada y pregunta cuál.
+  await h.tocar({ x: 100, y: 50 })
+  assert.equal(h.saveButton().props.disabled, true)
+  assert.match(h.mapMock.avisos.at(-1)?.texto ?? '', /Tocá más cerca de la manzana que querés marcar: ¿la D o la E\?/)
+  // Corrido 6 px hacia la e: es la e, aunque la línea de la d esté igual de cerca.
+  await h.tocar({ x: 106, y: 50 })
+  // La e tiene una sola cuadra: elegirla es elegir la manzana entera.
+  assert.match(h.resumen(), /Manzana E entera · 1 cuadra elegida/)
   await h.saveButton().props.onClick()
   await h.settle()
   assert.deepEqual(h.enqueued.map((x) => x.lado_id), ['e-oeste'])

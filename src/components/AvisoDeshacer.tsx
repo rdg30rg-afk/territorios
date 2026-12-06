@@ -2,8 +2,8 @@ import { Icono } from './Icono'
 import { TEXTO_DESHECHO, type MarcaReciente } from '../lib/deshacerMarca'
 
 /**
- * "Marcaste la manzana B · Deshacer". Aviso de abajo, de 56 px, que dura 8
- * segundos: un toque de más con el pulgar se arregla acá, sin buscar la línea
+ * "Marcaste la manzana B · Deshacer". Aviso de abajo, de 56 px, que dura 12
+ * segundos (el botón «Deshacer» de la barra de marcado sigue después): un toque de más con el pulgar se arregla acá, sin buscar la línea
  * en el mapa. Después de deshacer queda un "Listo" unos segundos y nada más.
  *
  * El tiempo lo maneja quien lo usa (así sobrevive a que el aviso cambie de
@@ -28,6 +28,12 @@ export function AvisoDeshacer({
             <Icono nombre="deshacer" tamaño={22} />
             Deshacer
           </button>
+        </>
+      )}
+      {marca?.fase === 'sin-cambio' && (
+        <>
+          <Icono nombre="pendiente" tamaño={24} className="avisoCalleIcono" />
+          <span className="avisoCalleTexto">{marca.texto}</span>
         </>
       )}
       {marca?.fase === 'deshecha' && (

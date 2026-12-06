@@ -85,9 +85,24 @@ import {
   entradasDeMarca,
   entradasParaDeshacer,
   textoDeMarca,
+  textoSinCambio,
   type Alcance,
   type MarcaReciente,
 } from '../lib/deshacerMarca'
+import { estadosEnPantalla } from '../lib/conciliarCobertura'
+import {
+  apilar,
+  contadorDeManzanas,
+  desapilar,
+  estadoDespuesDeMarcar,
+  frasesDeRumbo,
+  rumboUnico,
+  signoDeEstado,
+  vibrarAlMarcar,
+} from '../lib/marcadoFacil'
+import { hayQueEncuadrar } from '../lib/encuadreMapa'
+import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
+import { BarraDeMarcado, BarraParaEmpezar } from '../components/BarraDeMarcado'
 import { textoDeEnvio, useModoDeEnvio } from '../lib/marcasPendientes'
 import { bloquearFondo, enfocarSinMover } from '../lib/vistaHermanoFondo'
 import { usePantallaEncendida } from '../lib/pantallaEncendida'
@@ -99,7 +114,7 @@ import { resumirManzana, avanceDeManzanas, textoDeCuadras, type ResumenDeManzana
 import { elegirManzana } from '../lib/elegirCuadra'
 import { trazoDeLado } from '../lib/trazoCuadra'
 import { elegirCuadraDelLado, textoToqueDudoso } from '../lib/toqueCuadra'
-import { prepararTrazos, dibujarTrazo, estadoDelTrazo, avisarEnElMapa, RELLENO_AL_MARCAR, SUAVIZADO_AL_MARCAR } from '../lib/estiloTrazo'
+import { prepararTrazos, dibujarTrazo, estadoDelTrazo, avisarEnElMapa, COLOR_TRAZO, RELLENO_AL_MARCAR, SUAVIZADO_AL_MARCAR } from '../lib/estiloTrazo'
 import { describirCuadra, motivoHumano, agruparRechazadas } from '../lib/marcasRechazadas'
 
 // Los tres mapas de la pantalla se arman igual.
@@ -126,14 +141,8 @@ const OPCIONES_MAPA: L.MapOptions = {
 // Encuadrar al territorio con poco margen, en píxeles y no en proporción.
 const ENCUADRE: L.FitBoundsOptions = { padding: [10, 10], animate: false }
 
-// Lo que se puede informar al marcar. «Sin dato» quita la marca actual; eso va
-// como detalle, para que el texto del botón sea corto y no se corte.
-const ESTADOS_A_INFORMAR = [
-  { valor: 'recorrido', texto: 'Recorrida' },
-  { valor: 'no_accesible', texto: 'No accesible' },
-  { valor: 'revisitar', texto: 'Para revisitar' },
-  { valor: 'sin_dato', texto: 'Sin dato', detalle: 'Quita la marca actual' },
-]
+// Lo que se puede informar al marcar vive en marcadoFacil (ESTADOS_DE_LA_BARRA):
+// lo usan igual la barra del publicador y la del conductor.
 
 function ponerZoom(m: L.Map) {
   L.control.zoom({ position: 'topleft', zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(m)
@@ -610,8 +619,16 @@ function pinta(r: ResumenDeManzana) {
   // letra además del color: el color solo no alcanza.
   if (r.tipo === 'aparte') {
     const rev = r.aparte === 'revisitar'
+    // Mezclada (recorridas y alguna aparte): verde claro, borde liso del
+    // color de «recorrida» del trazo (estiloTrazo) y el signo en la letra. Las
+    // cuadras aparte se ven con su propio trazo (rayas o puntos, con halo);
+    // la manzana no miente «toda para revisitar». Marcando, el relleno baja
+    // como el de las demás (RELLENO_AL_MARCAR, en pintarManzanas).
+    if (r.mixta) {
+      return { color: COLOR_TRAZO.recorrido, relleno: '#c9efd9', opacidad: 0.75, guiones: undefined as string | undefined, signo: rev ? ' ↻' : ' ✕' }
+    }
     return {
-      color: rev ? '#1d4f8f' : '#8a2b2b',
+      color: COLOR_TRAZO[rev ? 'revisitar' : 'no_accesible'],
       relleno: rev ? '#b9d4f5' : '#f1c2c2',
       opacidad: 0.85,
       guiones: rev ? '8 5' : '2 6',
@@ -795,16 +812,15 @@ export function PredicacionPage() {
   const [lados, setLados] = useState<Lado[]>([])
   const [estadosBase, setEstadosBase] = useState<Record<string, string>>({})
   const cola = useCoverageOutbox(profile?.id)
-  const { checkpoint: checkpointCola, acknowledgeSnapshot, enqueue, sync } = cola
+  const { checkpoint: checkpointCola, acknowledgeSnapshot, enqueueAll, sync } = cola
   const [estadoElegido, setEstadoElegido] = useState<CoverageInput['estado']>('recorrido')
   const encolando = useRef(false)
-  const estados = useMemo(() => {
-    const result = { ...estadosBase }
-    for (const event of [...cola.confirmed, ...cola.events]) {
-      if (event.territory_id === miTerritorio?.id && event.status !== 'error') result[event.lado_id] = event.estado
-    }
-    return result
-  }, [estadosBase, cola.confirmed, cola.events, miTerritorio?.id])
+  // Lo que se ve: la base, más lo confirmado que la base todavía no trajo
+  // (también lo que confirmó otra pestaña), más lo que sigue en camino.
+  const estados = useMemo(
+    () => estadosEnPantalla(estadosBase, cola.confirmed, cola.events, miTerritorio?.id),
+    [estadosBase, cola.confirmed, cola.events, miTerritorio?.id],
+  )
   const [salidas, setSalidas] = useState<Salida[]>([])
   const [salidasPrevias, setSalidasPrevias] = useState<Salida[]>([])
   const [resultadosSalidas, setResultadosSalidas] = useState<Map<string, ResultadoDeSalida>>(new Map())
@@ -818,7 +834,6 @@ export function PredicacionPage() {
   const [mapaFallo, setMapaFallo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [filtroSalidas, setFiltroSalidas] = useState<'todas' | 'mias' | 'grupo'>('todas')
-  const guardando = cola.sending
   const salidasVisibles = useMemo(() => {
     const base = showQA ? salidas : salidas.filter((salida) => !isSyntheticQaOuting(salida))
     if (filtroSalidas === 'mias' && profile?.driver_id) {
@@ -1239,70 +1254,131 @@ export function PredicacionPage() {
   // --------------------------------------------------------- marcar
   // La bitácora es de solo agregar: desmarcar no borra el evento anterior,
   // informa uno nuevo que dice "sin_dato". La historia queda.
-  const informar = useCallback(
-    async (afectados: Lado[], alcance: Alcance) => {
-      if (!editando || !miTerritorio || !profile?.id || !afectados.length || encolando.current) return
+  //
+  // Marcar fácil (ronda «antes», diciembre de 2026):
+  // - Un toque nunca se pierde: si el anterior todavía se está guardando, este
+  //   espera su turno (antes se descartaba en silencio, y un «Deshacer»
+  //   apretado en ese momento no deshacía nada).
+  // - Las cuadras de una manzana se encolan juntas: no se ve «empezada» un
+  //   instante antes de «recorrida».
+  // - Se pueden deshacer las últimas marcas, de la última para atrás, también
+  //   después de que se fue el aviso (botón «Deshacer» de la barra).
+  const pila = useRef<MarcaReciente[]>([])
+  const [hayParaDeshacer, setHayParaDeshacer] = useState(false)
+  const estadosAlDia = useRef(estados)
+  estadosAlDia.current = estados
+  const cadena = useRef<Promise<void>>(Promise.resolve())
+  const enFila = useCallback((tarea: () => Promise<void>) => {
+    const turno = cadena.current.then(async () => {
       encolando.current = true
-      try {
-        // Se revisan todas antes de encolar la primera: una cuadra sin versión
-        // de dibujo no deja la manzana a medio marcar.
-        const cambios = cambiosParaMarcar(afectados, estadoElegido, estados)
-        for (const entrada of conOrigenAdmin(entradasDeMarca(cambios, estadoElegido, miTerritorio.id, profile.id), comoAdmin)) {
-          await enqueue(entrada)
+      try { await tarea() } finally { encolando.current = false }
+    })
+    cadena.current = turno.catch(() => {})
+    return turno
+  }, [])
+  // Las marcas para deshacer son de este territorio y de esta vez que se marca.
+  useEffect(() => {
+    pila.current = []
+    setHayParaDeshacer(false)
+  }, [miTerritorio?.id, editando])
+
+  const informar = useCallback(
+    (afectados: Lado[], alcance: Alcance, senal?: { mapa: L.Map; donde: L.LatLngExpression; letra: string }) => {
+      if (!editando || !miTerritorio || !profile?.id || !afectados.length) return
+      const territorioId = miTerritorio.id
+      const userId = profile.id
+      const estado = estadoElegido
+      void enFila(async () => {
+        try {
+          // Se revisan todas antes de encolar: una cuadra sin versión de
+          // dibujo no deja la manzana a medio marcar.
+          const cambios = cambiosParaMarcar(afectados, estado, estadosAlDia.current)
+          if (senal) mostrarSenalDeMarca(senal.mapa, senal.donde, `${signoDeEstado(estado)} ${senal.letra}`)
+          setAviso(null)
+          if (!cambios.length) {
+            // Ya estaba así: se dice, para que un toque que cayó en la manzana
+            // de al lado no pase sin que nadie se entere.
+            setReciente({ id: ++numeroDeMarca.current, texto: textoSinCambio(estado, alcance), cambios, fase: 'sin-cambio' })
+            return
+          }
+          await enqueueAll(conOrigenAdmin(entradasDeMarca(cambios, estado, territorioId, userId), comoAdmin))
+          const alDia = { ...estadosAlDia.current }
+          for (const c of cambios) alDia[c.ladoId] = estado
+          estadosAlDia.current = alDia
+          // Un toque de más se arregla en el momento: "Marcaste ... · Deshacer".
+          const marca: MarcaReciente = { id: ++numeroDeMarca.current, texto: textoDeMarca(estado, alcance), cambios, fase: 'reciente' }
+          pila.current = apilar(pila.current, marca)
+          setHayParaDeshacer(true)
+          setReciente(marca)
+          vibrarAlMarcar(typeof navigator === 'undefined' ? null : navigator)
+          // «Quitar» es para una marca; después vuelve solo a «Recorrida».
+          const siguiente = estadoDespuesDeMarcar(estado)
+          if (siguiente !== estado) setEstadoElegido(siguiente)
+        } catch (failure) {
+          setAviso(failure instanceof Error ? failure.message : 'No se pudo conservar la marca. Las anteriores siguen pendientes.')
+        } finally {
+          void sync()
         }
-        setAviso(null)
-        // Un toque de más se arregla en el momento: "Marcaste ... · Deshacer".
-        if (cambios.length) {
-          setReciente({ id: ++numeroDeMarca.current, texto: textoDeMarca(estadoElegido, alcance), cambios, fase: 'reciente' })
-        }
-      } catch (failure) {
-        setAviso(failure instanceof Error ? failure.message : 'No se pudo conservar la marca. Las anteriores siguen pendientes.')
-      } finally {
-        encolando.current = false
-        void sync()
-      }
+      })
     },
-    [editando, miTerritorio, profile?.id, estados, estadoElegido, enqueue, sync, comoAdmin],
+    [editando, miTerritorio, profile?.id, estadoElegido, enqueueAll, sync, comoAdmin, enFila],
   )
 
   // Deshacer es otro evento por cada cuadra que la marca cambió, devolviéndola
   // al estado que tenía (casi siempre "sin dato", igual que al desmarcar). No
   // se borra nada: la bitácora es de solo agregar.
-  const deshacerUltima = useCallback(async () => {
-    if (reciente?.fase !== 'reciente' || !puedeMarcar || !miTerritorio || !profile?.id || encolando.current) return
-    encolando.current = true
-    try {
-      for (const entrada of conOrigenAdmin(entradasParaDeshacer(reciente.cambios, miTerritorio.id, profile.id), comoAdmin)) {
-        await enqueue(entrada)
+  const deshacerUltima = useCallback(() => {
+    if (!puedeMarcar || !miTerritorio || !profile?.id) return
+    const territorioId = miTerritorio.id
+    const userId = profile.id
+    void enFila(async () => {
+      const { marca: reciente, resto } = desapilar(pila.current)
+      if (!reciente) return
+      try {
+        await enqueueAll(conOrigenAdmin(entradasParaDeshacer(reciente.cambios, territorioId, userId), comoAdmin))
+        const alDia = { ...estadosAlDia.current }
+        for (const c of reciente.cambios) alDia[c.ladoId] = c.estadoPrevio
+        estadosAlDia.current = alDia
+        pila.current = resto
+        setHayParaDeshacer(resto.length > 0)
+        setAviso(null)
+        setReciente({ ...reciente, fase: 'deshecha' })
+      } catch (failure) {
+        setAviso(failure instanceof Error ? failure.message : 'No se pudo deshacer la marca. Probá de nuevo.')
+      } finally {
+        void sync()
       }
-      setAviso(null)
-      setReciente({ ...reciente, fase: 'deshecha' })
-    } catch (failure) {
-      setAviso(failure instanceof Error ? failure.message : 'No se pudo deshacer la marca. Probá de nuevo.')
-    } finally {
-      encolando.current = false
-      void sync()
-    }
-  }, [reciente, puedeMarcar, miTerritorio, profile?.id, enqueue, sync, comoAdmin])
+    })
+  }, [puedeMarcar, miTerritorio, profile?.id, enqueueAll, sync, comoAdmin, enFila])
 
   const marcarManzana = useCallback(
-    (mz: Manzana) => {
+    (mz: Manzana, mapaVivo?: L.Map) => {
       const propios = ladosDe(mz)
-      void informar(propios, { tipo: 'manzana', etiqueta: mz.label })
+      informar(
+        propios,
+        { tipo: 'manzana', etiqueta: mz.label },
+        mapaVivo ? { mapa: mapaVivo, donde: [Number(mz.lat), Number(mz.lng)], letra: mz.label.toUpperCase() } : undefined,
+      )
     },
     [ladosDe, informar],
   )
 
   const marcarLado = useCallback(
-    (lado: Lado) => void informar(
-      [lado],
-      {
-        tipo: 'cuadra',
-        numero: lado.orden + 1,
-        etiqueta: manzanas.find((mz) => mz.id === lado.manzana_id)?.label ?? '',
-      },
-    ),
-    [informar, manzanas],
+    (lado: Lado, mapaVivo?: L.Map) => {
+      const mz = manzanas.find((m) => m.id === lado.manzana_id)
+      const linea = (lado.geometry_geojson?.coordinates ?? []).map(([x, y]: [number, number]) => [y, x] as [number, number])
+      const centro: [number, number] | null = mz ? [Number(mz.lat), Number(mz.lng)] : null
+      const rumbo = centro
+        ? rumboUnico(centro, linea, (mz ? ladosDe(mz) : []).map((l) => l.geometry_geojson.coordinates.map(([x, y]: [number, number]) => [y, x] as [number, number])))
+        : null
+      const medio = linea.length ? linea[Math.floor(linea.length / 2)] : centro
+      informar(
+        [lado],
+        { tipo: 'cuadra', numero: lado.orden + 1, etiqueta: mz?.label ?? '', rumbo: rumbo ? frasesDeRumbo(rumbo) : null },
+        mapaVivo && medio ? { mapa: mapaVivo, donde: medio, letra: (mz?.label ?? '').toUpperCase() } : undefined,
+      )
+    },
+    [informar, manzanas, ladosDe],
   )
 
   // ----------------------------------------------------------- mapas
@@ -1350,7 +1426,7 @@ export function PredicacionPage() {
             anillo: anilloDe(m.geometry_geojson!).map(([la, ln]) => proyectar(la, ln)),
           })),
         )
-        if (mz) marcarManzana(mz)
+        if (mz) marcarManzana(mz, mapaVivo)
         return
       }
       // La cuadra del lado de la calle donde cayó el toque, con la línea como
@@ -1366,7 +1442,7 @@ export function PredicacionPage() {
           })),
         })),
       )
-      if (toque.tipo === 'cuadra') marcarLado(toque.cuadra)
+      if (toque.tipo === 'cuadra') marcarLado(toque.cuadra, mapaVivo)
       else if (toque.tipo === 'dudoso') {
         const texto = textoToqueDudoso(toque.manzanas.map((m) => m.label))
         setAviso(texto)
@@ -1392,15 +1468,51 @@ export function PredicacionPage() {
   // El efecto que pinta corre antes que el que crea el mapa, asi que sin
   // esta bandera la capa quedaba vacia hasta el siguiente cambio de estado.
   const [mapaListo, setMapaListo] = useState(false)
+
+  // El encuadre cambia solo cuando la persona lo pide. Se encuadra una vez
+  // por territorio, con la caja ya medida (una pestaña oculta mide cero), y
+  // después nada lo mueve: ni los datos que llegan con cada marca confirmada
+  // (antes `manzanas` era un arreglo nuevo en cada recarga y el mapa volvía
+  // al territorio entero), ni cerrar el mapa grande, ni empezar a marcar.
+  // Para volver está el botón «Volver al territorio».
+  const encuadrado = useRef<{ territorioEncuadrado: string | null }>({ territorioEncuadrado: null })
+  const encuadrarPestania = useCallback((pedidoPorLaPersona = false) => {
+    const m = mapa.current
+    const caja = cajaMapa.current
+    if (!m || !caja || !encuadre || mapa.current !== m) return
+    m.invalidateSize({ animate: false, pan: false })
+    // El territorio de las manzanas que están dibujadas, no el que se acaba de elegir.
+    const id = territorioCargado.current
+    if (!hayQueEncuadrar(encuadrado.current, id, { ancho: caja.clientWidth, alto: caja.clientHeight }, pedidoPorLaPersona)) return
+    m.fitBounds(encuadre, ENCUADRE)
+    encuadrado.current = { territorioEncuadrado: id }
+  }, [encuadre])
+  const encuadrarPestaniaRef = useRef(encuadrarPestania)
+  encuadrarPestaniaRef.current = encuadrarPestania
   // «Dónde estoy»: el GPS corre solo con esta pestaña a la vista y sin el
-  // mapa grande encima.
-  const ubicacionPestania = useDondeEstoy({ activo: vista === 'territorio' && !hoja && !informe, formas: manzanas })
+  // mapa grande encima. Trae el único «Volver al territorio» del mapa, que
+  // encuadra como lo pide la persona.
+  const ubicacionPestania = useDondeEstoy({
+    activo: vista === 'territorio' && !hoja && !informe,
+    formas: manzanas,
+    alVolver: () => encuadrarPestania(true),
+  })
   const conectarUbicacionPestania = ubicacionPestania.conectar
+  // Al empezar a marcar, el mapa de la pestaña sube a la vista, debajo del encabezado.
+  const enfocarMapaDeLaPestania = useCallback(() => {
+    const caja = cajaMapa.current
+    if (!caja) return
+    const encabezado = document.querySelector<HTMLElement>('.vh .barra')?.offsetHeight ?? 0
+    const arriba = caja.getBoundingClientRect().top + window.scrollY - encabezado - 12
+    window.scrollTo({ top: Math.max(0, arriba), behavior: 'smooth' })
+  }, [])
 
   useEffect(() => {
     if (vista !== 'territorio' || !cajaMapa.current || !encuadre) return
     if (!mapa.current) {
       const m = L.map(cajaMapa.current, { ...OPCIONES_MAPA, scrollWheelZoom: false })
+      // Leaflet necesita una vista para arrancar; el encuadre que vale es el
+      // de abajo, con la caja medida.
       m.fitBounds(encuadre, ENCUADRE)
       ponerFondo(m)
       conectarUbicacionPestania(m)
@@ -1410,31 +1522,21 @@ export function PredicacionPage() {
       mapa.current = m
       setMapaListo(true)
     }
-    const m = mapa.current
-    // El encuadre se calcula antes de crear el mapa y se rehace cuando la
-    // caja ya tiene su tamaño: una pestaña oculta mide cero.
-    window.setTimeout(() => {
-      m.invalidateSize({ animate: false, pan: false })
-      m.fitBounds(encuadre, ENCUADRE)
-    }, 60)
+    const timer = window.setTimeout(() => encuadrarPestaniaRef.current(), 60)
+    return () => window.clearTimeout(timer)
   }, [vista, encuadre, alTocarMapa, conectarUbicacionPestania])
 
   // Al cerrar el mapa grande (o volver a esta pestaña) el mapa chico se
   // rehace: sin esto quedaba sin fondo y con las letras amontonadas hasta
   // cambiar de pestaña, porque Leaflet no se entera de que la caja cambió de
   // tamaño detrás de la pantalla completa.
+  // Solo se vuelve a medir: el zoom y el lugar que eligió la persona se
+  // respetan (si nunca se había encuadrado con la caja medida, recién ahí).
   useEffect(() => {
-    if (hoja || vista !== 'territorio' || !encuadre) return
-    const m = mapa.current
-    if (!m) return
-    const rehacer = () => {
-      if (mapa.current !== m) return
-      m.invalidateSize({ animate: false, pan: false })
-      m.fitBounds(encuadre, ENCUADRE)
-    }
-    const timers = [0, 150, 500].map((ms) => window.setTimeout(rehacer, ms))
+    if (hoja || vista !== 'territorio') return
+    const timers = [0, 150, 500].map((ms) => window.setTimeout(() => encuadrarPestaniaRef.current(), ms))
     return () => timers.forEach((t) => window.clearTimeout(t))
-  }, [hoja, vista, encuadre])
+  }, [hoja, vista])
 
   // Y si la caja cambia de tamaño por cualquier otra cosa (girar el teléfono,
   // aparecer el teclado), el mapa se entera.
@@ -1442,7 +1544,7 @@ export function PredicacionPage() {
     const m = mapa.current
     const caja = cajaMapa.current
     if (!m || !caja || !mapaListo || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => { if (mapa.current === m) m.invalidateSize({ animate: false, pan: false }) })
+    const ro = new ResizeObserver(() => { if (mapa.current === m) encuadrarPestaniaRef.current() })
     ro.observe(caja)
     return () => ro.disconnect()
   }, [mapaListo, vista])
@@ -1573,6 +1675,8 @@ export function PredicacionPage() {
   // pagina o dentro del mapa grande, segun cual este a la vista. El estado
   // vive aca arriba, asi que cambiarlos de lugar no los reinicia.
   const enMapa = vista === 'territorio' || Boolean(hoja)
+  // Marcando en el mapa de la pestaña, la barra va fija abajo.
+  const barraEnLaPestania = editando && vista === 'territorio' && !hoja
   // Un solo aviso por vez. Prioridad: Deshacer > enviando > sin señal.
   const hayDeshacer = enMapa && Boolean(reciente)
   const hayEnvio = !hayDeshacer && Boolean(textoDeEnvio(modoDeEnvio, { cantidad: marcasEnCola, conError: marcasConError, enLinea: online }))
@@ -1624,14 +1728,13 @@ export function PredicacionPage() {
         <Icono nombre="pendiente" tamaño={20} />
         <span>{aviso}</span>
       </p>
-      <div className="hoja" hidden={!cola.error && !cola.events.length && !cola.sending}>
+      {/* Arriba de la página solo lo que hay que resolver: un error de la cola o
+          marcas rechazadas. Lo que está en camino lo dice el aviso de abajo
+          («Enviando…», «Todo enviado»). Antes este bloque aparecía y se iba con
+          cada marca y empujaba la página 230 px: el mapa se escapaba de abajo
+          del dedo después de cada toque (ronda «antes», D). */}
+      <div className="hoja" hidden={!cola.error && !rechazadas.length}>
         {cola.error && <p className="nota" role="alert">{cola.error}</p>}
-        {(enCamino > 0 || cola.sending) && (
-          <p role="status">
-            {cola.sending ? 'Enviando marcas… ' : ''}
-            {enCamino > 0 && `${enCamino === 1 ? '1 marca guardada' : `${enCamino} marcas guardadas`} en este dispositivo, esperando enviarse. Se reintentan solas.`}
-          </p>
-        )}
         {/* Las que el servidor rechazó no se arreglan esperando: se pueden
             descartar. Van plegadas y por manzana para no empujar la pantalla. */}
         {rechazadas.length > 0 && (
@@ -1671,7 +1774,7 @@ export function PredicacionPage() {
             </div>
           </details>
         )}
-        {enCamino > 0 && <p className="sub">El mapa puede incluir avance pendiente. No borres los datos del navegador hasta que termine el envío.</p>}
+        {enCamino > 0 && rechazadas.length > 0 && <p className="sub">El mapa puede incluir avance pendiente. No borres los datos del navegador hasta que termine el envío.</p>}
       </div>
 
       {/* ------------------------------------------------------------ HOY */}
@@ -2107,7 +2210,7 @@ export function PredicacionPage() {
                     {avance.completas} de {manzanas.length} recorridas
                     {avance.empezadas ? ` · ${avance.empezadas} empezada${avance.empezadas > 1 ? 's' : ''}` : ''}
                     {avance.aparte ? ` · ${avance.aparte} con cuadras aparte` : ''} ·{' '}
-                    {avance.pct === null ? 'Sin información suficiente' : `${avance.pct}% de los metros`}{guardando ? ' · guardando…' : ''}
+                    {avance.pct === null ? 'Sin información suficiente' : `${avance.pct}% de los metros`}
                   </p>
                   <p className="sub">Cuadras: {avance.estados.sin_dato} sin dato · {avance.estados.no_accesible} no accesibles · {avance.estados.revisitar} para revisitar.</p>
                 </>
@@ -2123,6 +2226,9 @@ export function PredicacionPage() {
                   className={marcando ? 'boton botonListo' : 'boton botonMarcar'}
                   onClick={() => {
                     if (marcando && cola.events.length) setAviso('Saliste del modo marcar. Las marcas pendientes siguen guardadas en este dispositivo.')
+                    // Al empezar, el mapa sube a la vista (lo pidió la persona
+                    // con este toque): ya no hay que buscarlo dos pantallas abajo.
+                    if (!marcando) window.setTimeout(() => enfocarMapaDeLaPestania(), 80)
                     setMarcando((v) => !v)
                   }}
                 >
@@ -2165,37 +2271,17 @@ export function PredicacionPage() {
                   <>Las verdes tienen recorrido informado. Este territorio es de mirar.</>
                 )}
               </p>
-              {editando && (
-                <div className="selectorEstado">
-                  <ElegirDeLista
-                    etiqueta="Estado que vas a informar"
-                    valor={estadoElegido}
-                    alElegir={(valor) => setEstadoElegido(valor as CoverageInput['estado'])}
-                    opciones={ESTADOS_A_INFORMAR}
-                  />
-                </div>
-              )}
-              {editando && (
-                <div className="modos" role="group" aria-label="Cómo marcar">
-                  {(['manzana', 'lado'] as const).map((k) => (
-                    <button
-                      key={k}
-                      className="modo"
-                      aria-pressed={modoMarcar === k}
-                      onClick={() => setModoMarcar(k)}
-                    >
-                      {k === 'manzana' ? 'Manzana entera' : 'Por cuadra'}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {/* El estado y «manzana o cuadra» se eligen en la barra de
+                  marcado, fija abajo y siempre a la vista mientras se marca. */}
               {/* Cómo va el guardado del mapa para usar sin señal. Solo en el
                   territorio propio: el de consulta no se guarda. */}
               {asignado && (
                 <EstadoMapaSinSenal estado={mapaSinSenal.estado} onReintentar={mapaSinSenal.reintentar} />
               )}
-              <div id="mapa" ref={cajaMapa} />
-              {ubicacionPestania.control}
+              <div className="cajaDeMapa">
+                <div id="mapa" ref={cajaMapa} />
+                {ubicacionPestania.control}
+              </div>
               {/* En el mapa el estado lo lleva el color y nada mas. Abajo va
                   dicho con palabras, que es la regla 3. */}
               <div className="leyenda">
@@ -2214,6 +2300,9 @@ export function PredicacionPage() {
                 <span>
                   <i className="punto aparteNo" aria-hidden="true" /> <b className="glifo" aria-hidden="true">✕</b> No accesible
                 </span>
+                <span>
+                  <i className="punto mixta" aria-hidden="true" /> <b className="glifo" aria-hidden="true">↻ ✕</b> Hecha, con alguna cuadra aparte
+                </span>
               </div>
             </section>
 
@@ -2221,7 +2310,7 @@ export function PredicacionPage() {
               <h2>{puedeMarcar ? 'Tus manzanas' : 'Las manzanas'}</h2>
               <p className="sub">
                 {editando
-                  ? 'Elegí el estado y tocá la manzana o cuadra. Repetir el mismo estado no desmarca; para quitarlo elegí “Sin dato”.'
+                  ? 'Elegí abajo qué marcás y tocá la manzana o cuadra. Repetir el mismo estado no desmarca; para sacar una marca tocá «Quitar».'
                   : puedeMarcar
                     ? 'Para cambiar algo, tocá “Empezar a marcar lo que recorrí” arriba.'
                     : 'Así está este territorio hoy.'}
@@ -2258,8 +2347,27 @@ export function PredicacionPage() {
       {/* Avisos de la calle: sin señal, marcas pendientes y deshacer. Con el
           mapa grande abierto viven adentro de él; con otra hoja abierta no
           se muestran para no pisar sus botones. */}
-      {!hoja && !historial && !informe && !hojaGrupo && (
+      {!hoja && !historial && !informe && !hojaGrupo && !barraEnLaPestania && (
         <div className="avisosCalle">{avisosCalle}</div>
+      )}
+      {/* La barra de marcado: fija abajo mientras se marca en esta pestaña,
+          con los avisos (Deshacer, envío) justo arriba de sus botones. */}
+      {barraEnLaPestania && !historial && !informe && !hojaGrupo && (
+        <BarraDeMarcado
+          fija
+          estado={estadoElegido}
+          alElegirEstado={setEstadoElegido}
+          modo={modoMarcar}
+          alElegirModo={setModoMarcar}
+          puedeDeshacer={hayParaDeshacer}
+          onDeshacer={deshacerUltima}
+          contador={contadorDeManzanas(manzanas.length - avance.faltan, manzanas.length)}
+          onTerminar={() => {
+            if (cola.events.length) setAviso('Saliste del modo marcar. Las marcas pendientes siguen guardadas en este dispositivo.')
+            setMarcando(false)
+          }}
+          avisos={avisosCalle}
+        />
       )}
 
       {/* ------------------------------------------------------- pestañas */}
@@ -2311,6 +2419,15 @@ export function PredicacionPage() {
           alTocar={alTocarMapa}
           avisos={avisosCalle}
           onCerrar={() => setHoja(null)}
+          puedeMarcar={puedeMarcar}
+          onEmpezar={() => setMarcando(true)}
+          onTerminar={() => {
+            if (cola.events.length) setAviso('Saliste del modo marcar. Las marcas pendientes siguen guardadas en este dispositivo.')
+            setMarcando(false)
+          }}
+          puedeDeshacer={hayParaDeshacer}
+          onDeshacer={deshacerUltima}
+          contador={contadorDeManzanas(manzanas.length - avance.faltan, manzanas.length)}
         />
       )}
       {informe && (
@@ -3248,10 +3365,23 @@ function HojaMapa({
   alTocar,
   avisos,
   onCerrar,
+  puedeMarcar = false,
+  onEmpezar,
+  onTerminar,
+  puedeDeshacer = false,
+  onDeshacer,
+  contador = '',
 }: {
   salida?: Salida
   propio?: boolean
   editable?: boolean
+  /** Es el territorio propio y se puede marcar (aunque todavía no se empezó). */
+  puedeMarcar?: boolean
+  onEmpezar?: () => void
+  onTerminar?: () => void
+  puedeDeshacer?: boolean
+  onDeshacer?: () => void
+  contador?: string
   modoMarcar: 'manzana' | 'lado'
   setModoMarcar: (v: 'manzana' | 'lado') => void
   estadoElegido?: CoverageInput['estado']
@@ -3270,7 +3400,18 @@ function HojaMapa({
   const mapa = useRef<L.Map | null>(null)
   const capa = useRef<L.LayerGroup | null>(null)
   const [formas, setFormas] = useState<Manzana[]>(propio ? manzanas : [])
-  const ubicacion = useDondeEstoy({ activo: true, formas })
+  // El mapa ya creado, para lo que tiene que escucharlo (el tamaño de la caja).
+  const [mapaVivo, setMapaVivo] = useState<L.Map | null>(null)
+  const limites = useMemo(() => {
+    const pts = formas.flatMap((f) => (f.geometry_geojson ? anilloDe(f.geometry_geojson) : []))
+    return pts.length ? L.latLngBounds(pts) : null
+  }, [formas])
+  // «Dónde estoy» y el único «Volver al territorio» del mapa grande.
+  const ubicacion = useDondeEstoy({
+    activo: true,
+    formas,
+    alVolver: () => { if (mapaVivo && limites) mapaVivo.fitBounds(limites, ENCUADRE) },
+  })
   const conectarUbicacion = ubicacion.conectar
 
   // Para una salida, las manzanas son las de ESE territorio, que puede no
@@ -3314,6 +3455,7 @@ function HojaMapa({
       m.on('click', (e: L.LeafletMouseEvent) => alTocarRef.current?.(m, e.containerPoint))
       capa.current = L.layerGroup().addTo(m)
       mapa.current = m
+      setMapaVivo(m)
       window.setTimeout(() => {
         if (mapa.current !== m) return
         m.invalidateSize({ animate: false, pan: false })
@@ -3329,25 +3471,34 @@ function HojaMapa({
     pintarSalida(c, formas, salida?.priorizar)
   }, [formas, propio, salida?.priorizar, dibujarPropio, conectarUbicacion])
 
-  // La caja puede no tener su tamaño final cuando se crea el mapa. Mientras
-  // la persona no lo tocó (el primer segundo), cada cambio de tamaño vuelve a
-  // encuadrar al territorio entero con poco margen.
+  // La caja puede no tener su tamaño final cuando se crea el mapa. En el
+  // primer segundo DESPUÉS DE CREARLO, y mientras la persona no lo tocó, cada
+  // cambio de tamaño vuelve a encuadrar. Antes este efecto dependía de
+  // `formas`, que en el mapa propio cambia con cada marca confirmada: el mapa
+  // volvía solo al territorio entero mientras se acercaba (ronda «antes», B).
+  const limitesRef = useRef(limites)
+  limitesRef.current = limites
   useEffect(() => {
-    const m = mapa.current
+    const m = mapaVivo
     const caja_ = caja.current
-    if (!m || !caja_ || !formas.length || typeof ResizeObserver === 'undefined') return
-    const pts = formas.flatMap((f) => (f.geometry_geojson ? anilloDe(f.geometry_geojson) : []))
-    if (!pts.length) return
-    const b = L.latLngBounds(pts)
+    if (!m || !caja_ || typeof ResizeObserver === 'undefined') return
     const desde = Date.now()
+    let tocado = false
+    const alTocar_ = () => { tocado = true }
+    caja_.addEventListener('pointerdown', alTocar_)
+    caja_.addEventListener('wheel', alTocar_)
     const ro = new ResizeObserver(() => {
       if (mapa.current !== m) return
       m.invalidateSize({ animate: false, pan: false })
-      if (Date.now() - desde < 1200) m.fitBounds(b, ENCUADRE)
+      if (!tocado && Date.now() - desde < 1200 && limitesRef.current) m.fitBounds(limitesRef.current, ENCUADRE)
     })
     ro.observe(caja_)
-    return () => ro.disconnect()
-  }, [formas])
+    return () => {
+      ro.disconnect()
+      caja_.removeEventListener('pointerdown', alTocar_)
+      caja_.removeEventListener('wheel', alTocar_)
+    }
+  }, [mapaVivo])
 
   // Marcando, el doble clic no acerca (dos clics seguidos son un doble toque).
   useEffect(() => {
@@ -3381,8 +3532,8 @@ function HojaMapa({
         texto: !editable
           ? 'En verde, lo que ya se recorrió.'
           : modoMarcar === 'manzana'
-            ? 'Las verdes ya las recorriste. Tocá una manzana para marcarla entera. Para acercar, usá + y − o la rueda del mouse.'
-            : 'Las verdes ya las recorriste. Tocá cerca de una cuadra para marcarla. Para acercar, usá + y − o la rueda del mouse.',
+            ? 'Las verdes ya las recorriste. Tocá una manzana para marcarla entera. Para acercar, usá + y −.'
+            : 'Las verdes ya las recorriste. Tocá cerca de una cuadra para marcarla. Para acercar, usá + y −.',
       }
     : salida
       ? leyendaDelMapa(salida)
@@ -3404,68 +3555,39 @@ function HojaMapa({
           {propio ? <small>El tuyo</small> : salida?.lugar ? <small>Se sale de {salida.lugar}</small> : null}
         </h2>
       </div>
-      {/* Elegir entre manzana y cuadra vivia solo en el panel de atras: para
-          cambiar de modo habia que cerrar el mapa, cambiarlo y volver a
-          abrirlo, justo donde se marca de verdad. */}
-      {propio && editable && (
-        <div id="sobreModos">
-          {/* Qué se está marcando, dicho con palabras, y cómo cambiarlo sin
-              volver a la pantalla de atrás. Plegado: una línea de 56 px. */}
-          <details className="marcandoAhora">
-            <summary>
-              <Icono nombre="marcar" tamaño={20} />
-              <span>
-                Marcando: <strong>{ESTADOS_A_INFORMAR.find((e) => e.valor === estadoElegido)?.texto ?? 'Recorrida'}</strong>
-                {' · '}
-                <strong>{modoMarcar === 'manzana' ? 'Manzana entera' : 'Por cuadra'}</strong>
-              </span>
-              <span className="marcandoCambiar">Cambiar</span>
-            </summary>
-            {setEstadoElegido && (
-              <div className="modos estadosMapa" role="group" aria-label="Qué marcar">
-                {ESTADOS_A_INFORMAR.map((e) => (
-                  <button
-                    key={e.valor}
-                    type="button"
-                    className="modo"
-                    aria-pressed={estadoElegido === e.valor}
-                    onClick={() => setEstadoElegido(e.valor as CoverageInput['estado'])}
-                  >
-                    {e.texto}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="modos" role="group" aria-label="Cómo marcar">
-              {(['manzana', 'lado'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className="modo"
-                  aria-pressed={modoMarcar === k}
-                  onClick={() => setModoMarcar(k)}
-                >
-                  {k === 'manzana' ? 'Manzana entera' : 'Por cuadra'}
-                </button>
-              ))}
-            </div>
-            {estadoElegido === 'sin_dato' && <p className="marcandoAyuda">Sin dato quita la marca que tenga la cuadra o la manzana.</p>}
-          </details>
-        </div>
-      )}
       <div className="sobreCuerpo">
         <div className="mapaGrande" ref={caja} />
         {ubicacion.control}
         {propio && avisos && <div className="avisosCalle enMapa">{avisos}</div>}
       </div>
-      <p className="sobrePie">
-        {leyenda.llave ? (
-          <span className={propio ? 'llave hecha' : 'llave'} aria-hidden="true" />
-        ) : (
-          <Icono nombre="territorios" tamaño={20} />
-        )}
-        <span>{leyenda.texto}</span>
-      </p>
+      {/* La barra de marcado, la misma de la pestaña y del conductor: abajo,
+          siempre a la vista, sin menús plegados. Antes era un «Cambiar ▾» que
+          al abrirse tapaba el mapa y no se cerraba solo (ronda «antes», A y D).
+          Mirando, un solo botón para empezar sin volver a la pantalla de atrás. */}
+      {propio && editable && setEstadoElegido && estadoElegido && onDeshacer ? (
+        <BarraDeMarcado
+          estado={estadoElegido}
+          alElegirEstado={setEstadoElegido}
+          modo={modoMarcar}
+          alElegirModo={setModoMarcar}
+          puedeDeshacer={puedeDeshacer}
+          onDeshacer={onDeshacer}
+          contador={contador}
+          onTerminar={onTerminar}
+        />
+      ) : (
+        <>
+          {propio && puedeMarcar && onEmpezar ? <BarraParaEmpezar onEmpezar={onEmpezar} /> : null}
+          <p className="sobrePie">
+            {leyenda.llave ? (
+              <span className={propio ? 'llave hecha' : 'llave'} aria-hidden="true" />
+            ) : (
+              <Icono nombre="territorios" tamaño={20} />
+            )}
+            <span>{leyenda.texto}</span>
+          </p>
+        </>
+      )}
     </div>
   )
 }

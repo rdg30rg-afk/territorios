@@ -100,7 +100,9 @@ test('los tres mapas del hermano tienen «Dónde estoy» y nombres de calle', ()
   assert.match(pagina, /\{ubicacion\.control\}/)
   assert.match(pagina, /activo: vista === 'territorio' && !hoja && !informe/)
   assert.match(pagina, /ponerNombresDeCalles\(L, m\)/)
-  assert.match(conductor, /useDondeEstoy\(\{ activo: editing, formas: blocks, fijo: true \}\)/)
+  // El mapa del conductor ya se arrastra (08-marcado-facil): centra en vos
+  // como los otros dos, no encuadra («fijo» era para el mapa que no se movía).
+  assert.match(conductor, /useDondeEstoy\(\{ activo: editing, formas: blocks \}\)/)
   assert.match(conductor, /\{ubicacion\.control\}/)
   assert.match(conductor, /ponerNombresDeCalles\(L, map\)/)
 })

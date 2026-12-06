@@ -80,15 +80,36 @@ export function CreateOutbox(options: Options) {
   })
   const clock = options.clock ?? (() => Date.now())
   read() // No reemplazar datos ilegibles por una cola vacía.
-  return {
-    key, getEvents: read,
-    async enqueue(input: CoverageInput): Promise<CoverageQueuedEvent> {
+  /**
+   * Todas o ninguna, en una sola escritura. Una manzana son cuatro cuadras:
+   * encoladas de a una, la pantalla la pintaba «empezada» un instante (el
+   * marrón que vio la ronda «antes») y, si el almacenamiento fallaba a la
+   * mitad, quedaba a medio marcar.
+   */
+  const enqueueAll = async (inputs: readonly CoverageInput[]): Promise<CoverageQueuedEvent[]> => {
+    const nuevos: CoverageQueuedEvent[] = []
+    for (const input of inputs) {
       if (input.informado_por !== options.userId) throw Error('La marca pertenece a otra cuenta')
       if (!input.lado_id || !input.manzana_id || !input.territory_id || !Number.isInteger(input.geometry_version) || input.geometry_version < 1
         || !['recorrido','no_accesible','revisitar','sin_dato'].includes(input.estado) || !ORIGENES_DE_COBERTURA.includes(input.origen)) throw Error('Marca inválida')
-      const event: CoverageQueuedEvent = { ...input, id: uuid(), clientCreatedAt: options.now?.() ?? new Date().toISOString(), status: 'pending', attempts: 0, lastError: null }
-      await mutate(events => { if (events.some(e => e.id === event.id)) throw Error('Identificador repetido'); events.push(event) })
-      return { ...event }
+      nuevos.push({ ...input, id: uuid(), clientCreatedAt: options.now?.() ?? new Date().toISOString(), status: 'pending', attempts: 0, lastError: null })
+    }
+    if (!nuevos.length) return []
+    await mutate(events => {
+      const ids = new Set(events.map(e => e.id))
+      for (const event of nuevos) {
+        if (ids.has(event.id)) throw Error('Identificador repetido')
+        ids.add(event.id)
+      }
+      events.push(...nuevos)
+    })
+    return nuevos.map(event => ({ ...event }))
+  }
+  return {
+    key, getEvents: read, enqueueAll,
+    async enqueue(input: CoverageInput): Promise<CoverageQueuedEvent> {
+      const [event] = await enqueueAll([input])
+      return event
     },
     async retry(id: string): Promise<CoverageQueuedEvent | null> {
       return mutate(events => {

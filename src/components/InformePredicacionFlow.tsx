@@ -17,7 +17,7 @@ type Outing = CoverageOuting & {
   tipo?: string
 }
 
-type MarcasPendientes = { commit: () => Promise<void>; lados: number; manzanas: number }
+type MarcasPendientes = { commit: () => Promise<void>; lados: number; manzanas: number; texto?: string }
 
 function scheduledIso(outing: Outing) {
   const date = new Date(`${outing.fecha}T${outing.hora}:00`)
@@ -171,7 +171,7 @@ export function InformePredicacionFlow({
     {stage === 'coverage' && <main className="informe-mapa-cuerpo">
       <div className="informe-instruccion">
         <strong>{action === 'completo' ? 'Revisá el territorio completo' : 'Marcá lo que recorrieron'}</strong>
-        <span>{action === 'completo' ? 'Todos los lados están seleccionados.' : 'Pasá el dedo por las calles o elegí las manzanas por letra.'}</span>
+        <span>{action === 'completo' ? 'Todos los lados están seleccionados.' : 'Tocá las manzanas o las cuadras que recorrieron. Abajo elegís qué marcás; tocar de nuevo la saca.'}</span>
         <button type="button" className="boton secundario" onClick={irAlResultado}>
           No marcar nada: informar solo el resultado
         </button>
@@ -203,7 +203,7 @@ export function InformePredicacionFlow({
           : action === 'no_realizada'
           ? 'Elegí un motivo y agregá un comentario si hace falta.'
           : held
-            ? `Marcaste ${held.lados} ${held.lados === 1 ? 'lado' : 'lados'}. Se guardan junto con el resultado, recién cuando toques Guardar.`
+            ? `Marcaste: ${held.texto ?? `${held.lados} ${held.lados === 1 ? 'lado' : 'lados'}`}. Se guarda junto con el resultado, recién cuando toques Guardar.`
             : sinMapa
               ? 'En esta salida no hay un mapa para marcar. Informá solo el resultado.'
               : 'No marcaste nada en el mapa. Se informa solo el resultado.'}</span>
