@@ -55,6 +55,8 @@ export function CampoCodigoGrupo({
           {error}
         </p>
       ) : null}
+      {/* El código no mete a nadie solo: deja el pedido y quien está a cargo
+          del grupo lo aprueba. Por eso el botón dice «Pedir». */}
       <button
         type="button"
         className="boton principal"
@@ -62,7 +64,7 @@ export function CampoCodigoGrupo({
         onClick={() => void enviar()}
       >
         <Icono nombre="grupo" tamaño={18} />
-        {enviando ? 'Entrando…' : ocupado ? 'Sin conexión' : 'Entrar al grupo'}
+        {enviando ? 'Enviando el pedido…' : ocupado ? 'Sin conexión' : 'Pedir entrar al grupo'}
       </button>
     </div>
   )
