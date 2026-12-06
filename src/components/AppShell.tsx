@@ -4,6 +4,7 @@ import { useAuth } from '../context/useAuth'
 import { modules } from '../data/modules'
 import { usePwaInstall } from '../hooks/usePwaInstall'
 import { canOpenAdminPanel } from '../lib/access'
+import { ConfirmarCerrarSesion } from './ConfirmarCerrarSesion'
 import { Icono } from './Icono'
 import { SimboloTerritorios } from './SimboloTerritorios'
 import '../styles/panel-nav.css'
@@ -22,7 +23,10 @@ export function AppShell() {
   const [openAt, setOpenAt] = useState<string | null>(null)
   const menuOpen = openAt === location.key
   const menuButton = useRef<HTMLButtonElement>(null)
-  const { profile, contexto, user, signOut, canAccessModule, moduleAccess } = useAuth()
+  const { profile, contexto, user, canAccessModule, moduleAccess } = useAuth()
+  // «Cerrar sesión» salía de una: un toque de más y había que acordarse de la
+  // contraseña. Ahora pregunta, con la misma hoja que usa la vista del hermano.
+  const [hojaSalir, setHojaSalir] = useState(false)
   const { canInstall, isInstalled, isInstalling, promptInstall } = usePwaInstall()
   const adminPanel = canOpenAdminPanel(profile, contexto)
   const visibleModules = modules.filter((module) => {
@@ -111,7 +115,7 @@ export function AppShell() {
                 ? `Puede usar: ${moduleAccess.map((clave) => moduloNombre[clave] ?? clave).join(', ')}`
                 : 'Todavía sin acceso asignado'}
           </small>
-          <button type="button" className="ghost-button" onClick={() => void signOut()}>
+          <button type="button" className="ghost-button" onClick={() => setHojaSalir(true)}>
             <Icono nombre="cerrar" tamaño={18} />
             Cerrar sesión
           </button>
@@ -143,6 +147,7 @@ export function AppShell() {
       <main className="content">
         <Outlet />
       </main>
+      <ConfirmarCerrarSesion abierto={hojaSalir} alCerrar={() => setHojaSalir(false)} />
     </div>
   )
 }
