@@ -71,7 +71,11 @@ export function HojaMiGrupo({ contexto, abierto, onCerrar, onCambio }: HojaMiGru
     if (!abierto) return
     const raiz = document.documentElement
     raiz.classList.add('hoja-grupo-abierta')
-    return () => raiz.classList.remove('hoja-grupo-abierta')
+    return () => {
+      raiz.classList.remove('hoja-grupo-abierta')
+      // Al cerrar la hoja, la pregunta «¿Lo cambiás?» no queda esperando.
+      setConfirmaCodigo(false)
+    }
   }, [abierto])
 
   // Escape cierra solo esta hoja. Abierta desde la ficha del panel, el mismo
@@ -456,7 +460,7 @@ export function HojaMiGrupo({ contexto, abierto, onCerrar, onCambio }: HojaMiGru
             <button
               type="button"
               className="boton secundario"
-              disabled={ocupado}
+              disabled={ocupado || cargando || falloCarga}
               onClick={() => (codigo ? setConfirmaCodigo(true) : void renovar())}
             >
               <Icono nombre="reintentar" tamaño={18} />

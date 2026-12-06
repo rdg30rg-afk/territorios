@@ -20,6 +20,7 @@
  * poligono, asi que al redibujar cambiaban de cantidad y de orden, y la
  * cobertura habria quedado apuntando a otra calle.
  */
+import { conduccionAparte as cualConduccionVaAparte } from '../lib/conduccionAparte'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import L from 'leaflet'
 import { useAuth } from '../context/useAuth'
@@ -1778,6 +1779,12 @@ export function PredicacionPage() {
   const miProximaConduccion = profile?.driver_id
     ? salidasVisibles.find((s) => s.driverId === profile.driver_id && s.fecha >= hoy) ?? null
     : null
+  // Ver src/lib/conduccionAparte.ts: una sola tarjeta por salida, y el botón
+  // de informar siempre a la vista.
+  const conduccionAparte = paneles.includes('sosConductor')
+    ? cualConduccionVaAparte({ mia: miProximaConduccion, destacada, otras, yaEmpezo })
+    : null
+  const tambienHoy = otras.filter((s) => s.tipo !== 'grupos' && s !== conduccionAparte)
   const quedan = deHoy.filter((s) => !s.tipo && !yaEmpezo(s))
   const h = new Date().getHours()
   const manana = mananaISO()
@@ -1997,10 +2004,10 @@ export function PredicacionPage() {
           />
         )}
 
-        {otras.filter((s) => s.tipo !== 'grupos').length > 0 && (
+        {tambienHoy.length > 0 && (
           <>
             <p className="salidaDia">También hoy</p>
-            {otras.filter((s) => s.tipo !== 'grupos').map((s, i) => (
+            {tambienHoy.map((s, i) => (
               <FilaSalida
                 key={`${s.fecha}-${s.hora}-${i}`}
                 salida={s}
@@ -2019,10 +2026,10 @@ export function PredicacionPage() {
         )}
 
 
-        {paneles.includes('sosConductor') && miProximaConduccion && !yaEnHoy.has(miProximaConduccion) ? (
+        {conduccionAparte ? (
           <section className="tarjeta lima">
             <p className="rotulo">Sos el conductor</p>
-            {[miProximaConduccion].map((s) => (
+            {[conduccionAparte].map((s) => (
                 <div key={s.id ?? s.hora}>
                   <p className="numeroGrande">{s.hora} <small>{comoSeLlamaElDia(s.fecha) ?? fechaLarga(s.fecha)}</small></p>
                   <p>{tituloSalida(s, contexto)}</p>
@@ -2461,25 +2468,6 @@ export function PredicacionPage() {
             )}
           </div>
         )}
-        {/* Era un cartel del navegador. Misma hoja que «Devolver territorio». */}
-        <Modal
-          abierto={confirmaDescartar && rechazadas.length > 0}
-          alCerrar={() => setConfirmaDescartar(false)}
-          titulo={rechazadas.length === 1 ? '¿Descartar esta marca?' : `¿Descartar estas ${rechazadas.length} marcas?`}
-        >
-          <p className="devolverTexto">
-            No se envían y el mapa vuelve a como está guardado.
-          </p>
-          <div className="devolverBotones">
-            <button type="button" className="boton secundario" onClick={() => setConfirmaDescartar(false)}>
-              No, dejarlas
-            </button>
-            <button type="button" className="boton peligro" onClick={() => { setConfirmaDescartar(false); void cola.discard() }}>
-              <Icono nombre="eliminar" tamaño={18} />
-              Sí, descartar
-            </button>
-          </div>
-        </Modal>
         <Modal
           abierto={confirmaDevolver}
           alCerrar={cerrarDevolver}
@@ -2551,6 +2539,27 @@ export function PredicacionPage() {
         ))}
       </nav>
 
+      {/* Era un cartel del navegador. Va acá, fuera de las tres vistas: el
+          botón «Descartar todas» se ve en «Hoy», «Salidas» y «Territorio», y
+          una hoja metida en una vista oculta no se dibuja. */}
+      <Modal
+        abierto={confirmaDescartar && rechazadas.length > 0}
+        alCerrar={() => setConfirmaDescartar(false)}
+        titulo={rechazadas.length === 1 ? '¿Descartar esta marca?' : `¿Descartar estas ${rechazadas.length} marcas?`}
+      >
+        <p className="devolverTexto">
+          No se envían y el mapa vuelve a como está guardado.
+        </p>
+        <div className="devolverBotones">
+          <button type="button" className="boton secundario" onClick={() => setConfirmaDescartar(false)}>
+            No, dejarlas
+          </button>
+          <button type="button" className="boton peligro" onClick={() => { setConfirmaDescartar(false); void cola.discard() }}>
+            <Icono nombre="eliminar" tamaño={18} />
+            Sí, descartar
+          </button>
+        </div>
+      </Modal>
       {historial && miTerritorio && (
         <HojaHistorial territorio={miTerritorio} cola={cola} onCerrar={() => setHistorial(false)} />
       )}

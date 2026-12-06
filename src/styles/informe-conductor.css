@@ -85,7 +85,9 @@
   .vh .informe-predicacion .recorrido-pantalla .recorrido-editor { gap: 10px; }
   /* El editor mide la pantalla más lo que queda debajo de la barra: la
      lista plegada y las referencias (56 px cada una) y sus dos separaciones. */
-  .vh .informe-predicacion .recorrido-pantalla .recorrido-editor {
+  /* Solo con mapa: sin dibujo, o mientras carga, no hay nada debajo y ese
+     alto de más dejaba un hueco al deslizar. */
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-editor:has(> .cajaDeMapa) {
     flex: none;
     min-height: calc(100% + 2 * var(--tap, 56px) + 20px);
   }
