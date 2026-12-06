@@ -1,4 +1,8 @@
 import type { AccessContext, Profile } from '../context/AuthTypes'
+import { juzgar, UUID } from './candadoSimulacion.ts'
+import {
+  CONDUCTOR_DE_PRUEBA, conFilasDePrueba, esDePrueba, leerMarcaDeSalidas, type CualesSalidas,
+} from './salidasDePrueba.ts'
 
 /**
  * Modo simulación: para recorrer la app contra la base real, como otro rol,
@@ -49,6 +53,18 @@ function leerPersonaje(): { rol: RolSimulado | null; nombre: string | null } {
 // pierden el `?como=`, y el personaje no puede cambiar a mitad de un recorrido.
 const personaje = leerPersonaje()
 
+function leerSalidasDePrueba(): boolean {
+  if (!modoSimulacion || typeof window === 'undefined') return false
+  try {
+    return leerMarcaDeSalidas(window.location.search, sessionStorage)
+  } catch {
+    return false
+  }
+}
+
+// `?salidas=prueba`: igual que el personaje, se decide una vez por carga.
+const salidasDePrueba = leerSalidasDePrueba()
+
 type Vista = { profile: Profile | null; contexto: AccessContext | null }
 let ultima: { de: Vista; vista: Vista } | null = null
 
@@ -78,7 +94,9 @@ function armarVista(profile: Profile | null, contexto: AccessContext | null): Vi
   const conduce = personaje.rol === 'conductor'
   const esSuper = personaje.rol === 'super'
   const rolViejo = conduce ? 'conductor' : esSuper ? 'superintendente' : 'viewer'
-  const driverId = conduce ? profile.driver_id : null
+  // Con las salidas de prueba, el conductor simulado conduce aunque la sesión
+  // real no tenga conductor: si no, «Conducís vos» no se podría mirar.
+  const driverId = conduce ? profile.driver_id ?? (salidasDePrueba ? CONDUCTOR_DE_PRUEBA : null) : null
   return {
     profile: { ...profile, full_name: nombre, role: rolViejo, system_role: 'miembro', driver_id: driverId },
     contexto: contexto
@@ -100,30 +118,34 @@ function armarVista(profile: Profile | null, contexto: AccessContext | null): Vi
   }
 }
 
-// ── El candado ────────────────────────────────────────────────────────────
+/**
+ * Con `?salidas=prueba`, lo leído de `salidas` más las inventadas (ver
+ * salidasDePrueba.ts). Sin la marca devuelve lo mismo que recibió.
+ */
+export function conSalidasDePrueba(
+  filas: Record<string, unknown>[],
+  cuales: CualesSalidas,
+  territorios: readonly { id: string; name: string }[],
+): Record<string, unknown>[] {
+  if (!modoSimulacion || !salidasDePrueba) return filas
+  const vista = ultima?.vista
+  return conFilasDePrueba(filas, cuales, {
+    ahora: new Date(),
+    territorios,
+    driverId: vista?.profile?.driver_id ?? null,
+    groupId: vista?.contexto?.group_id ?? null,
+    nombre: vista?.profile?.full_name ?? null,
+    punto: vista?.contexto
+      ? {
+          nombre: vista.contexto.punto_grupo_nombre,
+          lat: vista.contexto.punto_grupo_lat,
+          lng: vista.contexto.punto_grupo_lng,
+        }
+      : null,
+  })
+}
 
-type Veredicto =
-  | { tipo: 'lectura' }
-  | { tipo: 'permitida'; registrar: boolean; pedirFila?: boolean }
-  | { tipo: 'bloqueada'; motivo: string; estado?: number }
-
-const RPC_QUE_SOLO_LEEN = new Set([
-  'resolve_login_email',
-  'conductores_disponibles_para_salida_grupo',
-  'territorios_disponibles_para_grupo',
-  'territorios_de_grupo',
-  'territorios_libres_para_grupo',
-  'mi_pedido_de_grupo',
-])
-// `reportar_error_cliente` quedó afuera a propósito: un error de una versión a
-// medio escribir no es un error de los teléfonos y ensucia la tabla real.
-const RPC_QUE_CREAN = new Set(['crear_salida', 'crear_salidas_lote'])
-/** RPC que tocan una salida: solo pasan si la salida nació en la simulación. */
-const RPC_SOBRE_UNA_SALIDA = new Set(['editar_salida', 'borrar_salida', 'informar_resultado_salida'])
-/** Tablas donde se puede dar de alta una fila de prueba y después tocarla. */
-const TABLAS_DE_PRUEBA = new Set(['conductores', 'grupos_servicio'])
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// ── El candado (las reglas están en candadoSimulacion.ts) ─────────────────
 
 function leerLista(clave: string): unknown[] {
   try {
@@ -141,7 +163,7 @@ function creados(): Set<string> {
 function recordarCreados(cuerpo: unknown) {
   const nuevos: string[] = []
   const mirar = (valor: unknown) => {
-    if (typeof valor === 'string' && UUID.test(valor)) nuevos.push(valor)
+    if (typeof valor === 'string' && UUID.test(valor) && !esDePrueba(valor)) nuevos.push(valor)
     else if (valor && typeof valor === 'object' && 'id' in valor) mirar((valor as { id: unknown }).id)
   }
   if (Array.isArray(cuerpo)) cuerpo.forEach(mirar)
@@ -152,72 +174,6 @@ function recordarCreados(cuerpo: unknown) {
   } catch {
     // Sin registro, lo creado queda protegido como si ya existiera.
   }
-}
-
-function idsDelFiltro(url: URL): string[] | null {
-  const filtro = url.searchParams.get('id')
-  if (!filtro) return null
-  const ids = filtro.startsWith('eq.')
-    ? [filtro.slice(3)]
-    : filtro.startsWith('in.(')
-      ? filtro.slice(4, -1).split(',').map((id) => id.replace(/"/g, '').trim())
-      : null
-  return ids && ids.length && ids.every((id) => UUID.test(id)) ? ids : null
-}
-
-function juzgar(url: URL, metodo: string, cuerpo: string | null): Veredicto {
-  const ruta = url.pathname
-  const lee = metodo === 'GET' || metodo === 'HEAD' || metodo === 'OPTIONS'
-
-  if (ruta.startsWith('/auth/v1/')) {
-    if (lee || ruta === '/auth/v1/token') return { tipo: 'lectura' }
-    // Un 500 hace que el cliente conserve la sesión en vez de cerrarla.
-    if (ruta === '/auth/v1/logout') return { tipo: 'bloqueada', motivo: 'no se cierra la sesión compartida', estado: 500 }
-    return { tipo: 'bloqueada', motivo: 'no se crean ni se cambian cuentas' }
-  }
-
-  if (ruta.startsWith('/rest/v1/rpc/')) {
-    const nombre = ruta.slice('/rest/v1/rpc/'.length)
-    if (RPC_QUE_SOLO_LEEN.has(nombre)) return { tipo: 'lectura' }
-    if (RPC_QUE_CREAN.has(nombre)) return { tipo: 'permitida', registrar: true }
-    if (nombre === 'reportar_error_cliente') {
-      return { tipo: 'bloqueada', motivo: 'los errores de la simulación no se guardan en la base real' }
-    }
-    let datos: Record<string, unknown> = {}
-    try {
-      datos = cuerpo ? (JSON.parse(cuerpo) as Record<string, unknown>) : {}
-    } catch {
-      return { tipo: 'bloqueada', motivo: 'no se pudo leer el pedido' }
-    }
-    const salida = typeof datos.p_salida_id === 'string' ? datos.p_salida_id : null
-    if (RPC_SOBRE_UNA_SALIDA.has(nombre)) {
-      return salida && creados().has(salida)
-        ? { tipo: 'permitida', registrar: false }
-        : { tipo: 'bloqueada', motivo: 'esa salida ya existía antes de la simulación' }
-    }
-    if (nombre === 'informar_cobertura') {
-      if (datos.p_origen === 'app_hermano' && !salida) return { tipo: 'permitida', registrar: false }
-      if (datos.p_origen === 'cierre_salida' && salida && creados().has(salida)) {
-        return { tipo: 'permitida', registrar: false }
-      }
-      return { tipo: 'bloqueada', motivo: 'esa cobertura es de una salida que ya existía' }
-    }
-    return { tipo: 'bloqueada', motivo: 'cambia datos de personas o del programa real' }
-  }
-
-  if (ruta.startsWith('/rest/v1/')) {
-    if (lee) return { tipo: 'lectura' }
-    const tabla = ruta.slice('/rest/v1/'.length)
-    if (!TABLAS_DE_PRUEBA.has(tabla)) return { tipo: 'bloqueada', motivo: 'esa tabla no admite pruebas' }
-    if (metodo === 'POST') return { tipo: 'permitida', registrar: true, pedirFila: true }
-    const ids = idsDelFiltro(url)
-    const propios = creados()
-    return (metodo === 'PATCH' || metodo === 'DELETE') && ids && ids.every((id) => propios.has(id))
-      ? { tipo: 'permitida', registrar: false }
-      : { tipo: 'bloqueada', motivo: 'esa fila ya existía antes de la simulación' }
-  }
-
-  return lee ? { tipo: 'lectura' } : { tipo: 'bloqueada', motivo: 'escritura fuera de lo previsto' }
 }
 
 const cuenta = { guardados: 0, bloqueados: 0 }
@@ -256,7 +212,7 @@ function pintarInsignia() {
     document.body.appendChild(insignia)
   }
   insignia.textContent =
-    `Simulación${personaje.rol ? ` · ${personaje.rol}` : ''} · ` +
+    `Simulación${personaje.rol ? ` · ${personaje.rol}` : ''}${salidasDePrueba ? ' · salidas de prueba' : ''} · ` +
     `${cuenta.guardados} guardados · ${cuenta.bloqueados} bloqueados`
 }
 
@@ -276,7 +232,7 @@ export function instalarSimulacion(supabaseUrl: string) {
 
     const metodo = (init?.method ?? (esPedido ? input.method : 'GET')).toUpperCase()
     const cuerpo = typeof init?.body === 'string' ? init.body : null
-    const veredicto = juzgar(url, metodo, cuerpo)
+    const veredicto = juzgar(url, metodo, cuerpo, creados)
     if (veredicto.tipo === 'lectura') return original(input, init)
 
     // Nunca se anota el cuerpo de un pedido de cuentas: puede traer una clave.

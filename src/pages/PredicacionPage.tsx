@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import L from 'leaflet'
 import { useAuth } from '../context/useAuth'
+import { conSalidasDePrueba, modoSimulacion } from '../lib/simulacion'
 import { supabase } from '../lib/supabase'
 import { readAllRows } from '../lib/readAllRows'
 import { latestEventsAt, validAt } from '../lib/coverageHistory'
@@ -1076,7 +1077,7 @@ export function PredicacionPage() {
         })
       }
 
-      const filas = salRes.data ?? []
+      const filas = modoSimulacion ? conSalidasDePrueba(salRes.data ?? [], 'proximas', lista) : salRes.data ?? []
       if (filas.length) {
         setOrigenSalidas('base')
         // Una lista recortada en silencio hace creer que eso es todo lo que
@@ -1167,7 +1168,8 @@ export function PredicacionPage() {
             .order('scheduled_for', { ascending: false })
             .limit(60)
           if (res.error) throw res.error
-          previas = ((res.data ?? []) as unknown as Record<string, unknown>[]).map((f) => comoSalida(f, territorios))
+          const leidas = (res.data ?? []) as unknown as Record<string, unknown>[]
+          previas = (modoSimulacion ? conSalidasDePrueba(leidas, 'previas', territorios) : leidas).map((f) => comoSalida(f, territorios))
         }
         const hoy = hoyISO()
         const ids = [...new Set([
