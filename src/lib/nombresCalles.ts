@@ -16,8 +16,8 @@
  * MapTiler no publica un estilo raster de «solo etiquetas» (no hay uno en su
  * catálogo) y Carto `light_only_labels` hoy pide su propia clave y marca de
  * agua sin ella. Con teselas vectoriales el texto se dibuja en el teléfono:
- * letra de 16 px o más, oscura, con halo blanco, nítida con zoom fraccionario
- * y que crece con «Letra grande».
+ * gris oscuro con halo blanco, nítido con zoom fraccionario, una sola vez por
+ * calle y que crece con «Letra grande».
  *
  * Todo lo de este archivo es lógica pura (sin `import.meta`, sin DOM) para
  * poder probarlo en Node. El pegado a Leaflet vive en `capaNombresCalles.ts`.
@@ -29,8 +29,11 @@ import { planificarTeselas, urlDeTesela, type Recuadro } from './teselasPrecarga
 export const ZOOM_MAXIMO_VECTORIAL = 14
 /** Debajo de esto (zoom de Leaflet) no se dibujan nombres: es la ciudad entera. */
 export const ZOOM_MINIMO_NOMBRES = 14
-/** Una letra gruesa que MapTiler sirve en su API de fuentes. */
-export const LETRA_NOMBRES = 'Noto Sans Bold'
+/**
+ * La letra común que MapTiler sirve en su API de fuentes. Los nombres van en
+ * segundo plano: el mapa manda, y lo que más pesa son las manzanas y su letra.
+ */
+export const LETRA_NOMBRES = 'Noto Sans Regular'
 /** El rango de glifos con todo el castellano (á, é, ñ, ü, ¿, ¡). */
 export const RANGO_GLIFOS = '0-255'
 /**
@@ -40,9 +43,33 @@ export const RANGO_GLIFOS = '0-255'
 export const PANEL_NOMBRES = 'nombresCalles'
 export const PANEL_NOMBRES_Z = 520
 
-/** Letra casi negra sobre halo blanco: se lee sobre cualquier relleno y al sol. */
-export const COLOR_LETRA = '#1b1f24'
+/**
+ * Gris oscuro sobre halo blanco: 9,4:1 contra el halo y 5,5:1 o más sobre
+ * cualquier relleno, pero sin competir con la letra negra de las manzanas.
+ */
+export const COLOR_LETRA = '#41474f'
 export const COLOR_HALO = '#ffffff'
+export const HALO_PX = 2
+
+/** De dónde salen las calles y dónde se escriben sus nombres (ver `ubicarNombres.ts`). */
+export const FUENTE_CALLES = 'calles'
+export const CAPA_DE_CALLES = 'transportation_name'
+export const FUENTE_NOMBRES = 'nombres'
+
+/**
+ * Calles y avenidas con nombre. Las vías del tren y los ferris no son una
+ * calle donde parar a tocar timbre.
+ */
+export const FILTRO_CALLES = [
+  'all',
+  ['has', 'name'],
+  ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit', 'ferry', 'aerialway']]]],
+]
+
+export function nombreDeCalle(propiedades: Record<string, unknown> | null | undefined): string {
+  const nombre = propiedades?.['name:es'] ?? propiedades?.name
+  return typeof nombre === 'string' ? nombre.trim() : ''
+}
 
 export type PlantillasNombres = { teselas: string; glifos: string }
 
@@ -57,59 +84,98 @@ export function plantillasNombresDeCalles(clave: string): PlantillasNombres {
 /** Leaflet usa teselas de 256 px; MapLibre, de 512. El mismo lugar es un zoom menos. */
 export const zoomMapLibre = (zoomLeaflet: number) => zoomLeaflet - 1
 
-/** 16 px por el escalón de letra que eligió el hermano (Normal, Grande, Muy grande). */
-export function tamanioNombres(escalon: number) {
-  const e = Number.isFinite(escalon) && escalon > 0 ? escalon : 1
-  return Math.round(16 * Math.max(1, e) * 10) / 10
+/**
+ * El cuerpo según el zoom de Leaflet: 13 px con el territorio entero a la
+ * vista, 15 px en el 17 y 16 px del 18 en adelante. De lejos hay muchas calles
+ * y poco lugar; de cerca, el nombre es lo que se busca.
+ */
+export const CUERPO_POR_ZOOM: readonly (readonly [number, number])[] = [
+  [16, 13],
+  [17, 15],
+  [18, 16],
+]
+
+const escalonValido = (escalon: number) => (Number.isFinite(escalon) && escalon > 0 ? Math.max(1, escalon) : 1)
+
+/** El cuerpo por el escalón de letra que eligió el hermano (Normal, Grande, Muy grande). */
+export function tamanioNombres(escalon: number, zoomLeaflet = 18) {
+  const tabla = CUERPO_POR_ZOOM
+  let cuerpo = tabla[tabla.length - 1][1]
+  if (zoomLeaflet <= tabla[0][0]) cuerpo = tabla[0][1]
+  else {
+    for (let i = 1; i < tabla.length; i++) {
+      const [z0, c0] = tabla[i - 1]
+      const [z1, c1] = tabla[i]
+      if (zoomLeaflet <= z1) {
+        cuerpo = c0 + ((c1 - c0) * (zoomLeaflet - z0)) / (z1 - z0)
+        break
+      }
+    }
+  }
+  return Math.round(cuerpo * escalonValido(escalon) * 10) / 10
 }
 
 /**
- * El estilo de MapLibre con una sola capa: los nombres de calle a lo largo de
- * la calle. Sin fondo, sin calles, sin nada más: lo de abajo ya está dibujado.
+ * El estilo de MapLibre. Dos capas y nada más (lo de abajo ya está dibujado):
+ *
+ *  - las calles con nombre, invisibles: solo para tener su recorrido;
+ *  - los nombres, uno por calle, en el punto y con el giro que decide
+ *    `ubicarNombres.ts`. Por eso no se dejan a la colisión de MapLibre.
  */
-export function estiloNombresDeCalles(p: PlantillasNombres, opciones: { tamanio?: number } = {}) {
-  const tamanio = opciones.tamanio ?? 16
+export function estiloNombresDeCalles(p: PlantillasNombres, opciones: { escalon?: number } = {}) {
+  const escalon = escalonValido(opciones.escalon ?? 1)
   return {
     version: 8 as const,
     glyphs: p.glifos,
     sources: {
-      calles: {
+      [FUENTE_CALLES]: {
         type: 'vector' as const,
         tiles: [p.teselas],
         minzoom: 0,
         maxzoom: ZOOM_MAXIMO_VECTORIAL,
       },
+      [FUENTE_NOMBRES]: {
+        type: 'geojson' as const,
+        data: { type: 'FeatureCollection' as const, features: [] },
+      },
     },
     layers: [
       {
+        id: 'calles-con-nombre',
+        type: 'line' as const,
+        source: FUENTE_CALLES,
+        'source-layer': CAPA_DE_CALLES,
+        minzoom: zoomMapLibre(ZOOM_MINIMO_NOMBRES),
+        filter: FILTRO_CALLES,
+        paint: { 'line-opacity': 0 },
+      },
+      {
         id: 'nombres-de-calles',
         type: 'symbol' as const,
-        source: 'calles',
-        'source-layer': 'transportation_name',
+        source: FUENTE_NOMBRES,
         minzoom: zoomMapLibre(ZOOM_MINIMO_NOMBRES),
-        // Calles y avenidas con nombre. Las vías del tren y los ferris no son
-        // una calle donde parar a tocar timbre.
-        filter: [
-          'all',
-          ['has', 'name'],
-          ['!', ['in', ['get', 'class'], ['literal', ['rail', 'transit', 'ferry', 'aerialway']]]],
-        ],
         layout: {
-          'text-field': ['coalesce', ['get', 'name:es'], ['get', 'name']],
+          'text-field': ['get', 'nombre'],
           'text-font': [LETRA_NOMBRES],
-          'text-size': tamanio,
-          'symbol-placement': 'line' as const,
-          'symbol-spacing': 320,
-          'text-max-angle': 35,
-          'text-padding': 4,
+          'text-size': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            ...CUERPO_POR_ZOOM.flatMap(([zoom]) => [zoomMapLibre(zoom), tamanioNombres(escalon, zoom)]),
+          ],
+          'text-rotate': ['get', 'angulo'],
+          'text-rotation-alignment': 'map' as const,
+          // Un nombre es un renglón: nunca se parte en dos.
+          'text-max-width': 100,
           'text-letter-spacing': 0.02,
-          'text-keep-upright': true,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
         },
         paint: {
           'text-color': COLOR_LETRA,
           'text-halo-color': COLOR_HALO,
           // El halo máximo que dibuja MapLibre es un cuarto de la letra.
-          'text-halo-width': Math.min(3, tamanio / 4),
+          'text-halo-width': HALO_PX,
           'text-halo-blur': 0,
         },
       },

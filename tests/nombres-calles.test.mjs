@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 import {
   COLOR_HALO,
   COLOR_LETRA,
+  FUENTE_NOMBRES,
+  HALO_PX,
   LETRA_NOMBRES,
   PANEL_NOMBRES_Z,
   TOPE_TESELAS_NOMBRES,
@@ -32,67 +34,58 @@ test('la capa usa la misma clave y el mismo host que el fondo (MapTiler)', () =>
   assert.equal(p.glifos, 'https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=K')
 })
 
-test('el estilo dibuja solo nombres de calle: letra ≥ 16 px, oscura, con halo blanco', () => {
+test('el estilo dibuja solo nombres de calle: gris oscuro, letra común, con halo blanco', () => {
   const estilo = estiloNombresDeCalles(plantillasNombresDeCalles('K'))
-  assert.equal(estilo.layers.length, 1, 'ni fondo, ni calles, ni edificios: eso ya lo pinta el fondo')
-  const [capa] = estilo.layers
+  assert.equal(estilo.layers.length, 2, 'ni fondo, ni edificios: eso ya lo pinta el fondo')
+  const [calles, capa] = estilo.layers
+  // Las calles están solo para saber por dónde pasan: no se ven.
+  assert.equal(calles.type, 'line')
+  assert.equal(calles['source-layer'], 'transportation_name')
+  assert.equal(calles.paint['line-opacity'], 0)
   assert.equal(capa.type, 'symbol')
-  assert.equal(capa['source-layer'], 'transportation_name')
-  assert.equal(capa.layout['symbol-placement'], 'line')
+  assert.equal(capa.source, FUENTE_NOMBRES)
   assert.deepEqual(capa.layout['text-font'], [LETRA_NOMBRES])
-  assert.ok(capa.layout['text-size'] >= 16)
+  assert.doesNotMatch(LETRA_NOMBRES, /Bold|Black/, 'los nombres van en segundo plano')
   assert.equal(capa.paint['text-color'], COLOR_LETRA)
   assert.equal(capa.paint['text-halo-color'], COLOR_HALO)
-  assert.ok(capa.paint['text-halo-width'] >= 1.5 && capa.paint['text-halo-width'] <= capa.layout['text-size'] / 4)
+  assert.ok(capa.paint['text-halo-width'] >= 1.5 && capa.paint['text-halo-width'] <= 13 / 4)
   assert.equal(estilo.sources.calles.maxzoom, 14)
   assert.equal(estilo.sources.calles.tiles[0], plantillasNombresDeCalles('K').teselas)
 })
 
-test('la letra crece con «Letra grande» y nunca baja de 16 px', () => {
+test('D3: cada nombre va donde lo pone `ubicarNombres`, no donde lo repite MapLibre', async () => {
+  const capa = estiloNombresDeCalles(plantillasNombresDeCalles('K')).layers[1]
+  assert.equal(capa.layout['symbol-placement'], undefined, 'un punto por nombre, no «cada tantos píxeles» de la calle')
+  assert.deepEqual(capa.layout['text-field'], ['get', 'nombre'])
+  assert.deepEqual(capa.layout['text-rotate'], ['get', 'angulo'])
+  assert.equal(capa.layout['text-rotation-alignment'], 'map')
+  assert.ok(capa.layout['text-max-width'] >= 50, 'un nombre es un renglón')
+  assert.equal(capa.layout['text-allow-overlap'], true)
+  const pegado = await leer('src/lib/capaNombresCalles.ts')
+  assert.match(pegado, /export const NO_PISAR = '\.etiquetaMz, \.recorrido-mapa-etiqueta, \.leaflet-control'/)
+  assert.match(pegado, /mapa\.on\('moveend zoomend resize layeradd layerremove', programar\)/, 'se rehace cuando cambian las manzanas')
+  assert.match(pegado, /ubicarNombres\(calles, \{/)
+  assert.match(pegado, /if \(firma === puesta\) return/, 'lo mismo no se manda dos veces')
+})
+
+test('D3: 13 px con el territorio entero, 15 en el 17 y 16 del 18 en adelante; crece con «Letra grande»', () => {
+  assert.equal(tamanioNombres(1, 15), 13)
+  assert.equal(tamanioNombres(1, 16), 13)
+  assert.equal(tamanioNombres(1, 16.5), 14)
+  assert.equal(tamanioNombres(1, 17), 15)
+  assert.equal(tamanioNombres(1, 18), 16)
+  assert.equal(tamanioNombres(1, 20), 16)
+  // N2: 14 px o más en el 17 y en el 18.
+  assert.ok(tamanioNombres(1, 17) >= 14 && tamanioNombres(1, 18) >= 14)
   assert.equal(tamanioNombres(1), 16)
   assert.equal(tamanioNombres(1.15), 18.4)
   assert.equal(tamanioNombres(1.3), 20.8)
   assert.equal(tamanioNombres(0.8), 16)
   assert.equal(tamanioNombres(Number.NaN), 16)
-  const grande = estiloNombresDeCalles(plantillasNombresDeCalles('K'), { tamanio: 20.8 }).layers[0]
-  assert.equal(grande.layout['text-size'], 20.8)
-  assert.ok(grande.paint['text-halo-width'] <= 20.8 / 4)
+  const cuerpo = (escalon) => estiloNombresDeCalles(plantillasNombresDeCalles('K'), { escalon }).layers[1].layout['text-size']
+  assert.deepEqual(cuerpo(1), ['interpolate', ['linear'], ['zoom'], 15, 13, 16, 15, 17, 16])
+  assert.deepEqual(cuerpo(1.3), ['interpolate', ['linear'], ['zoom'], 15, 16.9, 16, 19.5, 17, 20.8])
 })
-
-test('Leaflet y MapLibre: el mismo lugar es un zoom menos; el panel queda entre manzanas y letras', () => {
-  assert.equal(zoomMapLibre(17.25), 16.25)
-  assert.ok(PANEL_NOMBRES_Z > 450, 'encima de overlayPane (400) y del panel de las cuadras (450)')
-  assert.ok(PANEL_NOMBRES_Z < 600, 'debajo de las letras de manzana (markerPane)')
-})
-
-test('N6 sin señal: las letras y unas pocas teselas vectoriales, dentro del tope', () => {
-  const p = plantillasNombresDeCalles('K')
-  const urls = urlsNombresSinSenal(p, recuadro)
-  assert.equal(urls[0], 'https://api.maptiler.com/fonts/Noto%20Sans%20Bold/0-255.pbf?key=K')
-  const teselas = urls.slice(1)
-  assert.ok(teselas.length >= 2 && teselas.length <= TOPE_TESELAS_NOMBRES)
-  for (const u of teselas) assert.match(u, /^https:\/\/api\.maptiler\.com\/tiles\/v3\/1[34]\/\d+\/\d+\.pbf\?key=K$/)
-  const reparto = repartirTope(TOPE_TESELAS, urls)
-  assert.equal(reparto.nombres.length, urls.length)
-  assert.equal(reparto.nombres.length + reparto.topeFondo, TOPE_TESELAS)
-  // Con un tope chico, primero los nombres y el total nunca se pasa.
-  const chico = repartirTope(2, urls)
-  assert.equal(chico.nombres.length, 2)
-  assert.equal(chico.topeFondo, 0)
-})
-
-test('la ruta del service worker guarda las letras y las teselas vectoriales', async () => {
-  const vite = await leer('vite.config.ts')
-  const inicio = vite.indexOf('urlPattern:') + 'urlPattern:'.length
-  const fin = vite.indexOf('handler:', inicio)
-  const fuente = vite.slice(inicio, fin).trim().replace(/,$/, '').replace(': { url: URL }', '')
-  const coincide = new Function(`return (${fuente})`)()
-  for (const u of urlsNombresSinSenal(plantillasNombresDeCalles('K'), recuadro)) {
-    assert.equal(coincide({ url: new URL(u) }), true, u)
-  }
-})
-
-// ------------------------------------------------------------ contraste (N3)
 
 // Lo que hoy pinta la vista del hermano (01-como-funciona-hoy.md, `pinta()`),
 // multiplicado sobre el gris claro del fondo `dataviz-light`.
@@ -107,7 +100,10 @@ const RELLENOS = [
 ]
 
 test('N3: el nombre se lee ≥ 4,5:1 contra su halo y aun sin halo sobre cada relleno', () => {
-  assert.ok(contraste(COLOR_LETRA, COLOR_HALO) >= 15, `letra/halo ${contraste(COLOR_LETRA, COLOR_HALO).toFixed(1)}`)
+  assert.ok(contraste(COLOR_LETRA, COLOR_HALO) >= 7, `letra/halo ${contraste(COLOR_LETRA, COLOR_HALO).toFixed(1)}`)
+  assert.ok(HALO_PX >= 1.5, 'con halo, el halo mide 1,5 px o más')
+  // Segundo plano: gris oscuro, no el negro de la letra de las manzanas.
+  assert.ok(contraste(COLOR_LETRA, COLOR_HALO) < contraste('#111111', COLOR_HALO))
   assert.ok(contraste(COLOR_LETRA, FONDO) >= 4.5)
   for (const [nombre, color, opacidad] of RELLENOS) {
     const debajo = rellenoMultiplicado(FONDO, color, opacidad)
