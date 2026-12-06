@@ -1,0 +1,119 @@
+/* El informe del conductor: «Informar la salida».
+
+   Quién entra: un conductor con ocho hermanos esperando. Viene a informar la
+   salida en un minuto. La única acción principal del paso del mapa es
+   «Continuar», que vive en la barra de marcado, pegada abajo.
+
+   Tres reglas duras (las de toda la vista del hermano):
+   1. Nada por debajo de 16 px.
+   2. Todo lo que se toca mide 56 px de alto como mínimo.
+   3. El color nunca va solo: cada botón tiene icono y palabra.
+
+   Esta hoja se carga antes que vista-hermano.css. Por eso cada regla que pisa
+   a otra de allá lleva una clase más (.informe-predicacion, .recorrido-salida
+   o .recorrido-pantalla): gana por peso, no por orden.
+
+   Lo cubre tests/informe-conductor.test.mjs, que lee este archivo. */
+
+/* ------------------------------------------------ paso del mapa, teléfono */
+/* El formulario adentro del informe no trae su línea ni su aire de arriba:
+   esos 23 px son del mapa. */
+.vh .informe-predicacion .recorrido-salida { padding-top: 0; border-top: 0; }
+/* La barra llega hasta el borde de abajo. El aire del sistema (la franja del
+   teléfono) ya lo pone ella con su propio relleno. */
+.vh .informe-predicacion .informe-mapa-cuerpo { padding-bottom: 0; }
+
+/* La caja «lado» no existe en el teléfono: sus hijos son renglones del
+   editor. Los atajos suben arriba del mapa y la barra queda última, así su
+   `sticky` la deja siempre pegada abajo, con «Continuar» a la vista. Lo que
+   va antes (lista plegada y referencias) pasa por debajo al deslizar. */
+.vh .recorrido-lado { display: contents; }
+.vh .recorrido-pantalla .recorrido-atajos { order: -1; }
+.vh .recorrido-pantalla .recorrido-lado > .barraMarcado { order: 1; }
+
+/* «Todo el territorio» y «No se realizó»: las variantes de informar, adentro
+   del flujo. Secundarias, lado a lado, 56 px. */
+.vh .recorrido-atajos { display: flex; gap: 12px; }
+.vh .recorrido-salida .recorrido-atajos .boton {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--tap, 56px);
+  margin: 0;
+  padding: 8px 10px;
+  gap: 8px;
+  font-size: max(16px, var(--t-label));
+  line-height: 1.15;
+}
+
+/* La lista por letra, plegada: un renglón de 56 px con su flecha. */
+.vh .recorrido-salida .recorrido-lista summary {
+  gap: 8px;
+  list-style: none;
+  font-size: max(16px, var(--t-label));
+}
+.vh .recorrido-salida .recorrido-lista summary::-webkit-details-marker { display: none; }
+.vh .recorrido-salida .recorrido-lista summary .icono { flex: 0 0 auto; transition: transform .15s ease; }
+.vh .recorrido-salida .recorrido-lista[open] summary .icono { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .vh .recorrido-salida .recorrido-lista summary .icono { transition: none; }
+}
+
+/* Los avisos («¿Salir sin guardar?», «¿La salida no se realizó?») van por
+   encima de la barra pegada, que tiene z-index 5: con el 2 de antes la barra
+   quedaba dibujada arriba del aviso. */
+.vh .informe-predicacion .informe-descartar { z-index: 20; }
+
+/* Sin dibujo o con la carga fallida: las salidas, una debajo de la otra. */
+/* La pantalla del mapa no deja aire abajo (lo pone la barra); acá no hay
+   barra, así que lo pone esta caja. */
+.vh .recorrido-sin-mapa { display: grid; gap: 12px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+.vh .recorrido-sin-mapa p { margin: 0; }
+.vh .recorrido-salida .recorrido-sin-mapa .boton { margin: 0; }
+
+/* ------------------------------------------------------- pantalla mediana */
+/* Entre 720 y 900 px: una columna de unos 640 px, centrada. Los botones ya
+   no van de lado a lado de la pantalla. El relleno se calcula sobre el ancho
+   de la pantalla, así la barra de deslizar queda en el borde. */
+@media (min-width: 720px) {
+  .vh .informe-predicacion .sobreBarra,
+  .vh .informe-predicacion .informe-mapa-cuerpo,
+  .vh .informe-predicacion .informe-resultado-cuerpo {
+    padding-inline: max(var(--pad), calc((100% - 640px) / 2));
+  }
+}
+
+/* -------------------------------------------------------- pantalla grande */
+/* Desde 900 px: el mapa a la izquierda y el formulario (atajos, barra con
+   «Continuar», lista y referencias) a la derecha. Todo junto no pasa de
+   1.120 px. Acá no hace falta pegar nada: la columna entra entera. */
+@media (min-width: 900px) {
+  .vh .informe-predicacion:has(> .informe-mapa-cuerpo) .sobreBarra,
+  .vh .informe-predicacion .informe-mapa-cuerpo {
+    padding-inline: max(var(--pad), calc((100% - 1120px) / 2));
+  }
+  .vh .informe-predicacion .informe-mapa-cuerpo { padding-bottom: 24px; }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    align-items: start;
+    gap: 16px 24px;
+  }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-mapa-cargando,
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-sin-mapa { grid-column: 1 / -1; }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    position: sticky;
+    top: 0;
+  }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .recorrido-atajos { order: 0; }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .barraMarcado { order: 0; position: static; }
+  /* El mapa usa el alto que deja la pantalla (encabezado e instrucción
+     ocupan unos 220 px), con piso y techo. */
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-mapa,
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-mapa-cargando {
+    height: clamp(420px, calc(100dvh - 220px), 760px);
+    min-height: 0;
+  }
+}

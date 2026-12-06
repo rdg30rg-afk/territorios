@@ -296,6 +296,8 @@ function harness({
       if (name.endsWith('Icono')) return { Icono: () => null }
       if (name.endsWith('AvisoDeshacer')) return { AvisoDeshacer }
       if (name.endsWith('BarraDeMarcado')) return { BarraDeMarcado }
+      // Las hojas de estilo no se ejecutan: las lee tests/informe-conductor.test.mjs.
+      if (name.endsWith('.css')) return {}
       throw Error(`Dependencia inesperada: ${name}`)
     },
     Error,
@@ -376,7 +378,7 @@ function harness({
 
   return {
     button, saveButton, barra, aviso, resumen, tocar, elegirEstado, elegirModo, openAndLoad,
-    nodes, text: () => text(tree), settle, render,
+    nodes, text: () => text(tree), textOf: text, settle, render,
     enqueued, enqueueCalls, loadTables, syncs, senales, queue, mapMock,
   }
 }
@@ -563,13 +565,83 @@ test('con onDeferred, «Continuar» no guarda: entrega una función que guarda t
   const h = harness({ props: { autoOpen: true, onDeferred: (commit, resumen) => { diferido = { commit, resumen } } } })
   await h.openAndLoad()
   await h.tocar('A')
-  await h.saveButton().props.onClick()
+  // En el informe «Continuar» es el botón de la barra, que queda pegada abajo.
+  assert.equal(h.barra().textoTerminar, 'Continuar')
+  await h.barra().onTerminar()
   assert.equal(h.enqueued.length, 0)
   assert.equal(diferido.resumen.lados, 2)
   assert.equal(diferido.resumen.texto, 'Manzana A-01 entera')
   await diferido.commit()
   assert.equal(h.enqueueCalls.length, 1)
   assert.equal(h.enqueued.length, 2)
+})
+
+// Diciembre de 2026 (informe del conductor): antes había que deslizar unos
+// 1.800 px hasta «Continuar» y había cinco formas de salir o deshacer.
+test('informe: quedan Deshacer y Continuar en la barra; se fueron Descartar, Actualizar y Cancelar', async () => {
+  const h = harness({ props: { autoOpen: true, onDeferred() {} } })
+  await h.openAndLoad()
+  await h.tocar('A')
+  const botones = h.nodes().filter(value => value.type === 'button').map(value => h.textOf(value))
+  for (const fuera of ['Descartar selección', 'Actualizar mapa', 'Cancelar']) {
+    assert.ok(!botones.includes(fuera), `Sigue estando «${fuera}»`)
+  }
+  assert.ok(!botones.some(texto => /^(Guardar |Continuar)/.test(texto)), 'Hay otro botón de guardar fuera de la barra')
+  assert.equal(typeof h.barra().onTerminar, 'function')
+  assert.equal(typeof h.barra().onDeshacer, 'function')
+  assert.equal(h.barra().puedeDeshacer, true)
+})
+
+test('informe: la lista por letra va plegada y cerrada, con «Ver la lista de manzanas»', async () => {
+  const h = harness({ props: { autoOpen: true, onDeferred() {} } })
+  await h.openAndLoad()
+  const lista = h.nodes().find(value => value.type === 'details' && value.props.className === 'recorrido-lista')
+  assert.ok(lista, 'La lista no está plegada en un <details>')
+  assert.ok(!lista.props.open, 'La lista tiene que arrancar cerrada')
+  const titulo = h.nodes().find(value => value.type === 'summary')
+  assert.equal(h.textOf(titulo), 'Ver la lista de manzanas')
+  // Sigue sirviendo: elige la manzana entera.
+  h.button('Manzana A-01').props.onClick()
+  await h.settle()
+  assert.equal(h.button('Manzana A-01').props['aria-pressed'], true)
+})
+
+test('informe: «Continuar» sin nada marcado sigue al resultado y no guarda nada', async () => {
+  let sinMarcas = 0
+  let diferido = 0
+  const h = harness({ props: { autoOpen: true, onDeferred() { diferido += 1 }, onSinMarcas() { sinMarcas += 1 } } })
+  await h.openAndLoad()
+  await h.barra().onTerminar()
+  assert.equal(sinMarcas, 1)
+  assert.equal(diferido, 0)
+  assert.equal(h.enqueueCalls.length, 0)
+})
+
+test('informe: «Todo el territorio» elige todas las cuadras en un toque y se deshace', async () => {
+  let diferido = null
+  const h = harness({ props: { autoOpen: true, onDeferred: (commit, resumen) => { diferido = resumen } } })
+  await h.openAndLoad()
+  assert.equal(h.barra().puedeDeshacer, false)
+  h.button('Todo el territorio').props.onClick()
+  await h.settle()
+  assert.equal(h.barra().puedeDeshacer, true)
+  await h.barra().onTerminar()
+  assert.equal(diferido.lados, 3)
+  h.barra().onDeshacer()
+  await h.settle()
+  assert.equal(h.barra().puedeDeshacer, false)
+  assert.equal(h.barra().contador, 'Todavía no elegiste nada.')
+})
+
+test('informe: «No se realizó» solo aparece si quien informa puede decirlo', async () => {
+  const sin = harness({ props: { autoOpen: true, onDeferred() {} } })
+  await sin.openAndLoad()
+  assert.ok(!sin.nodes().some(value => value.type === 'button' && sin.textOf(value) === 'No se realizó'))
+  let avisos = 0
+  const con = harness({ props: { autoOpen: true, onDeferred() {}, onNoRealizada() { avisos += 1 } } })
+  await con.openAndLoad()
+  con.button('No se realizó').props.onClick()
+  assert.equal(avisos, 1)
 })
 
 test('otro conductor activo puede informar, pero un publicador o una cuenta inactiva no ve el formulario', async () => {
