@@ -43,6 +43,7 @@ export function HojaMiGrupo({ contexto, abierto, onCerrar, onCambio }: HojaMiGru
   const [codigo, setCodigo] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  const [confirmaCodigo, setConfirmaCodigo] = useState(false)
   const [puntoNombre, setPuntoNombre] = useState(contexto.punto_grupo_nombre ?? '')
   const [puntoId, setPuntoId] = useState<string | null>(null)
   const [puntoCoordenadas, setPuntoCoordenadas] = useState<[number, number] | null>(
@@ -282,7 +283,7 @@ export function HojaMiGrupo({ contexto, abierto, onCerrar, onCambio }: HojaMiGru
 
   const renovar = async () => {
     if (!supabase || ocupado) return
-    if (codigo && !window.confirm('El código viejo deja de servir. ¿Lo cambiás?')) return
+    setConfirmaCodigo(false)
     setOcupado(true)
     setAviso(null)
     setExito(null)
@@ -438,10 +439,30 @@ export function HojaMiGrupo({ contexto, abierto, onCerrar, onCambio }: HojaMiGru
             <Icono nombre="compartir" tamaño={18} />
             Compartir por WhatsApp
           </button>
-          <button type="button" className="boton secundario" disabled={ocupado} onClick={() => void renovar()}>
-            <Icono nombre="reintentar" tamaño={18} />
-            {codigo ? 'Cambiar el código' : 'Crear el código'}
-          </button>
+          {/* Cambiar el código deja afuera a quien tenga el viejo: se pregunta
+              acá mismo, en la hoja, y no con un cartel del navegador. */}
+          {confirmaCodigo ? (
+            <div role="alertdialog" aria-label="¿Cambiar el código?">
+              <p className="sub">El código viejo deja de servir. ¿Lo cambiás?</p>
+              <button type="button" className="boton secundario" onClick={() => setConfirmaCodigo(false)}>
+                No, dejarlo
+              </button>
+              <button type="button" className="boton secundario" disabled={ocupado} onClick={() => void renovar()}>
+                <Icono nombre="reintentar" tamaño={18} />
+                Sí, cambiar el código
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="boton secundario"
+              disabled={ocupado}
+              onClick={() => (codigo ? setConfirmaCodigo(true) : void renovar())}
+            >
+              <Icono nombre="reintentar" tamaño={18} />
+              {codigo ? 'Cambiar el código' : 'Crear el código'}
+            </button>
+          )}
         </section>
 
         <section className="panel">

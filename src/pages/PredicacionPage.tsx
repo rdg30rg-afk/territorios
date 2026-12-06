@@ -822,6 +822,7 @@ export function PredicacionPage() {
   const [marcando, setMarcando] = useState(false)
   const [solicitando, setSolicitando] = useState(false)
   const [devolviendo, setDevolviendo] = useState(false)
+  const [confirmaDescartar, setConfirmaDescartar] = useState(false)
   const [reservas, setReservas] = useState<ReservaPropia[]>([])
   const [revision, setRevision] = useState(0)
 
@@ -1930,9 +1931,7 @@ export function PredicacionPage() {
                 </button>
                 <button
                   className="boton secundario"
-                  onClick={() => {
-                    if (window.confirm(`¿Descartar ${rechazadas.length === 1 ? 'esta marca' : `estas ${rechazadas.length} marcas`}? No se envían y el mapa vuelve a como lo tiene el servidor.`)) void cola.discard()
-                  }}
+                  onClick={() => setConfirmaDescartar(true)}
                 >
                   Descartar todas
                 </button>
@@ -2462,6 +2461,25 @@ export function PredicacionPage() {
             )}
           </div>
         )}
+        {/* Era un cartel del navegador. Misma hoja que «Devolver territorio». */}
+        <Modal
+          abierto={confirmaDescartar && rechazadas.length > 0}
+          alCerrar={() => setConfirmaDescartar(false)}
+          titulo={rechazadas.length === 1 ? '¿Descartar esta marca?' : `¿Descartar estas ${rechazadas.length} marcas?`}
+        >
+          <p className="devolverTexto">
+            No se envían y el mapa vuelve a como está guardado.
+          </p>
+          <div className="devolverBotones">
+            <button type="button" className="boton secundario" onClick={() => setConfirmaDescartar(false)}>
+              No, dejarlas
+            </button>
+            <button type="button" className="boton peligro" onClick={() => { setConfirmaDescartar(false); void cola.discard() }}>
+              <Icono nombre="eliminar" tamaño={18} />
+              Sí, descartar
+            </button>
+          </div>
+        </Modal>
         <Modal
           abierto={confirmaDevolver}
           alCerrar={cerrarDevolver}

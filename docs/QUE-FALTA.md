@@ -59,12 +59,22 @@
 >   291 px de mapa libres); «Todo el territorio» pintaba una reja negra. La
 >   pantalla Salidas del panel sube la tabla (una sola barra arriba) y el
 >   selector de territorio ordena por número.
+> - **Panel, «Errores de la app»** (`/errores`, solo administradores, sin
+>   ítem en el menú: se entra desde un renglón al pie de Inicio). Lee los
+>   últimos 200 de `errores_cliente`, agrupados por mensaje. La versión 2 ya
+>   manda su versión (fecha + commit); lo publicado sigue diciendo «sin
+>   versión» hasta que se publique la 2.
+> - **Informe del conductor en el teléfono:** atajos, mapa y barra se reparten
+>   la pantalla sin taparse (375×740: 291 px de mapa). Con letra «Muy grande»
+>   o teléfono bajo la hoja se desliza y al abrir deja «Continuar» a la vista.
+>   La manzana elegida entera se pinta con relleno y línea fina.
 > - **Sabido y sin arreglar:** en el informe del conductor, en un teléfono de
->   360×640, las letras de las manzanas todavía se tocan (el mapa mide 258 px).
->   El envío final del informe no se probó: en la simulación está bloqueado y
->   en producción no había una salida de prueba para usar. Quedan dos
->   ventanas nativas del navegador en la vista del hermano («Descartar
->   todas» y «cambiar el código del grupo»).
+>   360×640 o menos, las letras de las manzanas todavía se tocan (el mapa
+>   mide 260 px). El envío final del informe no se probó: en la simulación
+>   está bloqueado y en producción no había una salida de prueba para usar.
+>   En la vista del hermano ya no quedan carteles del navegador; quedan el de
+>   `AuthContext.signOut` (ya no lo llama ninguna pantalla) y 5 en código
+>   muerto de `SanJuanMap`.
 
 Estado del proyecto y lista de pendientes. **Leer esto al empezar una sesión**
 y al volver de una compactación, antes de tocar nada.
