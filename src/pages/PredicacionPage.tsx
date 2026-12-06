@@ -3431,6 +3431,7 @@ function HojaMapa({
   const mapa = useRef<L.Map | null>(null)
   const capa = useRef<L.LayerGroup | null>(null)
   const [formas, setFormas] = useState<Manzana[]>(propio ? manzanas : [])
+  const marcandoAca = Boolean(propio && editable && setEstadoElegido && estadoElegido && onDeshacer)
   // El mapa ya creado, para lo que tiene que escucharlo (el tamaño de la caja).
   const [mapaVivo, setMapaVivo] = useState<L.Map | null>(null)
   const limites = useMemo(() => {
@@ -3589,13 +3590,14 @@ function HojaMapa({
       <div className="sobreCuerpo">
         <div className="mapaGrande" ref={caja} />
         {ubicacion.control}
-        {propio && avisos && <div className="avisosCalle enMapa">{avisos}</div>}
+        {/* Marcando, los avisos van adentro de la barra, no encima del mapa. */}
+        {propio && avisos && !marcandoAca && <div className="avisosCalle enMapa">{avisos}</div>}
       </div>
       {/* La barra de marcado, la misma de la pestaña y del conductor: abajo,
           siempre a la vista, sin menús plegados. Antes era un «Cambiar ▾» que
           al abrirse tapaba el mapa y no se cerraba solo (ronda «antes», A y D).
           Mirando, un solo botón para empezar sin volver a la pantalla de atrás. */}
-      {propio && editable && setEstadoElegido && estadoElegido && onDeshacer ? (
+      {marcandoAca && setEstadoElegido && estadoElegido && onDeshacer ? (
         <BarraDeMarcado
           estado={estadoElegido}
           alElegirEstado={setEstadoElegido}
@@ -3606,6 +3608,7 @@ function HojaMapa({
           contador={contador}
           onTerminar={onTerminar}
           pregunta={pregunta}
+          avisos={avisos}
         />
       ) : (
         <>

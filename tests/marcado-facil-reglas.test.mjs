@@ -149,3 +149,36 @@ test('al marcar: señal en el lugar, vibración y aviso, también en el mapa del
   }
   assert.match(pagina, /await enqueueAll\(conOrigenAdmin\(entradasDeMarca\(/)
 })
+
+// Ronda «después» (C, D, A): con la barra y el aviso de «Marcaste…» quedaban
+// 115–238 px de mapa a 375×812 (meta: 300). El aviso va en el renglón del
+// contador (lo reemplaza mientras se ve), sin caja encima del mapa, y la barra
+// es más baja sin bajar de 56 px de toque ni de 16 px de letra.
+test('el aviso de la marca va adentro de la barra, en el renglón del contador', () => {
+  const avisos = barra.indexOf('className="avisosCalle enBarra"')
+  const fila = barra.indexOf('className="barraFila"')
+  const contador = barra.indexOf('className="barraContador"')
+  assert.ok(fila > 0 && avisos > fila && contador > avisos, 'avisos después de los botones, en lugar del contador')
+  assert.match(barraCss, /\.barraMarcado:has\(\.avisosCalle\.enBarra > \.avisoCalle:not\(\[hidden\]\)\) \.barraContador \{ display: none; \}/)
+  const aviso = bloques(barraCss, '.vh .barraMarcado .avisosCalle.enBarra > .avisoCalle').join(';')
+  assert.match(aviso, /box-shadow: none/)
+  assert.match(aviso, /background: transparent/)
+  assert.ok(letraMinima(aviso.match(/font:[^;]+/)[0]) >= 16)
+  // Su «Deshacer» no aparece: el de la barra está siempre en el mismo lugar (B: doble toque).
+  assert.match(barraCss, /\.vh \.barraMarcado \.avisoDeshacer \.avisoCalleBoton \{ display: none; \}/)
+})
+
+test('el mapa grande, marcando, no pone avisos encima del mapa: van a la barra', () => {
+  assert.match(pagina, /\{propio && avisos && !marcandoAca && <div className="avisosCalle enMapa">/)
+  assert.match(pagina, /pregunta=\{pregunta\}\n\s+avisos=\{avisos\}/)
+})
+
+test('barra más baja: 8 px de separación, estados con icono al lado en letra grande, nada bajo 56 px', () => {
+  const base = bloques(barraCss, '.vh .barraMarcado').join(';')
+  assert.match(base, /gap: 8px/)
+  assert.match(base, /padding: 8px 12px/)
+  assert.match(barraCss, /\.vh\[data-texto="muy-grande"\] \.barraEstados \.barraBoton \{ flex-direction: row; gap: 8px; \}/)
+  const boton = bloques(barraCss, '.vh .barraBoton').join(';')
+  assert.match(boton, /min-height: var\(--tap\)/)
+  assert.match(vhCss, /--tap: 56px/)
+})

@@ -87,7 +87,6 @@ export function BarraDeMarcado({
           </div>
         </div>
       ) : null}
-      {avisos ? <div className="avisosCalle enBarra">{avisos}</div> : null}
       <div className="barraArriba">
         <p className={`barraActivo estado-${estado}`} role="status">
           <Icono nombre={activo.icono} tamaño={22} />
@@ -134,6 +133,11 @@ export function BarraDeMarcado({
           Deshacer
         </button>
       </div>
+      {/* Los avisos van en el renglón del contador y lo reemplazan mientras
+          se ven (ronda «después»): encima del mapa tapaban hasta 238 px. El
+          «Deshacer» es el de la barra, siempre en el mismo lugar: el del
+          aviso aparecía bajo el dedo y un doble toque borraba la marca. */}
+      {avisos ? <div className="avisosCalle enBarra">{avisos}</div> : null}
       <p className="barraContador">
         <Icono nombre="cobertura" tamaño={20} />
         <span>{contador}{nota ? <> · {nota}</> : null}</span>

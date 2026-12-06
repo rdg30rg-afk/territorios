@@ -9,8 +9,8 @@
    Lo cubre tests/marcado-facil-reglas.test.mjs, que lee este archivo. */
 
 .vh .barraMarcado {
-  display: grid; gap: 10px;
-  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  display: grid; gap: 8px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
   background: var(--surface); color: var(--fg);
   border-top: 2px solid var(--ink);
 }
@@ -19,16 +19,31 @@
   position: fixed; left: 0; right: 0; z-index: 60;
   bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   width: 100%; max-width: 560px; margin-inline: auto;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   border: 2px solid var(--ink); border-radius: 18px 18px 0 0;
   box-shadow: 0 -6px 18px rgba(22, 25, 29, .18);
 }
 /* La barra fija no tapa el final de la página: se le deja lugar. */
 .vh:has(.barraMarcado.fija) .vista.activa { padding-bottom: 360px; }
 
-/* Los avisos (Deshacer, envío) van adentro, arriba de los botones. */
-.vh .avisosCalle.enBarra { position: static; padding: 0; max-width: none; margin: 0; }
+/* Los avisos (Marcaste…, envío, sin señal) van adentro, en el renglón del
+   contador, y lo reemplazan mientras se ven: un renglón de texto con su
+   icono, sin caja negra encima del mapa (ronda «después»: con el aviso
+   quedaban 115–238 px de mapa; la meta es 300 a 375×812). */
+.vh .avisosCalle.enBarra { position: static; padding: 0; max-width: none; margin: 0; gap: 4px; pointer-events: auto; }
 .vh .avisosCalle.enBarra:not(:has(> .avisoCalle:not([hidden]))) { display: none; }
+.vh .barraMarcado:has(.avisosCalle.enBarra > .avisoCalle:not([hidden])) .barraContador { display: none; }
+.vh .barraMarcado .avisosCalle.enBarra > .avisoCalle {
+  min-height: 0; padding: 2px 0; gap: 8px; border: 0; border-radius: 0; box-shadow: none;
+  background: transparent; color: var(--ink);
+  font: 700 clamp(16px, var(--t-label), 21px)/1.25 Urbanist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.vh .barraMarcado .avisosCalle.enBarra > .marcasPendientes.pendientes { color: var(--warn-fg); }
+.vh .barraMarcado .avisosCalle.enBarra > .marcasPendientes.enviado { color: var(--good-fg); }
+/* Su «Deshacer» no va: el de la barra está siempre en el mismo lugar. */
+.vh .barraMarcado .avisoDeshacer .avisoCalleBoton { display: none; }
+/* «Reintentar» del envío sí: 56 px, como todo lo que se toca. */
+.vh .barraMarcado .avisosCalle.enBarra .avisoCalleBoton { min-height: var(--tap); font-size: clamp(16px, var(--t-label), 21px); }
 
 /* «¿La d o la e?»: adentro de la barra, con un botón grande por manzana. */
 .vh .barraPregunta {
@@ -82,9 +97,12 @@
 }
 .vh .barraContador .icono { flex: 0 0 auto; }
 
-/* Letra grande: los estados de a dos, para que cada palabra entre entera. */
+/* Letra grande: los estados de a dos, para que cada palabra entre entera, y
+   con el icono al lado de la palabra: la barra queda más baja (56 px). */
 .vh[data-texto="grande"] .barraEstados,
 .vh[data-texto="muy-grande"] .barraEstados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vh[data-texto="grande"] .barraEstados .barraBoton,
+.vh[data-texto="muy-grande"] .barraEstados .barraBoton { flex-direction: row; gap: 8px; }
 @media (max-width: 340px) {
   .vh .barraEstados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
