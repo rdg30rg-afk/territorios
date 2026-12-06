@@ -67,6 +67,7 @@ import {
   type SalidaParaRotacion,
 } from '../../lib/rotacion.ts'
 import { FaltaLaMigracion, cargarConfigSemana, guardarConfigSemana } from './configSemana'
+import { dejarAlFinal, ordenarPorLoQueToca } from '../../lib/ordenarTerritorios.ts'
 import { readAllRows } from '../../lib/readAllRows'
 import { supabase } from '../../lib/supabase'
 import '../../styles/programa.css'
@@ -628,6 +629,15 @@ export function ProgramaSemanal({
       ? []
       : semanasDelRango(deClaveFecha(desdeEfectivo), deClaveFecha(periodo.hasta)),
     [desdeEfectivo, periodo.hasta],
+  )
+
+  /* El selector de territorio muestra primero lo que toca: los que nunca se
+     programaron y los de más días. La base los manda en orden de texto
+     (1, 10, 11…) y así no se encuentra ni el que toca ni el 2. Es solo el
+     orden de la lista: la propuesta automática no pasa por acá. */
+  const territoriosPorLoQueToca = useMemo(
+    () => ordenarPorLoQueToca(territorios, (id) => rotacion.get(id)?.diasSinTrabajar),
+    [territorios, rotacion],
   )
 
   const puntosDe = (territorioId: string) =>
@@ -1857,7 +1867,12 @@ export function ProgramaSemanal({
                                   }}
                                   opciones={[
                                     { valor: '', texto: 'Elegir territorio' },
-                                    ...territorios.map((t) => ({
+                                    /* Los que no se pueden elegir van abajo:
+                                       arriba queda, primero, el que toca. */
+                                    ...dejarAlFinal(
+                                      territoriosPorLoQueToca,
+                                      (t) => t.id !== fila.territorioId && territorioUsadoEn(t.id, filaDelPrograma),
+                                    ).map((t) => ({
                                       valor: t.id,
                                       texto: t.name,
                                       detalle: territorioUsadoEn(t.id, filaDelPrograma)
@@ -2144,9 +2159,9 @@ export function ProgramaSemanal({
                   <div className="prog-m-hoja-cuerpo">
                     {hojaMovil.paso === 'territorio' ? (
                       <div className="prog-m-hoja-lista">
-                        {[...territorios].sort((a, b) =>
-                          (rotacion.get(b.id)?.diasSinTrabajar ?? 99_999) - (rotacion.get(a.id)?.diasSinTrabajar ?? 99_999)
-                          || a.name.localeCompare(b.name, 'es', { numeric: true }),
+                        {dejarAlFinal(
+                          territoriosPorLoQueToca,
+                          (t) => t.id !== datoAbierto.territorioId && territorioUsadoEn(t.id, filaAbierta),
                         ).map((territorio) => {
                           const rotada = rotacion.get(territorio.id)
                           const usado = territorioUsadoEn(territorio.id, filaAbierta)
