@@ -26,3 +26,16 @@ export function confirmationRedirectUrl(origin: string): string {
   url.searchParams.set('confirmado', '1')
   return url.toString()
 }
+
+/** La pantalla donde se pone la contraseña nueva al volver del correo. */
+export const RUTA_NUEVA_CONTRASENA = '/nueva-contrasena'
+
+/**
+ * A dónde vuelve el enlace de «Olvidé mi contraseña». Igual que la
+ * confirmación: siempre al sitio real, nunca a una vista previa o a un alias.
+ * Esta dirección tiene que estar permitida en Supabase (Authentication → URL
+ * Configuration → Redirect URLs); si no, el correo lleva al inicio y no acá.
+ */
+export function recoveryRedirectUrl(origin: string): string {
+  return new URL(RUTA_NUEVA_CONTRASENA, confirmationOrigin(origin)).toString()
+}

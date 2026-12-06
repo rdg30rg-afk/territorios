@@ -4,7 +4,9 @@ import { useAuth } from '../context/useAuth'
 import { accessLanding } from '../lib/access'
 import { normalizarCodigoGrupo } from '../lib/vistaHermano'
 import { Icono } from '../components/Icono'
+import { OlvideContrasena } from '../components/OlvideContrasena'
 import { SimboloTerritorios } from '../components/SimboloTerritorios'
+import '../styles/ingreso.css'
 
 const getFriendlyAuthError = (error: string | null) => {
   if (!error) {
@@ -21,8 +23,14 @@ const getFriendlyAuthError = (error: string | null) => {
     return 'Se alcanzó el límite temporal de correos. El administrador debe reenviar la confirmación cuando el correo del dominio esté configurado.'
   }
 
-  if (normalizedError.includes('invalid login credentials')) {
-    return 'El usuario o la contraseña no coinciden. No compartas la contraseña: pedí un enlace de recuperación o usá la contraseña con la que se creó la cuenta.'
+  // «Usuario no encontrado» y «contraseña equivocada» se dicen igual: si se
+  // distinguieran, probando nombres se sabría quién tiene cuenta. Y la salida
+  // que se nombra existe: el botón está justo abajo.
+  if (
+    normalizedError.includes('invalid login credentials') ||
+    normalizedError.includes('usuario no encontrado')
+  ) {
+    return 'El usuario o la contraseña no coinciden. Revisá lo que escribiste. Si no te acordás de la contraseña, tocá «Olvidé mi contraseña».'
   }
 
   return error
@@ -31,7 +39,11 @@ const getFriendlyAuthError = (error: string | null) => {
 export function LoginPage() {
   const { isConfigured, isAuthenticated, isLoading, signIn, signUp, profile, moduleAccess } = useAuth()
   const location = useLocation()
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  // `?olvide=1` abre directo el pedido del enlace: ahí manda la pantalla de
+  // la contraseña nueva cuando el enlace del correo ya venció.
+  const [mode, setMode] = useState<'login' | 'register' | 'olvide'>(() =>
+    new URLSearchParams(location.search).get('olvide') === '1' ? 'olvide' : 'login',
+  )
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -111,15 +123,17 @@ export function LoginPage() {
 
   return (
     <div className="auth-layout">
-      <section className="auth-card">
+      <section className={mode === 'olvide' ? 'auth-card ingreso-simple' : 'auth-card'}>
         <div className="auth-copy">
           <p className="eyebrow marca-territorios">
             <SimboloTerritorios tamaño={32} />
             Territorios
           </p>
-          <h2>Entrá a tu cuenta</h2>
+          <h2>{mode === 'olvide' ? 'Recuperá tu contraseña' : 'Entrá a tu cuenta'}</h2>
           <p className="lead">
-            Usá tu usuario o email y tu contraseña para ver el programa y tu territorio.
+            {mode === 'olvide'
+              ? 'Te mandamos un correo para que pongas una contraseña nueva.'
+              : 'Usá tu usuario o email y tu contraseña para ver el programa y tu territorio.'}
           </p>
         </div>
 
@@ -128,6 +142,15 @@ export function LoginPage() {
             Completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env`
             para habilitar el acceso.
           </div>
+        ) : mode === 'olvide' ? (
+          <OlvideContrasena
+            inicial={login}
+            alVolver={() => {
+              setMode('login')
+              setError(null)
+              setMessage(null)
+            }}
+          />
         ) : (
           <>
             <div className="auth-mode-tabs">
@@ -180,8 +203,6 @@ export function LoginPage() {
                     autoComplete="current-password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Minimo 6 caracteres"
-                    minLength={6}
                     required
                   />
                 </label>
@@ -192,6 +213,18 @@ export function LoginPage() {
                 <button type="submit" className="primary-button" disabled={isSubmitting || isLoading}>
                   <Icono nombre="persona" tamaño={18} />
                   {isSubmitting ? 'Procesando...' : 'Ingresar'}
+                </button>
+                <button
+                  type="button"
+                  className="ingreso-enlace"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setMode('olvide')
+                    setError(null)
+                    setMessage(null)
+                  }}
+                >
+                  Olvidé mi contraseña
                 </button>
               </form>
             ) : (
@@ -239,7 +272,7 @@ export function LoginPage() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Minimo 6 caracteres"
+                    placeholder="Mínimo 6 caracteres"
                     minLength={6}
                     required
                   />
