@@ -138,9 +138,10 @@ export function LoginPage() {
         </div>
 
         {!isConfigured ? (
-          <div className="status-card">
-            Completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env`
-            para habilitar el acceso.
+          // Qué variables faltan le sirve a quien publica, no a quien entra:
+          // eso está en el README. Acá va qué pasa y a quién avisarle.
+          <div className="status-card" role="alert">
+            La app todavía no está conectada y no se puede ingresar. Avisale a quien la administra.
           </div>
         ) : mode === 'olvide' ? (
           <OlvideContrasena

@@ -1461,7 +1461,7 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
     setIsSavingEditorDraft(true)
     setError(null)
     try {
-      if (new URL(import.meta.env.VITE_SUPABASE_URL).hostname !== 'rkmioktcsgqqjshrlkmy.supabase.co') throw Error('El guardado del taller está habilitado sólo en DEV.')
+      if (new URL(import.meta.env.VITE_SUPABASE_URL).hostname !== 'rkmioktcsgqqjshrlkmy.supabase.co') throw Error('El guardado del taller no está habilitado en esta versión de la app.')
       const removedSourceKeys = Object.values(editorWorkspace.draft.document.blocks)
         .filter((block) => block.sourceKey && !editorHistory.present.blocks[block.id])
         .map((block) => block.sourceKey as string)
@@ -1508,7 +1508,7 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
     try {
       const transport = createSupabaseEditorTransport(client)
       const project = new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0]
-      if (project !== 'rkmioktcsgqqjshrlkmy') throw Error('Este editor está habilitado sólo en DEV.')
+      if (project !== 'rkmioktcsgqqjshrlkmy') throw Error('Este editor no está habilitado en esta versión de la app.')
       const store = publicationAttemptStore(localStorage, project, profile.id)
       const send = async () => {
       if (liveEditorActor.current !== profile.id) throw Error('La sesión cambió. No se envió el lote.')
