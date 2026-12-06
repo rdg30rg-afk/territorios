@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import type { SystemRole } from '../context/AuthTypes'
 import { Desplegable } from '../components/Desplegable'
@@ -442,6 +442,13 @@ function UserAccessPanel() {
   const [borrador, setBorrador] = useState<BorradorFicha | null>(null)
   const [confirmaBaja, setConfirmaBaja] = useState(false)
   const [errorFicha, setErrorFicha] = useState<string | null>(null)
+  // La ficha se puede cerrar (Escape) mientras se guarda. Si el guardado
+  // falla después, el error va a la pantalla: nadie lo vería en una hoja cerrada.
+  const fichaAbierta = useRef<string | null>(null)
+  const avisarError = (userId: string, mensaje: string) => {
+    if (fichaAbierta.current === userId) setErrorFicha(mensaje)
+    else setError(mensaje)
+  }
 
   const pendingUsers = useMemo(
     () => managedUsers.filter((user) => user.access_status === 'pending'),
@@ -598,9 +605,11 @@ function UserAccessPanel() {
     setConfirmaBaja(false)
     setErrorFicha(null)
     setEditingUserId(user.id)
+    fichaAbierta.current = user.id
   }
 
   const cerrarFicha = useCallback(() => {
+    fichaAbierta.current = null
     setEditingUserId(null)
     setBorrador(null)
     setConfirmaBaja(false)
@@ -688,7 +697,7 @@ function UserAccessPanel() {
     } catch (saveError) {
       // Puede haberse guardado una parte: se relee para que la ficha y la
       // lista muestren lo que de verdad quedó en el servidor.
-      setErrorFicha(decirElError(saveError as Parameters<typeof decirElError>[0]))
+      avisarError(user.id, decirElError(saveError as Parameters<typeof decirElError>[0]))
       await Promise.all([loadManagedUsers(), loadGroups(), loadNiveles()])
     } finally {
       setIsSaving(false)
@@ -705,7 +714,7 @@ function UserAccessPanel() {
     const result = await deactivateUser(user.id)
 
     if (result.error) {
-      setErrorFicha(decirElError(new Error(result.error)))
+      avisarError(user.id, decirElError(new Error(result.error)))
     } else {
       await loadNiveles()
       setFeedback(`Listo, ${nombreDe(user)} quedó dado de baja.`)

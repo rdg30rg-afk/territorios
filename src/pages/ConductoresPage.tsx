@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMenusMas } from '../lib/useMenusMas'
 import { Desplegable } from '../components/Desplegable'
 import { Falta } from '../components/Falta'
@@ -180,6 +180,7 @@ export function ConductoresPage() {
   const [aDesactivar, setADesactivar] = useState<{ driver: DriverRecord; efectos: string[] } | null>(null)
   const [desactivando, setDesactivando] = useState(false)
   const [desactivarError, setDesactivarError] = useState<string | null>(null)
+  const hojaDesactivar = useRef<string | null>(null)
 
   const canManageDrivers = profile?.role === 'admin'
   // Solo se cuenta lo que hay que hacer. Activos e inactivos se veian en
@@ -380,7 +381,13 @@ export function ConductoresPage() {
       )
     }
 
+    hojaDesactivar.current = driver.id
     setADesactivar({ driver, efectos })
+  }
+
+  const cerrarDesactivar = () => {
+    hojaDesactivar.current = null
+    setADesactivar(null)
   }
 
   const cambiarEstado = async (driver: DriverRecord, nuevo: DriverStatus) => {
@@ -418,10 +425,13 @@ export function ConductoresPage() {
 
     setDesactivando(false)
     if (resultado.error) {
-      setDesactivarError(resultado.error)
+      // La hoja se puede haber cerrado (Escape) mientras tanto: el error se
+      // muestra donde se vea.
+      if (hojaDesactivar.current === driver.id) setDesactivarError(resultado.error)
+      else setPageError(resultado.error)
       return
     }
-    setADesactivar(null)
+    cerrarDesactivar()
     setMessage(`Listo, ${driver.full_name} quedó desactivado. Su historia se conserva.`)
   }
 
@@ -846,9 +856,7 @@ export function ConductoresPage() {
 
         <Modal
           abierto={Boolean(aDesactivar)}
-          alCerrar={() => {
-            if (!desactivando) setADesactivar(null)
-          }}
+          alCerrar={cerrarDesactivar}
           titulo={aDesactivar ? `¿Desactivar a ${aDesactivar.driver.full_name}?` : 'Desactivar conductor'}
           bajada="Se puede reactivar cuando haga falta."
         >
@@ -866,7 +874,7 @@ export function ConductoresPage() {
                 <button
                   type="button"
                   className="secondary-button"
-                  onClick={() => setADesactivar(null)}
+                  onClick={cerrarDesactivar}
                   disabled={desactivando}
                 >
                   Cancelar

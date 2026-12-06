@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMenusMas } from '../lib/useMenusMas'
 import { Desplegable } from '../components/Desplegable'
 import { Falta } from '../components/Falta'
@@ -106,6 +106,7 @@ export function GruposPage() {
   const [aEliminar, setAEliminar] = useState<GroupRecord | null>(null)
   const [eliminando, setEliminando] = useState(false)
   const [eliminarError, setEliminarError] = useState<string | null>(null)
+  const hojaEliminar = useRef<string | null>(null)
 
   const canManageGroups = profile?.role === 'admin'
 
@@ -295,7 +296,13 @@ export function GruposPage() {
     setErrorPagina(null)
     setMessage(null)
     setEliminarError(null)
+    hojaEliminar.current = group.id
     setAEliminar(group)
+  }
+
+  const cerrarEliminar = () => {
+    hojaEliminar.current = null
+    setAEliminar(null)
   }
 
   const confirmarEliminar = async () => {
@@ -316,11 +323,13 @@ export function GruposPage() {
     if (deleteError) {
       // 23503: la base guarda la historia de quién entró y salió del grupo y
       // no deja borrarlo con ella adentro.
-      setEliminarError(
+      const mensaje =
         deleteError.code === '23503'
           ? `${getGroupDisplayName(group)} ya tuvo hermanos y su historia se conserva: no se puede eliminar.`
-          : decirElError(deleteError, 'No se pudo eliminar el grupo.'),
-      )
+          : decirElError(deleteError, 'No se pudo eliminar el grupo.')
+      // La hoja se puede haber cerrado (Escape) mientras tanto.
+      if (hojaEliminar.current === group.id) setEliminarError(mensaje)
+      else setErrorPagina(mensaje)
       return
     }
 
@@ -328,7 +337,7 @@ export function GruposPage() {
     if (editingGroupId === group.id) {
       resetForm()
     }
-    setAEliminar(null)
+    cerrarEliminar()
     setMessage(`Listo, se eliminó ${getGroupDisplayName(group)}.`)
   }
 
@@ -682,9 +691,7 @@ export function GruposPage() {
 
         <Modal
           abierto={Boolean(aEliminar)}
-          alCerrar={() => {
-            if (!eliminando) setAEliminar(null)
-          }}
+          alCerrar={cerrarEliminar}
           titulo={aEliminar ? `¿Eliminar ${getGroupDisplayName(aEliminar)}?` : 'Eliminar grupo'}
         >
           {aEliminar ? (
@@ -699,7 +706,7 @@ export function GruposPage() {
                   <div className="form-feedback error" role="alert">{eliminarError}</div>
                 ) : null}
                 <div className="form-actions">
-                  <button type="button" className="secondary-button" onClick={() => setAEliminar(null)} disabled={eliminando}>
+                  <button type="button" className="secondary-button" onClick={cerrarEliminar} disabled={eliminando}>
                     Cancelar
                   </button>
                   <button type="button" className="danger-button" onClick={() => void confirmarEliminar()} disabled={eliminando}>
@@ -715,7 +722,7 @@ export function GruposPage() {
                     : 'No se pudo comprobar si el grupo tiene hermanos. Probá de nuevo antes de eliminarlo.'}
                 </p>
                 <div className="form-actions">
-                  <button type="button" className="primary-button" onClick={() => setAEliminar(null)}>
+                  <button type="button" className="primary-button" onClick={cerrarEliminar}>
                     Entendido
                   </button>
                 </div>
