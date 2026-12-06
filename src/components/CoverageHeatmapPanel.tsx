@@ -149,7 +149,7 @@ export function CoverageHeatmapPanel({initialTerritoryId=null}:{initialTerritory
       if(!points) continue
       const style=coverageLegend[side.state]
       const detail=document.createElement('span')
-      detail.textContent=`Territorio ${names.get(side.territory_id)??'sin nombre'}${side.blockLabel?` · Manzana ${rotuloManzana(side.blockLabel)}`:''} · ${style.label} · ${side.informedAt===null?'Sin marcar todavía':side.state==='sin_dato'?`Se quitó la marca ${haceCuanto(side.informedAt)}`:haceCuanto(side.informedAt)}`
+      detail.textContent=`Territorio ${names.get(side.territory_id)??'sin nombre'}${side.blockLabel?` · Manzana ${rotuloManzana(side.blockLabel)}`:''} · ${nombreEstado[side.state]??style.label} · ${side.informedAt===null?'Sin marcar todavía':side.state==='sin_dato'?`Se quitó la marca ${haceCuanto(side.informedAt)}`:haceCuanto(side.informedAt)}`
       L.polyline(points,{color:style.color,dashArray:style.dash,weight:5,opacity:.9}).bindTooltip(detail).addTo(group)
     }
     if(group.getLayers().length) m.fitBounds(group.getBounds(),{padding:[24,24],maxZoom:17})
@@ -179,10 +179,15 @@ export function CoverageHeatmapPanel({initialTerritoryId=null}:{initialTerritory
     setValidation(null);setInstant(new Date(value).toISOString())
   }
 
-  const leyenda=<ul className="coverage-legend">{Object.entries(coverageLegend).map(([state,item])=><li key={state}>
-    <svg aria-hidden="true" width="28" height="10"><line x1="0" x2="28" y1="5" y2="5" stroke={item.color} strokeWidth="3" strokeDasharray={item.dash}/></svg>
-    {item.label}{hayPedido?` ${sides.filter(side=>side.state===state).length}`:''}
-  </li>)}</ul>
+  // Una sola leyenda, en la franja y no encima del mapa: muestra y palabra por
+  // cada estado (el color nunca va solo), con las mismas palabras del detalle.
+  const leyenda=<ul className="coverage-legend" aria-label="Qué significa cada trazo">
+    {snapshot&&hayPedido?<li className="coverage-legend-total">{sides.length} {sides.length===1?'cuadra':'cuadras'}</li>:null}
+    {Object.entries(coverageLegend).map(([state,item])=><li key={state}>
+      <svg aria-hidden="true" width="28" height="10"><line x1="0" x2="28" y1="5" y2="5" stroke={item.color} strokeWidth="3" strokeDasharray={item.dash}/></svg>
+      {nombreEstado[state]??item.label}{snapshot&&hayPedido?<strong>{sides.filter(side=>side.state===state).length}</strong>:null}
+    </li>)}
+  </ul>
 
   return <section className="coverage-heatmap" aria-labelledby="coverage-heading">
     <h3 id="coverage-heading" className="sr-only">Cobertura por cuadra</h3>
@@ -212,16 +217,16 @@ export function CoverageHeatmapPanel({initialTerritoryId=null}:{initialTerritory
             <input type="search" value={busqueda} autoComplete="off"
               onChange={e=>setBusqueda(e.target.value)} placeholder="Buscar territorio"/>
           </label>
+          {lista.length>0?<button type="button" className="ghost-button coverage-todos" onClick={()=>setVerTodo(true)}>
+            <Icono nombre="territorios" tamaño={18}/>
+            Ver los {lista.length} juntos
+          </button>:null}
           {busqueda.trim() ? (
           <div className="coverage-opciones">
             {coincidencias.length===0?<p className="coverage-vacio">Ningún territorio con ese número.</p>
               :coincidencias.map(t=><button key={t.id} type="button" onClick={()=>elegirTerritorio(t.id)}>{t.name}</button>)}
           </div>
           ) : null}
-          {lista.length>0?<button type="button" className="ghost-button coverage-todos" onClick={()=>setVerTodo(true)}>
-            <Icono nombre="territorios" tamaño={18}/>
-            Ver los {lista.length} juntos
-          </button>:null}
         </div>
       )}
 
@@ -241,10 +246,10 @@ export function CoverageHeatmapPanel({initialTerritoryId=null}:{initialTerritory
     </div>
 
     {validation?<p role="alert">{validation}</p>:null}
+    {leyenda}
 
     <div className="coverage-map-wrap">
       <div className="coverage-map" ref={box} role="region" aria-label="Mapa de cobertura, de solo lectura"/>
-      {hayPedido?leyenda:null}
       {!hayPedido?<p className="coverage-map-aviso">Elegí un territorio para ver sus cuadras.</p>:null}
       {loading?<p className="coverage-map-aviso" role="status">{verTodo
       ?`Cargando los ${lista.length} territorios juntos… ${segundos} s. Trae todo el historial de marcas y puede tardar cerca de un minuto.`
@@ -253,7 +258,6 @@ export function CoverageHeatmapPanel({initialTerritoryId=null}:{initialTerritory
 
     {errorLista?<p role="alert">{errorLista}</p>:null}
     {error?<div role="alert"><p>{error}</p><button className="secondary-button" onClick={()=>setRetry(n=>n+1)}><Icono nombre="reintentar" tamaño={18}/>Volver a intentar</button></div>:null}
-    {snapshot?<p className="coverage-cifra">{sides.length} {sides.length===1?'cuadra':'cuadras'} · al {new Date(snapshot.instant).toLocaleString('es-AR')}</p>:null}
     {!!snapshot?.inconsistentSides||invalid>0?<p role="alert">No se dibujaron {snapshot?.inconsistentSides??0} cuadras con referencias incoherentes y {invalid} con dibujo inválido.</p>:null}
     {hayPedido&&!loading&&!error&&sides.length===0?<p>No hay cuadras dibujadas para este territorio en esa fecha.</p>:null}
 

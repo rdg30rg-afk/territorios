@@ -33,6 +33,10 @@ export function MapasPage() {
     else params.delete('vista')
     setSearchParams(params, { replace: true })
   }
+  // Un enlace interno («Ver qué falta recorrer» desde el mapa, «Mapas» en el
+  // menú) cambia la URL sin desmontar la página: la pestaña la sigue.
+  const vistaPedida = searchParams.get('vista') === 'cobertura' ? 'cobertura' : 'editor'
+  useEffect(() => { setView(vistaPedida) }, [vistaPedida])
   const navigate = useNavigate()
   const canEditMap = canOpenAdminPanel(profile, contexto)
   const [editando, setEditando] = useState(false)

@@ -1,4 +1,8 @@
-.coverage-heatmap { min-width: 0; display: grid; gap: 10px; }
+/* Tres reglas de esta pantalla (la mira alguien con mouse, en una PC):
+   1. El mapa manda: nada fijo encima del territorio; lo demás va en la franja.
+   2. Ningún estado se distingue sólo por color: trazo distinto + palabra.
+   3. Densidad de escritorio: controles de 36-40 px, una sola franja. */
+.coverage-heatmap { min-width: 0; display: grid; gap: 8px; }
 .coverage-heatmap p { margin: 0; max-width: 80ch; }
 
 .coverage-barra {
@@ -38,28 +42,20 @@
   font-size: 0.82rem;
 }
 
-.coverage-legend li { display: flex; align-items: center; gap: 6px; }
+.coverage-legend li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.coverage-legend strong { font-variant-numeric: tabular-nums; }
+.coverage-legend-total { font-weight: 700; }
 
 .coverage-map-wrap { position: relative; }
+/* Encabezado, franja y leyenda suman unos 14 rem: el mapa ocupa el resto de la
+   pantalla (496 px en una notebook de 720 de alto, antes 446). */
 .coverage-map {
-  height: clamp(360px, 62dvh, 720px);
+  height: clamp(320px, calc(100dvh - 14rem), 860px);
   border: 1px solid var(--panel-border, #d5d3c9);
   border-radius: 16px;
   z-index: 0;
 }
 
-.coverage-map-wrap .coverage-legend {
-  position: absolute;
-  z-index: 400;
-  left: 10px;
-  bottom: 10px;
-  max-width: calc(100% - 20px);
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: var(--panel-solid, #fdfcfa);
-  border: 1px solid var(--panel-border, #d5d3c9);
-  box-shadow: 0 8px 20px rgba(22, 25, 29, 0.12);
-}
 
 .coverage-map-aviso {
   position: absolute;
@@ -82,9 +78,11 @@
 .coverage-table-wrap th, .coverage-table-wrap td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--panel-border, #d5d3c9); }
 .coverage-table-wrap caption { text-align: left; padding-bottom: 8px; font-size: 0.85rem; color: var(--text-soft, #5f6b76); }
 
-.coverage-elector { display: grid; gap: 8px; }
+/* Buscador y «Ver los N juntos» en un renglón; las coincidencias, debajo. */
+.coverage-elector { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.coverage-buscar { flex: 1 1 12rem; max-width: 18rem; min-width: 0; }
 .coverage-buscar input { min-height: 40px; font: inherit; width: 100%; }
-.coverage-opciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.coverage-opciones { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
 .coverage-opciones button {
   min-height: 40px; min-width: 48px; padding: 0 12px;
   border: 1px solid var(--panel-border, #d5d3c9); border-radius: 10px; background: #fff;
@@ -104,7 +102,13 @@
 
 .coverage-elegido strong { font-size: 1.05rem; }
 
+/* Tableta: el menú pasa a una barra arriba y le saca alto al mapa. */
+@media (max-width: 1024px) {
+  .coverage-map { height: clamp(320px, calc(100dvh - 18.5rem), 860px); }
+}
+
 @media (max-width: 720px) {
+  .coverage-buscar { max-width: none; }
   .coverage-cuando { display: grid; grid-template-columns: 1fr auto; }
   .coverage-cuando input { width: 100%; }
   .coverage-map { height: min(58dvh, calc(100dvh - 12rem)); min-height: 280px; }
