@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CampoCodigoGrupo } from './CampoCodigoGrupo'
+import { ConfirmarCerrarSesion } from './ConfirmarCerrarSesion'
+import { InstalarApp } from './InstalarApp'
 import { useAuth } from '../context/useAuth'
 import { supabase } from '../lib/supabase'
 import { comoErrorDeLaBase, decirElError } from '../lib/decirElError'
@@ -87,11 +89,12 @@ function HojaGrupoCodigo({
 }
 
 export function MiCuenta({ compact = false }: MiCuentaProps) {
-  const { profile, contexto, signOut, retryAuth } = useAuth()
+  const { profile, contexto, retryAuth } = useAuth()
   const [nombre, setNombre] = useState(profile?.full_name ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hojaGrupo, setHojaGrupo] = useState(false)
+  const [hojaSalir, setHojaSalir] = useState(false)
   const [conductorVinculado, setConductorVinculado] = useState<string | null>(null)
   const detalles = useRef<HTMLDetailsElement>(null)
 
@@ -100,13 +103,13 @@ export function MiCuenta({ compact = false }: MiCuentaProps) {
   useEffect(() => {
     const tecla = (evento: KeyboardEvent) => {
       const caja = detalles.current
-      if (evento.key !== 'Escape' || !caja?.open || hojaGrupo) return
+      if (evento.key !== 'Escape' || !caja?.open || hojaGrupo || hojaSalir) return
       caja.open = false
       caja.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true })
     }
     document.addEventListener('keydown', tecla)
     return () => document.removeEventListener('keydown', tecla)
-  }, [hojaGrupo])
+  }, [hojaGrupo, hojaSalir])
 
   useEffect(() => {
     if (!supabase || !profile?.driver_id) {
@@ -141,13 +144,6 @@ export function MiCuenta({ compact = false }: MiCuentaProps) {
   // lima, el popover gritaba una accion que casi nunca hace falta y tapaba a
   // la que si: sumarse a un grupo.
   const nombreCambio = nombre.trim() !== (profile?.full_name ?? '').trim()
-  const leave = async () => {
-    if (busy) return
-    setBusy(true); setError(null)
-    try { await signOut() }
-    catch { setError('No pudimos cerrar la sesión. Volvé a intentar.') }
-    finally { setBusy(false) }
-  }
 
   // Tres cosas y en este orden: como te llamas, en que grupo estas, y la
   // sesion. Antes eran seis controles del mismo peso en una sola columna.
@@ -201,8 +197,20 @@ export function MiCuenta({ compact = false }: MiCuentaProps) {
           {contexto?.group_id ? 'Cambiar de grupo' : 'Sumarme a un grupo'}
         </button>
 
+        <InstalarApp />
+
         {error && <p className="nota" role="alert">{error}</p>}
-        <button className="boton chico" disabled={busy} type="button" onClick={() => void leave()}>
+        <button
+          className="boton chico"
+          disabled={busy}
+          type="button"
+          onClick={(event) => {
+            // No cierra la sesión: abre la hoja que pregunta. Igual que con
+            // el grupo, el popover se cierra para no apilar dos capas.
+            event.currentTarget.closest('details')?.removeAttribute('open')
+            setHojaSalir(true)
+          }}
+        >
           <Icono nombre="cerrar" tamaño={18} />
           Cerrar sesión
         </button>
@@ -215,5 +223,6 @@ export function MiCuenta({ compact = false }: MiCuentaProps) {
         onListo={() => { setHojaGrupo(false); retryAuth() }}
       />
     ) : null}
+    <ConfirmarCerrarSesion abierto={hojaSalir} alCerrar={() => setHojaSalir(false)} />
   </>
 }

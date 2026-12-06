@@ -69,7 +69,7 @@ export function useCoverageOutbox(userId: string | undefined) {
     if (!userId || !supabase) return
     let scope: NonNullable<typeof active.current>
     try {
-      if (import.meta.env.VITE_SUPABASE_URL !== `https://${DEV}.supabase.co`) throw new Error('Cola bloqueada: esta versión solo escribe en el clon DEV.')
+      if (import.meta.env.VITE_SUPABASE_URL !== `https://${DEV}.supabase.co`) throw new Error('Esta versión de la app no puede guardar marcas. Avisale a tu superintendente.')
       const box = CreateOutbox({
         projectRef: DEV, userId, storage: localStorage,
         shouldContinue: () => scope.live,

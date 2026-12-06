@@ -25,10 +25,11 @@ import {
   type ReporteDeError,
 } from './reportarErrorNucleo'
 
-// La define el build con VITE_APP_VERSION (o VITE_APP_COMMIT). Hoy ninguno la
-// pone: el reporte dice "sin-version" y la fecha ubica la publicacion.
+// La versión real del build: la arma vite.config.ts con la fecha y el commit
+// (`__VERSION_APP__`, por ejemplo "2026-12-06 05:20 5e098d8"). Si quien
+// publica define VITE_APP_VERSION (o VITE_APP_COMMIT), manda esa.
 const VERSION_DE_LA_APP = String(
-  import.meta.env.VITE_APP_VERSION ?? import.meta.env.VITE_APP_COMMIT ?? 'sin-version',
+  import.meta.env.VITE_APP_VERSION ?? import.meta.env.VITE_APP_COMMIT ?? __VERSION_APP__,
 )
 
 async function enviar(reporte: ReporteDeError): Promise<EstadoEnvio> {

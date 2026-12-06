@@ -29,6 +29,8 @@ function harness(auth) {
       }
       if (name.endsWith('/useAuth')) return { useAuth: () => auth }
       if (name.endsWith('/Icono')) return { Icono: () => null }
+      if (name.endsWith('/ConfirmarCerrarSesion')) return { SalirAparte: 'SalirAparte' }
+      if (name.endsWith('.css')) return {}
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx }
       throw new Error(`Dependencia inesperada: ${name}`)
     },
@@ -73,4 +75,59 @@ test('el Outlet aparece únicamente después de validar y la transición respeta
   assert.match(css, /\.auth-guard-loading\s*\{[\s\S]*?min-height:\s*100dvh;[\s\S]*?background:\s*var\(--h-canvas\);/)
   assert.match(css, /@keyframes auth-guard-arrival/)
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?auth-guard-loading-mark \{ animation: none; \}/)
+})
+
+function recorrer(nodo, visita) {
+  if (Array.isArray(nodo)) return nodo.forEach((hijo) => recorrer(hijo, visita))
+  if (!nodo?.props) return
+  visita(nodo)
+  recorrer(nodo.props.children, visita)
+}
+
+test('el error de acceso tiene una sola acción y «Cerrar sesión» va aparte, con confirmación', () => {
+  let reintentos = 0
+  const node = harness({
+    isApproved: false,
+    isConfigured: true,
+    isLoading: false,
+    isAuthenticated: true,
+    profile: null,
+    authError: 'No pudimos recuperar tu sesión. Volvé a intentar.',
+    retryAuth: () => { reintentos++ },
+  })
+
+  const botones = []
+  const aparte = []
+  const alertas = []
+  recorrer(node, (nodo) => {
+    if (nodo.type === 'button') botones.push(nodo)
+    if (nodo.type === 'SalirAparte') aparte.push(nodo)
+    if (nodo.props.role === 'alert') alertas.push(nodo.props.children)
+  })
+
+  assert.equal(botones.length, 1, 'un solo botón: volver a intentar')
+  assert.equal(botones[0].props.className, 'primary-button')
+  botones[0].props.onClick()
+  assert.equal(reintentos, 1)
+  assert.equal(aparte.length, 1)
+  assert.deepEqual(alertas, ['No pudimos recuperar tu sesión. Volvé a intentar.'])
+  // El guardia ya no cierra la sesión por su cuenta: lo hace la hoja.
+  assert.doesNotMatch(source, /signOut/)
+  assert.doesNotMatch(source, /secondary-button/)
+})
+
+test('la cuenta en espera o inactiva también confirma antes de cerrar sesión', () => {
+  const node = harness({
+    isApproved: false,
+    isConfigured: true,
+    isLoading: false,
+    isAuthenticated: true,
+    profile: { access_status: 'inactive' },
+    authError: null,
+    retryAuth: () => {},
+  })
+  const tipos = []
+  recorrer(node, (nodo) => tipos.push(nodo.type))
+  assert.equal(tipos.filter((tipo) => tipo === 'button').length, 1)
+  assert.equal(tipos.filter((tipo) => tipo === 'SalirAparte').length, 1)
 })

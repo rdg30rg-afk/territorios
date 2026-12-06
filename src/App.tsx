@@ -5,7 +5,16 @@ import { AdminGuard } from './components/AdminGuard'
 import { AuthGuard } from './components/AuthGuard'
 import { AvisoAccesoLento } from './components/AvisoAccesoLento'
 import { ModuleGuard } from './components/ModuleGuard'
+import { PantallaDeFalla } from './components/PantallaDeFalla'
+import { RUTA_NUEVA_CONTRASENA } from './lib/authRedirect'
+// Se importa acá para que escuche desde el arranque: el navegador avisa una
+// sola vez que la app se puede instalar, antes de que cargue «Mi cuenta».
+import './lib/instalarApp'
 import { LoginPage } from './pages/LoginPage'
+// Sin `lazy` a propósito: esta página lee el permiso del enlace del correo en
+// la dirección al cargar el módulo, antes de que Supabase lo borre. Cargada
+// en diferido llegaría tarde.
+import { LlegadaDelCorreo, NuevaContrasenaPage } from './pages/NuevaContrasenaPage'
 
 const ConductoresPage = lazy(() =>
   import('./pages/ConductoresPage').then((module) => ({
@@ -51,7 +60,7 @@ const TerritorioPersonalPage = lazy(() =>
 
 function loadRoute(element: ReactNode) {
   return (
-    <Suspense fallback={<div className="status-card">Cargando modulo...</div>}>
+    <Suspense fallback={<div className="status-card" role="status">Cargando…</div>}>
       {element}
     </Suspense>
   )
@@ -59,10 +68,15 @@ function loadRoute(element: ReactNode) {
 
 function App() {
   return (
-    <>
+    // Un error al dibujar cualquier pantalla dejaba la página en blanco, sin
+    // nada que tocar. Ahora cae acá: dice qué pasó y ofrece «Volver a cargar».
+    <PantallaDeFalla>
+    <LlegadaDelCorreo />
     <AvisoAccesoLento />
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      {/* Fuera del AuthGuard: se llega desde el correo, sin haber entrado. */}
+      <Route path={RUTA_NUEVA_CONTRASENA} element={<NuevaContrasenaPage />} />
       <Route element={<AuthGuard />}>
         {/* Fuera del AppShell a proposito: la vista del hermano tiene sus
             propias pestanias abajo, y dos navegaciones a la vez no son
@@ -102,7 +116,7 @@ function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    </>
+    </PantallaDeFalla>
   )
 }
 
