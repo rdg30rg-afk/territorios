@@ -24,6 +24,13 @@ import {
 /** Fallas de tesela o de letra seguidas antes de sacar la capa. */
 const FALLAS_PARA_RENDIRSE = 6
 
+/**
+ * Si MapLibre no termina de cargar en este tiempo, la capa se saca. Un
+ * trabajador que no arranca (el 404 de la ronda «después») no avisa con
+ * `error`: la capa quedaba puesta, vacía, para siempre.
+ */
+export const ESPERA_CARGA_NOMBRES_MS = 20_000
+
 // Se pregunta una sola vez: cada prueba abre un contexto WebGL nuevo, y el
 // navegador tiene pocos.
 let webgl: boolean | null = null
@@ -61,6 +68,7 @@ export function ponerNombresDeCalles(Leaflet: typeof L, mapa: L.Map): () => void
   let vivo = true
   let gl: import('maplibre-gl').Map | null = null
   let fallas = 0
+  let vigia: ReturnType<typeof setTimeout> | undefined
 
   const sincronizar = () => {
     if (!vivo) return
@@ -85,6 +93,7 @@ export function ponerNombresDeCalles(Leaflet: typeof L, mapa: L.Map): () => void
   const quitar = () => {
     if (!vivo) return
     vivo = false
+    clearTimeout(vigia)
     mapa.off('move zoom viewreset resize', sincronizar)
     mapa.off('unload', quitar)
     try {
@@ -100,9 +109,15 @@ export function ponerNombresDeCalles(Leaflet: typeof L, mapa: L.Map): () => void
   mapa.once('unload', quitar)
   sincronizar()
 
-  import('maplibre-gl')
-    .then(({ Map }) => {
+  // El trabajador de MapLibre 6 se busca al lado de su propio archivo
+  // (`import.meta.url`). En desarrollo Vite lo junta en `.vite/deps` y ahí no
+  // está (404, ronda «después», A y B); en la compilación tampoco se copia.
+  // `?worker&url` hace que Vite lo arme entero (con lo que importa) y nos dé
+  // su dirección, en desarrollo y en `dist`.
+  Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url')])
+    .then(([{ Map, setWorkerUrl }, { default: urlDelTrabajador }]) => {
       if (!vivo) return
+      setWorkerUrl(urlDelTrabajador)
       const tamanio = mapa.getSize()
       if (!tamanio.x || !tamanio.y) {
         caja.style.width = '1px'
@@ -121,6 +136,8 @@ export function ponerNombresDeCalles(Leaflet: typeof L, mapa: L.Map): () => void
         fadeDuration: 0,
         trackResize: false,
       })
+      vigia = setTimeout(quitar, ESPERA_CARGA_NOMBRES_MS)
+      gl.once('load', () => clearTimeout(vigia))
       gl.on('data', (e) => {
         if ((e as { dataType?: string }).dataType === 'source') fallas = 0
       })

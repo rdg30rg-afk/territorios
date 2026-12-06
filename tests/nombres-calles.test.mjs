@@ -133,3 +133,29 @@ test('la cuenta de contraste es la de WCAG', () => {
   assert.deepEqual(rellenoMultiplicado('#ffffff', '#808080', 1), [128, 128, 128])
   assert.deepEqual(rellenoMultiplicado('#ffffff', '#000000', 0), [255, 255, 255])
 })
+
+// Ronda «después» (A y B): `maplibre-gl-worker.mjs` daba 404 en desarrollo
+// (MapLibre 6 lo busca al lado de su archivo, y Vite lo junta en .vite/deps),
+// y como el trabajador no avisa con `error`, la capa quedaba vacía para siempre.
+test('el trabajador de MapLibre se pide a Vite (?worker&url) y se fija antes de crear el mapa', async () => {
+  const capa = await leer('src/lib/capaNombresCalles.ts')
+  assert.match(capa, /import\('maplibre-gl\/dist\/maplibre-gl-worker\.mjs\?worker&url'\)/)
+  const fijar = capa.indexOf('setWorkerUrl(urlDelTrabajador)')
+  const crear = capa.indexOf('gl = new Map(')
+  assert.ok(fijar > 0 && crear > fijar, 'setWorkerUrl va antes de new Map')
+})
+
+test('plan B: si MapLibre no carga a tiempo, la capa se saca sola (sin depender de un «error»)', async () => {
+  const capa = await leer('src/lib/capaNombresCalles.ts')
+  assert.match(capa, /export const ESPERA_CARGA_NOMBRES_MS = 20_000/)
+  assert.match(capa, /vigia = setTimeout\(quitar, ESPERA_CARGA_NOMBRES_MS\)/)
+  assert.match(capa, /gl\.once\('load', \(\) => clearTimeout\(vigia\)\)/)
+  assert.match(capa, /clearTimeout\(vigia\)\n\s+mapa\.off/)
+})
+
+test('en un worktree (node_modules enlazado) Vite puede servir el trabajador en desarrollo', async () => {
+  const vite = await leer('vite.config.ts')
+  assert.match(vite, /fs: \{ allow: carpetasQueSirveVite\(\) \}/)
+  assert.match(vite, /searchForWorkspaceRoot\(process\.cwd\(\)\)/)
+  assert.match(vite, /realpathSync\(resolve\(__dirname, 'node_modules'\)\)/)
+})

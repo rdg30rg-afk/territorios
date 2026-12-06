@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { defineConfig } from 'vite'
+import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -28,11 +28,26 @@ const versionDeLosIconos = createHash('sha256')
   .digest('hex')
   .slice(0, 10)
 
+// En un worktree, node_modules es un enlace a la carpeta del repositorio
+// principal: queda fuera de la raíz y Vite se niega a servir `?url` y
+// `?worker&url` de ahí. El trabajador de MapLibre se pide así
+// (src/lib/capaNombresCalles.ts): sin esto, en desarrollo los nombres de
+// calle no cargaban (ronda «después», A y B).
+function carpetasQueSirveVite() {
+  const carpetas = [searchForWorkspaceRoot(process.cwd())]
+  try {
+    carpetas.push(realpathSync(resolve(__dirname, 'node_modules')))
+  } catch {
+    // Sin node_modules no hay nada más que servir.
+  }
+  return carpetas
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // Coincidir con la URL local usada por la app; evitar que localhost resuelva
   // solo a ::1 y el navegador en 127.0.0.1 termine mostrando caché obsoleta.
-  server: { host: '127.0.0.1', port: 5173, strictPort: true },
+  server: { host: '127.0.0.1', port: 5173, strictPort: true, fs: { allow: carpetasQueSirveVite() } },
   // Para los componentes de React (Icono.tsx); el HTML usa %VERSION_ICONOS%.
   define: { __VERSION_ICONOS__: JSON.stringify(versionDeLosIconos) },
   // El editor de manzanas es una pagina aparte, no un componente de React.
