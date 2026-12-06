@@ -12,6 +12,7 @@ import '../styles/inicio-admin.css'
 import '../styles/panel-personas.css'
 import { Icono } from '../components/Icono'
 import { SalidasDeHoyYAyer, TerritoriosPersonalesTerminados } from '../components/InicioAvisos'
+import { RenglonErrores } from '../components/RenglonErrores'
 import { contarSalidasIncompletas, type SalidaProxima } from '../lib/inicioAvisos.ts'
 
 // LOS ROLES QUE EL SERVIDOR DISTINGUE HOY (migración 20260908040000 y
@@ -109,6 +110,7 @@ export function DashboardPage() {
           {profile?.role === 'admin' ? <TerritorySuggestions /> : null}
           {profile?.role === 'admin' ? <SalidasDeHoyYAyer /> : null}
           {profile?.role === 'admin' ? <TerritoriosPersonalesTerminados /> : null}
+          {profile?.role === 'admin' ? <RenglonErrores /> : null}
         </>
       ) : profile?.role === 'admin' ? <UserAccessPanel /> : null}
     </div>
