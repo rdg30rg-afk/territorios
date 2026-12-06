@@ -357,6 +357,13 @@ export function TerritorioPersonalPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [view, setView] = useState<'pendientes' | 'activos' | 'historial'>('pendientes')
   const [assignmentOpen, setAssignmentOpen] = useState(false)
+  // Rechazar y devolver se confirman en una hoja propia, no en el cartel del
+  // navegador: ahí se lee a quién afecta y, al devolver, se escribe el motivo.
+  const [confirmando, setConfirmando] = useState<{
+    reservation: PersonalTerritoryReservation
+    action: 'rechazar' | 'devolver'
+  } | null>(null)
+  const cerrarConfirmacion = useCallback(() => setConfirmando(null), [])
   const [progress, setProgress] = useState<Map<string, TerritoryProgress>>(() => new Map())
   const [lastMarks, setLastMarks] = useState<Map<string, string>>(() => new Map())
   const [progressError, setProgressError] = useState<string | null>(null)
@@ -665,7 +672,7 @@ export function TerritorioPersonalPage() {
         const activeText = reservation
           ? reservation.assigned_to
             ? ` — activo para ${profileDisplay(reservation.assigned_to, profilesById)}`
-            : ' — activo, beneficiario pendiente de vincular'
+            : ' — activo, sin persona vinculada'
           : ''
 
         return {
@@ -680,7 +687,7 @@ export function TerritorioPersonalPage() {
 
   const profileOptions = useMemo(
     () => [
-      { valor: '', texto: 'Elegir perfil activo' },
+      { valor: '', texto: 'Elegir persona' },
       ...activeProfiles.map((item) => ({
         valor: item.id,
         texto: profileOptionText(item, activeProfiles),
@@ -700,7 +707,7 @@ export function TerritorioPersonalPage() {
   const actionSuccessMessage = (action: ReservationAction) => {
     if (action === 'aprobar') return 'Solicitud aprobada y territorio asignado.'
     if (action === 'rechazar') return 'Solicitud rechazada y motivo guardado.'
-    if (action === 'vincular') return 'Persona vinculada a la reserva legacy.'
+    if (action === 'vincular') return 'Persona vinculada a la reserva antigua.'
     return 'Territorio devuelto y movimiento guardado en el historial.'
   }
 
@@ -714,6 +721,7 @@ export function TerritorioPersonalPage() {
   const handleReservationAction = async (
     reservation: PersonalTerritoryReservation,
     action: Exclude<ReservationAction, 'vincular'>,
+    confirmado = false,
   ) => {
     if (!client || !canManagePersonalTerritories || isSaving) return
 
@@ -726,7 +734,7 @@ export function TerritorioPersonalPage() {
 
       if (!assignedTo || !activeProfileIds.has(assignedTo)) {
         setError(
-          'Elegí un perfil activo como beneficiario. No se puede aprobar por el nombre escrito en la solicitud.',
+          'Elegí a quién se le da el territorio. No se puede aprobar por el nombre escrito en la solicitud.',
         )
         setMessage(null)
         return
@@ -739,26 +747,11 @@ export function TerritorioPersonalPage() {
       return
     }
 
-    if (action === 'rechazar') {
-      const quien = profileDisplay(reservation.requested_by, profilesById)
-      if (
-        !window.confirm(
-          `¿Rechazás el pedido de ${quien}? Esta decisión queda en el historial.`,
-        )
-      ) {
-        return
-      }
-    }
-
-    if (action === 'devolver') {
-      const quien = profileDisplay(reservation.assigned_to, profilesById)
-      if (
-        !window.confirm(
-          `¿Devolvés el territorio de ${quien}? Deja de estar reservado a su nombre.`,
-        )
-      ) {
-        return
-      }
+    if ((action === 'rechazar' || action === 'devolver') && !confirmado) {
+      setError(null)
+      setMessage(null)
+      setConfirmando({ reservation, action })
+      return
     }
 
     if (note.length > 2000) {
@@ -801,6 +794,13 @@ export function TerritorioPersonalPage() {
     }
   }
 
+  const confirmarAccion = () => {
+    if (!confirmando) return
+    const { reservation, action } = confirmando
+    setConfirmando(null)
+    void handleReservationAction(reservation, action, true)
+  }
+
   const handleLinkLegacy = async (reservation: PersonalTerritoryReservation) => {
     if (
       !client ||
@@ -816,7 +816,7 @@ export function TerritorioPersonalPage() {
     const note = decisionNotes[reservation.id]?.trim() ?? ''
 
     if (!assignedTo || !activeProfileIds.has(assignedTo)) {
-      setError('Elegí un perfil activo para vincular esta reserva antigua.')
+      setError('Elegí a la persona para vincular esta reserva antigua.')
       setMessage(null)
       return
     }
@@ -867,7 +867,7 @@ export function TerritorioPersonalPage() {
     const note = manualNote.trim()
 
     if (!selectedTerritory || !manualAssignedTo) {
-      setError('Elegí un territorio y un perfil activo para crear la asignación.')
+      setError('Elegí un territorio y una persona para crear la asignación.')
       setMessage(null)
       return
     }
@@ -947,15 +947,49 @@ export function TerritorioPersonalPage() {
     )
   }
 
+  const confirmandoTerritorio = confirmando
+    ? rotuloTerritorio(territoriesById.get(confirmando.reservation.territory_id)?.name)
+    : ''
+  const confirmandoPersona = confirmando
+    ? profileDisplay(
+        confirmando.action === 'rechazar'
+          ? confirmando.reservation.requested_by
+          : confirmando.reservation.assigned_to,
+        profilesById,
+      )
+    : ''
+
   return (
-    <div className="page">
+    <div className="page personal-pagina">
+      {/* Título, pestañas y buscador en una sola franja. Antes eran tres
+          bloques apilados (encabezado con bajada, pestañas y un panel entero
+          para el buscador) antes de llegar a la primera fila. */}
       <section className="page-header">
-        <div>
-          <p className="eyebrow">Administración</p>
-          <h2>Territorio Personal</h2>
-          <p className="lead">
-            Resolvé pedidos y asigná territorios; cada decisión queda en el historial.
-          </p>
+        <h2>Territorio personal</h2>
+        <div className="personal-cabecera-controles">
+          <div className="segmentado personal-tabs" role="tablist" aria-label="Territorios personales">
+            <button type="button" role="tab" aria-selected={view === 'pendientes'} onClick={() => setView('pendientes')}>
+              <Icono nombre="pendiente" tamaño={18} />
+              Pendientes ({pendingReservations.length})
+            </button>
+            <button type="button" role="tab" aria-selected={view === 'activos'} onClick={() => setView('activos')}>
+              <Icono nombre="completo" tamaño={18} />
+              Activos ({activeReservations.length})
+            </button>
+            <button type="button" role="tab" aria-selected={view === 'historial'} onClick={() => setView('historial')}>
+              <Icono nombre="historial" tamaño={18} />
+              Historial
+            </button>
+          </div>
+          <label className="module-search-field personal-buscar">
+            <span className="sr-only">Buscar en territorios personales</span>
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Territorio, persona o nota"
+            />
+          </label>
         </div>
       </section>
 
@@ -971,46 +1005,12 @@ export function TerritorioPersonalPage() {
           </div>
         ) : null}
 
-        <div className="segmentado personal-tabs" role="tablist" aria-label="Territorios personales">
-          <button type="button" role="tab" aria-selected={view === 'pendientes'} onClick={() => setView('pendientes')}>
-            <Icono nombre="pendiente" tamaño={18} />
-            Pendientes ({pendingReservations.length})
-          </button>
-          <button type="button" role="tab" aria-selected={view === 'activos'} onClick={() => setView('activos')}>
-            <Icono nombre="completo" tamaño={18} />
-            Activos ({activeReservations.length})
-          </button>
-          <button type="button" role="tab" aria-selected={view === 'historial'} onClick={() => setView('historial')}>
-            <Icono nombre="historial" tamaño={18} />
-            Historial
-          </button>
-        </div>
-
-        <section className="panel module-registry-panel">
-          <div className="module-registry-toolbar">
-            <label className="module-search-field">
-              <span className="sr-only">Buscar en territorios personales</span>
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Territorio, persona o nota"
-              />
-            </label>
-          </div>
-        </section>
-
         {isLoading ? (
-          <div className="status-card">Cargando territorios, perfiles y movimientos...</div>
+          <div className="status-card">Cargando territorios, personas y movimientos…</div>
         ) : (
           <>
             <section className="panel module-registry-panel" hidden={view !== 'pendientes'}>
-              <div className="module-registry-toolbar">
-                <div>
-                  <p className="eyebrow">Bandeja</p>
-                  <h3>Solicitudes pendientes</h3>
-                </div>
-              </div>
+              <h3 className="sr-only">Solicitudes pendientes</h3>
 
               {filteredPendingReservations.length === 0 ? (
                 <Vacio
@@ -1038,18 +1038,17 @@ export function TerritorioPersonalPage() {
                     return (
                       <article key={reservation.id} className="personal-reservation-card">
                         <div>
-                          <span className="status-pill status-pendiente">Solicitud pendiente</span>
                           <strong>{territoryName}</strong>
+                          <p>
+                            Lo pide {requestedByName}
+                            {reservation.requested_by
+                              ? ` · ${groupsByProfile.get(reservation.requested_by) ?? 'Sin grupo'}`
+                              : ''}
+                          </p>
                           {reservation.reserved_for && reservation.reserved_for !== requestedByName ? (
                             <p>Nombre escrito en el pedido: {reservation.reserved_for}</p>
                           ) : null}
-                          <small>
-                            Solicitó: {requestedByName} · Pedido el{' '}
-                            {formatDateTime(reservation.requested_at)}
-                          </small>
-                          <small>
-                            Grupo: {reservation.requested_by ? groupsByProfile.get(reservation.requested_by) ?? 'Sin grupo' : 'Sin solicitante vinculado'}
-                          </small>
+                          <small>Pedido el {formatDateTime(reservation.requested_at)}</small>
 
                           {ocupadoPor ? (
                             <div className="form-feedback error" role="alert">
@@ -1063,8 +1062,8 @@ export function TerritorioPersonalPage() {
                           ) : null}
                           {requestedProfileIsNotActive ? (
                             <div className="form-feedback error">
-                              El solicitante no tiene un perfil activo disponible. Elegí el beneficiario
-                              manualmente; no se va a asociar por el texto conservado.
+                              Quien lo pidió ya no figura entre las personas activas. Elegí a quién se
+                              le da; no se asocia solo por el nombre escrito.
                             </div>
                           ) : null}
                           {!reservation.requested_by ? (
@@ -1075,9 +1074,9 @@ export function TerritorioPersonalPage() {
 
                           <div className="form-stack">
                             <label>
-                              Beneficiario confirmado
+                              A quién se le da
                               <Desplegable
-                                etiqueta="Elegir perfil activo"
+                                etiqueta="Elegir persona"
                                 valor={selectedBeneficiary}
                                 alElegir={(value) =>
                                   setReservationBeneficiary(reservation.id, value)
@@ -1110,7 +1109,7 @@ export function TerritorioPersonalPage() {
                                 disabled={isSaving || Boolean(ocupadoPor)}
                               >
                                 <Icono nombre="completo" tamaño={18} />
-                                {isSaving ? 'Procesando...' : 'Aprobar'}
+                                {isSaving ? 'Procesando…' : 'Aprobar'}
                               </button>
                               <button
                                 type="button"
@@ -1119,7 +1118,7 @@ export function TerritorioPersonalPage() {
                                 disabled={isSaving}
                               >
                                 <Icono nombre="error" tamaño={18} />
-                                {isSaving ? 'Procesando...' : 'Rechazar'}
+                                {isSaving ? 'Procesando…' : 'Rechazar'}
                               </button>
                             </div>
                           </div>
@@ -1143,27 +1142,21 @@ export function TerritorioPersonalPage() {
               </section>
             ) : null}
 
-            {overdueReservations.length > 0 ? (
-              <section className="panel personal-alert-panel" hidden={view !== 'activos'}>
-                <h3>
-                  {overdueReservations.length === 1
-                    ? '1 territorio activo hace más de un mes'
-                    : `${overdueReservations.length} territorios activos hace más de un mes`}
-                </h3>
-                <p>
-                  {overdueReservations
-                    .map((reservation) => rotuloTerritorio(territoriesById.get(reservation.territory_id)?.name))
-                    .join(', ')}
-                  . El tiempo de cada uno se ve en su tarjeta.
-                </p>
-              </section>
-            ) : null}
-
             <section className="panel module-registry-panel" hidden={view !== 'activos'}>
               <div className="module-registry-toolbar">
                 <div>
-                  <p className="eyebrow">Asignaciones vigentes</p>
-                  <h3>Territorios activos</h3>
+                  <h3 className="sr-only">Territorios activos</h3>
+                  {/* El aviso «N hace más de un mes» era un panel aparte que
+                      repetía los nombres de abajo. Queda la cuenta acá y la
+                      marca en cada fila, donde se decide. */}
+                  <p className="personal-resumen">
+                    {activeReservations.length === 1
+                      ? '1 territorio dado'
+                      : `${activeReservations.length} territorios dados`}
+                    {overdueReservations.length > 0
+                      ? ` · ${overdueReservations.length} hace más de un mes`
+                      : ''}
+                  </p>
                 </div>
                 <button type="button" className="primary-button" onClick={() => setAssignmentOpen(true)}>
                   <Icono nombre="reservar" tamaño={18} />
@@ -1175,15 +1168,16 @@ export function TerritorioPersonalPage() {
                 <Vacio
                   hay={activeReservations.length}
                   sinNada="No hay territorios personales activos."
-                  comoEmpezar="Podés crear una asignación manual cuando tengas un perfil y un territorio confirmados."
+                  comoEmpezar="Con «Asignar territorio» le das uno a una persona."
                   filtrados="Ninguna asignación coincide con la búsqueda."
                 />
               ) : (
-                <div className="personal-reservation-list">
+                <div className="personal-reservation-list personal-filas">
                   {filteredActiveReservations.map((reservation) => {
                     const territoryName =
                       rotuloTerritorio(territoriesById.get(reservation.territory_id)?.name)
                     const days = getReservedDays(reservation.reserved_at)
+                    const vencido = isMonthOld(reservation.reserved_at)
                     const isLegacy = !reservation.assigned_to
                     const selectedBeneficiary = beneficiaryByReservation[reservation.id] ?? ''
                     const avance = progress.get(reservation.territory_id)
@@ -1192,129 +1186,125 @@ export function TerritorioPersonalPage() {
                       : undefined
                     const esMio = Boolean(profile?.id) && reservation.assigned_to === profile?.id
 
+                    // Una fila = qué territorio y desde cuándo · quién lo tiene ·
+                    // cuánto avanzó · qué se puede hacer. Las columnas tienen el
+                    // mismo ancho en todas las filas para leerlas de arriba abajo.
                     return (
-                      <article key={reservation.id} className="personal-reservation-card">
-                        <div>
-                          <span className="status-pill status-activo">
-                            {isLegacy ? 'Activa · revisar vínculo' : 'Activa'}
-                          </span>
+                      <article key={reservation.id} className="personal-reservation-card personal-fila">
+                        <div className="personal-fila-que">
                           <strong className="personal-nombre-largo" title={territoryName}>{territoryName}</strong>
-                          <p>
-                            {isLegacy
-                              ? 'Pendiente de vincular'
-                              : profileDisplay(reservation.assigned_to, profilesById)}
-                          </p>
                           <small>
                             Desde el {formatDate(reservation.reserved_at)}
                             {days === null ? '' : ` · ${days === 1 ? '1 día' : `${days} días`}`}
-                            {' · '}
-                            {progressLoading && !avance
-                              ? 'leyendo lo recorrido…'
-                              : avance
-                                ? `${avance.recorridas} de ${avance.total} ${avance.total === 1 ? 'cuadra' : 'cuadras'}${avance.percent === null ? '' : ` (${avance.percent} %)`}`
-                                : progressError
-                                  ? 'no se pudo leer lo recorrido'
-                                  : 'sin cuadras marcadas'}
                           </small>
-                          <div className="module-table-actions">
-                            <Link
-                              className="ghost-button"
-                              to={`/mapas?territorio=${reservation.territory_id}&vista=cobertura`}
-                            >
-                              <Icono nombre="cobertura" tamaño={18} />
-                              Ver lo marcado
-                            </Link>
-                          </div>
-                          {reservation.assigned_to && !activeProfileIds.has(reservation.assigned_to) ? (
-                            <div className="form-feedback error">
-                              La persona asignada ya no aparece entre los perfiles activos. Revisá el
-                              vínculo; no se reemplaza automáticamente.
-                            </div>
-                          ) : null}
-
-                          {isLegacy ? (
-                            <div className="form-stack">
-                              <label>
-                                Vincular con perfil activo
-                                <Desplegable
-                                  etiqueta="Elegir perfil activo"
-                                  valor={selectedBeneficiary}
-                                  alElegir={(value) =>
-                                    setReservationBeneficiary(reservation.id, value)
-                                  }
-                                  deshabilitado={isSaving || activeProfiles.length === 0}
-                                  opciones={profileOptions}
-                                />
-                              </label>
-                              <label>
-                                Nota de revisión
-                                <textarea
-                                  value={decisionNotes[reservation.id] ?? ''}
-                                  onChange={(event) =>
-                                    setReservationNote(reservation.id, event.target.value)
-                                  }
-                                  placeholder="Opcional; deja constancia de cómo se resolvió la ambigüedad"
-                                  maxLength={2000}
-                                  rows={3}
-                                  disabled={isSaving}
-                                />
-                              </label>
-                              <button
-                                type="button"
-                                className="primary-button"
-                                onClick={() => void handleLinkLegacy(reservation)}
-                                disabled={isSaving}
-                              >
-                                <Icono nombre="persona" tamaño={18} />
-                                {isSaving ? 'Procesando...' : 'Vincular persona'}
-                              </button>
-                            </div>
+                          {vencido ? (
+                            <span className="status-pill status-pendiente">Más de un mes</span>
                           ) : null}
                         </div>
 
-                        <details className="para-revisar-como">
-                          <summary>Más</summary>
+                        <div className="personal-fila-quien">
                           <p>
-                            {ultimaMarca
-                              ? `Última marca: ${haceCuanto(ultimaMarca)}. `
-                              : reservation.assigned_to
-                                ? 'Todavía no marcó nada. '
-                                : ''}
-                            Grupo: {reservation.assigned_to ? groupsByProfile.get(reservation.assigned_to) ?? 'Sin grupo' : 'sin persona vinculada'} · Aprobó: {profileDisplay(reservation.decided_by, profilesById)}
+                            {isLegacy
+                              ? 'Sin persona vinculada'
+                              : profileDisplay(reservation.assigned_to, profilesById)}
                           </p>
-                          <div className="module-table-actions">
-                            {esMio ? (
-                              <Link className="ghost-button" to="/predicacion">
-                                <Icono nombre="marcar" tamaño={18} />
-                                Marcar lo recorrido
-                              </Link>
-                            ) : null}
-                            {!isLegacy ? (
-                              <label>
-                                Motivo de la devolución (opcional)
-                                <textarea
-                                  value={decisionNotes[reservation.id] ?? ''}
-                                  onChange={(event) =>
-                                    setReservationNote(reservation.id, event.target.value)
-                                  }
-                                  placeholder="Por qué se devuelve"
-                                  maxLength={2000}
-                                  rows={2}
-                                  disabled={isSaving}
-                                />
-                              </label>
-                            ) : null}
+                          {reservation.assigned_to ? (
+                            <small>{groupsByProfile.get(reservation.assigned_to) ?? 'Sin grupo'}</small>
+                          ) : null}
+                        </div>
+
+                        <div className="personal-fila-avance">
+                          {avance && avance.percent !== null ? (
+                            <span className="personal-barra" aria-hidden="true">
+                              <i style={{ width: `${Math.max(0, Math.min(100, avance.percent))}%` }} />
+                            </span>
+                          ) : null}
+                          <p>
+                            {progressLoading && !avance
+                              ? 'Leyendo lo recorrido…'
+                              : avance
+                                ? `${avance.recorridas} de ${avance.total} ${avance.total === 1 ? 'cuadra' : 'cuadras'}${avance.percent === null ? '' : ` · ${avance.percent} %`}`
+                                : progressError
+                                  ? 'No se pudo leer lo recorrido'
+                                  : 'Sin cuadras marcadas'}
+                          </p>
+                          {reservation.assigned_to ? (
+                            <small>
+                              {ultimaMarca ? `Última marca ${haceCuanto(ultimaMarca)}` : 'Todavía no marcó nada'}
+                            </small>
+                          ) : null}
+                        </div>
+
+                        <div className="personal-fila-acciones">
+                          {esMio ? (
+                            <Link className="ghost-button" to="/predicacion">
+                              <Icono nombre="marcar" tamaño={18} />
+                              Marcar
+                            </Link>
+                          ) : null}
+                          <Link
+                            className="ghost-button"
+                            to={`/mapas?territorio=${reservation.territory_id}&vista=cobertura`}
+                          >
+                            <Icono nombre="cobertura" tamaño={18} />
+                            Ver lo marcado
+                          </Link>
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => void handleReservationAction(reservation, 'devolver')}
+                            disabled={isSaving}
+                          >
+                            <Icono nombre="mover" tamaño={18} />
+                            Devolver
+                          </button>
+                        </div>
+
+                        {reservation.assigned_to && !activeProfileIds.has(reservation.assigned_to) ? (
+                          <div className="form-feedback error personal-fila-extra">
+                            La persona asignada ya no aparece entre las personas activas. Revisá el
+                            vínculo; no se reemplaza automáticamente.
+                          </div>
+                        ) : null}
+
+                        {isLegacy ? (
+                          <div className="form-stack personal-fila-extra">
+                            <label>
+                              Vincular con una persona
+                              <Desplegable
+                                etiqueta="Elegir persona"
+                                valor={selectedBeneficiary}
+                                alElegir={(value) =>
+                                  setReservationBeneficiary(reservation.id, value)
+                                }
+                                deshabilitado={isSaving || activeProfiles.length === 0}
+                                opciones={profileOptions}
+                              />
+                            </label>
+                            <label>
+                              Nota de revisión
+                              <textarea
+                                value={decisionNotes[reservation.id] ?? ''}
+                                onChange={(event) =>
+                                  setReservationNote(reservation.id, event.target.value)
+                                }
+                                placeholder="Opcional; deja constancia de cómo se resolvió"
+                                maxLength={2000}
+                                rows={2}
+                                disabled={isSaving}
+                              />
+                            </label>
                             <button
                               type="button"
-                              className="secondary-button"
-                              onClick={() => void handleReservationAction(reservation, 'devolver')}
+                              className="primary-button"
+                              onClick={() => void handleLinkLegacy(reservation)}
                               disabled={isSaving}
                             >
-                              <Icono nombre="mover" tamaño={18} />
-                              {isSaving ? 'Procesando...' : 'Devolver'}
+                              <Icono nombre="persona" tamaño={18} />
+                              {isSaving ? 'Procesando…' : 'Vincular persona'}
                             </button>
                           </div>
-                        </details>
+                        ) : null}
                       </article>
                     )
                   })}
@@ -1354,10 +1344,8 @@ export function TerritorioPersonalPage() {
 
             <Modal abierto={assignmentOpen} alCerrar={() => setAssignmentOpen(false)} titulo="Asignar territorio" bajada="Elegí una persona y un territorio disponible.">
             <section>
-                <p className="eyebrow">Nueva asignación</p>
-                <h3>Asignar manualmente</h3>
                 <p>
-                  Usá esta opción para una asignación que no nace de una solicitud. No se puede ocupar un territorio que ya está activo.
+                  Para dar un territorio sin que haya un pedido. No se puede dar uno que ya está activo.
                 </p>
 
                 <form className="form-stack" onSubmit={handleManualAssignment}>
@@ -1373,9 +1361,9 @@ export function TerritorioPersonalPage() {
                   </label>
 
                   <label>
-                    Beneficiario
+                    Persona
                     <Desplegable
-                      etiqueta="Elegir perfil activo"
+                      etiqueta="Elegir persona"
                       valor={manualAssignedTo}
                       alElegir={setManualAssignedTo}
                       deshabilitado={isSaving || activeProfiles.length === 0}
@@ -1407,22 +1395,70 @@ export function TerritorioPersonalPage() {
                     }
                   >
                     <Icono nombre="guardar" tamaño={18} />
-                    {isSaving ? 'Procesando...' : 'Crear asignación'}
+                    {isSaving ? 'Procesando…' : 'Asignar'}
                   </button>
                 </form>
             </section>
             </Modal>
 
-            <section className="panel module-registry-panel" hidden={view !== 'historial'}>
-              <div className="module-registry-toolbar">
-                <div>
-                  <p className="eyebrow">Auditoría</p>
-                  <h3>Historial de decisiones</h3>
+            <Modal
+              abierto={confirmando !== null}
+              alCerrar={cerrarConfirmacion}
+              titulo={confirmando?.action === 'rechazar' ? 'Rechazar el pedido' : 'Devolver el territorio'}
+              bajada={
+                !confirmando
+                  ? undefined
+                  : confirmando.action === 'rechazar'
+                    ? `Es el pedido de ${confirmandoPersona} por ${confirmandoTerritorio}. La decisión queda en el historial.`
+                    : confirmando.reservation.assigned_to
+                      ? `${confirmandoTerritorio} deja de estar a nombre de ${confirmandoPersona} y queda libre para darlo de nuevo.`
+                      : `${confirmandoTerritorio} deja de estar reservado y queda libre para darlo de nuevo.`
+              }
+            >
+              {confirmando ? (
+                <div className="form-stack personal-confirmacion">
+                  {confirmando.action === 'rechazar' ? (
+                    <p>
+                      Motivo que va a leer: «{decisionNotes[confirmando.reservation.id]?.trim() ?? ''}»
+                    </p>
+                  ) : (
+                    <label>
+                      Motivo de la devolución (opcional)
+                      <textarea
+                        value={decisionNotes[confirmando.reservation.id] ?? ''}
+                        onChange={(event) =>
+                          setReservationNote(confirmando.reservation.id, event.target.value)
+                        }
+                        placeholder="Por qué se devuelve"
+                        maxLength={2000}
+                        rows={3}
+                        disabled={isSaving}
+                      />
+                    </label>
+                  )}
+                  <div className="form-actions">
+                    <button type="button" className="secondary-button" onClick={cerrarConfirmacion}>
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className={confirmando.action === 'rechazar' ? 'danger-button' : 'primary-button'}
+                      onClick={confirmarAccion}
+                      disabled={isSaving}
+                    >
+                      <Icono nombre={confirmando.action === 'rechazar' ? 'error' : 'mover'} tamaño={18} />
+                      {confirmando.action === 'rechazar' ? 'Sí, rechazar' : 'Devolver'}
+                    </button>
+                  </div>
                 </div>
-                <span className="status-pill status-inactivo">
-                  {movements.length} movimientos
-                </span>
-              </div>
+              ) : null}
+            </Modal>
+
+            <section className="panel module-registry-panel" hidden={view !== 'historial'}>
+              <h3 className="sr-only">Historial de decisiones</h3>
+              <p className="personal-resumen">
+                {movements.length === 1 ? '1 movimiento' : `${movements.length} movimientos`}, del más nuevo al más viejo
+              </p>
 
               {filteredMovements.length === 0 ? (
                 <Vacio
@@ -1452,12 +1488,12 @@ export function TerritorioPersonalPage() {
                               : `Reserva ${movement.reserva_id}`}
                           </p>
                           <small>
-                            {formatDateTime(movement.created_at)} · Actor:{' '}
+                            {formatDateTime(movement.created_at)} · Lo hizo:{' '}
                             {profileDisplay(movement.actor_id, profilesById)}
                           </small>
                           <small>
                             Estado: {statusText(movement.estado_anterior ?? 'inicio')} →{' '}
-                            {statusText(movement.estado_nuevo)} · Beneficiario:{' '}
+                            {statusText(movement.estado_nuevo)} · Para:{' '}
                             {profileDisplay(movement.assigned_to, profilesById)}
                           </small>
                           {movement.nota ? <p>Nota: {movement.nota}</p> : null}
