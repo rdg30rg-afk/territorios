@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Desplegable } from '../components/Desplegable'
+import { Modal } from '../components/Modal'
 import { useAuth } from '../context/useAuth'
 import { supabase } from '../lib/supabase'
 import { Icono } from '../components/Icono'
@@ -276,6 +277,10 @@ export function ImportacionPage() {
   const [abierto, setAbierto] = useState<string | null>(null)
   const [edicionPendiente, setEdicionPendiente] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  // Lo que se quiso hacer con una decisión a medio escribir. Se confirma en
+  // una hoja propia y recién ahí se ejecuta; antes era el cartel del navegador.
+  const [pasoPendiente, setPasoPendiente] = useState<(() => void) | null>(null)
+  const cerrarPasoPendiente = useCallback(() => setPasoPendiente(null), [])
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState<string | null>(null)
   const corridasGate = useRef(createImportacionRequestGate())
@@ -411,21 +416,25 @@ export function ImportacionPage() {
     return () => listaGate.current.cancel()
   }, [corrida, filtroTipo, filtroEstado, pagina, listaReintento])
 
-  const confirmarNavegacion = useCallback(() => {
+  const pedirPaso = useCallback((seguir: () => void) => {
     if (guardando || decisionGuard.current) {
       setAviso('Esperá a que termine de guardarse la decisión antes de navegar.')
-      return false
+      return
     }
-    if (!edicionPendiente) return true
-    return window.confirm('Hay una decisión sin guardar. Si continuás, se perderá la nota escrita.')
+    if (!edicionPendiente) {
+      seguir()
+      return
+    }
+    setPasoPendiente(() => seguir)
   }, [edicionPendiente, guardando])
 
   const limpiarEdicionY = useCallback((action: ImportacionViewAction) => {
-    if (!confirmarNavegacion()) return
-    setEdicionPendiente(null)
-    setAbierto(null)
-    dispatch(action)
-  }, [confirmarNavegacion])
+    pedirPaso(() => {
+      setEdicionPendiente(null)
+      setAbierto(null)
+      dispatch(action)
+    })
+  }, [pedirPaso])
 
   const cambiarPagina = (nextPage: number) => {
     if (nextPage === pagina) return
@@ -522,16 +531,18 @@ export function ImportacionPage() {
   }
 
   const cambiarAbierto = (id: string) => {
-    if (!confirmarNavegacion()) return
-    setEdicionPendiente(null)
-    setAbierto(abierto === id ? null : id)
+    pedirPaso(() => {
+      setEdicionPendiente(null)
+      setAbierto(abierto === id ? null : id)
+    })
   }
 
   const reintentarLista = () => {
-    if (!confirmarNavegacion()) return
-    setEdicionPendiente(null)
-    setAbierto(null)
-    setListaReintento((value) => value + 1)
+    pedirPaso(() => {
+      setEdicionPendiente(null)
+      setAbierto(null)
+      setListaReintento((value) => value + 1)
+    })
   }
 
   const reintentarResumen = () => {
@@ -752,6 +763,30 @@ export function ImportacionPage() {
           </div>
         )}
       </section>
+
+      <Modal
+        abierto={pasoPendiente !== null}
+        alCerrar={cerrarPasoPendiente}
+        titulo="Hay una decisión sin guardar"
+        bajada="Si continuás, se pierde la nota que escribiste en esa fila."
+      >
+        <div className="form-actions">
+          <button type="button" className="primary-button" onClick={cerrarPasoPendiente}>
+            Volver a la decisión
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => {
+              const seguir = pasoPendiente
+              setPasoPendiente(null)
+              seguir?.()
+            }}
+          >
+            Continuar sin guardar
+          </button>
+        </div>
+      </Modal>
     </div>
   )
 }
@@ -772,6 +807,8 @@ function FilaRegistro({
   onDecidir: (r: Registro, campo: string | null, valor: string | null, nota: string) => void
 }) {
   const [nota, setNota] = useState('')
+  const [confirmandoDescarte, setConfirmandoDescarte] = useState(false)
+  const cerrarDescarte = useCallback(() => setConfirmandoDescarte(false), [])
   const decision = DECISIONES[r.tipo]
   const celdas = celdasConAlgo(r.bruto)
   const errores = r.bruto?.errores_formula ?? []
@@ -878,21 +915,37 @@ function FilaRegistro({
                   type="button"
                   className="danger-button"
                   disabled={guardando}
-                  onClick={() => {
-                    if (
-                      !window.confirm(
-                        '¿Descartás esta fila? Queda fuera de lo operativo, con el motivo que hayas escrito.',
-                      )
-                    ) {
-                      return
-                    }
-                    onDecidir(r, null, null, nota)
-                  }}
+                  onClick={() => setConfirmandoDescarte(true)}
                 >
                   <Icono nombre="eliminar" tamaño={18} />
                   Descartar
                 </button>
               </div>
+
+              <Modal
+                abierto={confirmandoDescarte}
+                alCerrar={cerrarDescarte}
+                titulo="Descartar esta fila"
+                bajada={`${r.pestania}, fila ${r.fila}. Queda fuera de lo operativo${nota.trim() ? `, con este motivo: «${nota.trim()}»` : ', sin motivo escrito'}.`}
+              >
+                <div className="form-actions">
+                  <button type="button" className="secondary-button" onClick={cerrarDescarte}>
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="danger-button"
+                    disabled={guardando}
+                    onClick={() => {
+                      setConfirmandoDescarte(false)
+                      onDecidir(r, null, null, nota)
+                    }}
+                  >
+                    <Icono nombre="eliminar" tamaño={18} />
+                    Sí, descartar
+                  </button>
+                </div>
+              </Modal>
 
               <p className="imp-pie">
                 Se guarda tu decisión, no el dato corregido: al aplicar, el importador vuelve a
