@@ -141,7 +141,11 @@ test('la misma barra para el publicador (pestaña y mapa grande) y para el condu
   assert.match(salida, /<BarraDeMarcado/)
   assert.match(pagina, /<BarraDeMarcado\s+fija/)
   assert.doesNotMatch(pagina, /marcandoAhora/)
-  assert.match(pagina, /contador=\{contadorDeManzanas\(/)
+  // Una sola cuenta de avance en toda la vista: la barra y el mapa grande
+  // muestran la misma frase que las tarjetas (`cuentaDeAvance`).
+  assert.equal((pagina.match(/contador=\{avance\.frase\}/g) ?? []).length, 2)
+  assert.match(pagina, /const avance = useMemo\(\(\) => cuentaDeAvance\(manzanas\.map\(resumenDe\)\)/)
+  assert.doesNotMatch(pagina, /contadorDeManzanas\(|de los metros|avance\.completas|coverageSummary/)
 })
 
 test('cada botón de la barra y de «Volver» lleva icono y palabra', () => {

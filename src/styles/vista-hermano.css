@@ -1174,3 +1174,83 @@
   .vh .cierre-estado-opciones,
   .vh .recorrido-lista > div { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* =============================================================
+   MI TERRITORIO Y PANTALLA GRANDE (diciembre de 2026)
+
+   Quién entra: un publicador de 70 años, parado en una esquina, con sol de
+   frente. Viene a una cosa: decir qué recorrió. Por eso la pestaña es la
+   frase, una barra y UN botón; el mapa es una vista previa que se toca y se
+   agranda, y lo que no es de todos los días (historial, devolver) va al pie.
+   ============================================================= */
+.vh .tarjetaAvance { padding-top: 22px; }
+.vh .tarjetaAvance .barraProgreso { height: 14px; }
+.vh .tarjetaAvance .pieProgreso { font-size: var(--t-body); font-weight: 600; color: #fff; margin: 10px 0 0; }
+.vh .tarjetaAvance.consulta .pieProgreso { color: var(--fg); }
+/* «Guardado»: con tilde y palabra, no solo con el lima. */
+.vh .guardado[hidden] { display: none; }
+.vh .guardado {
+  display: flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 12px 14px;
+  border-radius: 14px; background: var(--lime); color: var(--ink);
+  font-size: var(--t-body); font-weight: 700; line-height: 1.25;
+}
+.vh .guardado svg { flex: 0 0 auto; }
+
+/* La vista previa: todo el mapa es un botón. No se arrastra (adentro de una
+   página que se desplaza, un mapa que agarra el dedo es una trampa) y los
+   controles viven en el mapa grande. */
+.vh .cajaDeMapa.previa { isolation: isolate; }
+.vh .mapaPrevia {
+  position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 10px;
+  display: flex; align-items: flex-end; justify-content: flex-end;
+  border: 0; border-radius: 16px; background: transparent; cursor: pointer;
+}
+.vh .mapaPreviaRotulo {
+  display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 18px;
+  border-radius: 16px; background: var(--ink); color: #fff;
+  font: 600 var(--t-label)/1.15 Urbanist, sans-serif; box-shadow: 0 3px 10px rgba(22, 25, 29, .3);
+}
+.vh .cajaDeMapa.previa .leaflet-control-zoom,
+.vh .cajaDeMapa.previa .leaflet-control.dondeEstoy { display: none; }
+.vh .panelMapa .leyenda { margin-top: 12px; }
+
+/* La lista de manzanas se lee, no se toca: se marca en el mapa grande. */
+.vh .rejilla.soloLectura { list-style: none; margin: 14px 0 0; padding: 0; }
+.vh .rejilla.soloLectura .manzana { cursor: default; text-align: center; }
+
+.vh .pieTerritorio { margin: 0 0 18px; }
+.vh .pieTerritorio .boton.secundario:first-child { margin-top: 0; }
+
+/* La hoja de «¿Devolver el territorio?». El Modal es del panel: acá toma
+   las medidas del teléfono (texto de 16 px o más, toques de 56). */
+.vh .modal { color: var(--fg); font-family: Urbanist, system-ui, sans-serif; }
+.vh .modal .modal-cabecera { align-items: center; }
+.vh .modal .modal-cabecera h3 { font-size: var(--t-lead); font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.vh .modal .modal-cerrar { width: var(--tap); height: var(--tap); border-radius: 16px; }
+.vh .modal .devolverTexto { margin: 0 0 8px; font-size: var(--t-body); line-height: 1.45; color: var(--fg-2); }
+.vh .boton.peligro { background: var(--ink); color: #fff; margin-top: 10px; }
+
+/* ---- tableta parada (720 a 900): la columna respira y el mapa manda ---- */
+@media (min-width: 720px) {
+  .vh .hoja { max-width: 640px; }
+  .vh .barra { padding-inline: max(var(--pad), calc((100% - 600px) / 2)); }
+  .vh .pestanias { padding-inline: max(var(--pad), calc((100vw - 600px) / 2)); }
+  .vh #mapa { height: 55vh; height: 55dvh; min-height: 340px; }
+}
+
+/* ---- desde 900: «Mi territorio» en dos columnas. El mapa a la izquierda,
+   quieto; la frase, el botón y las manzanas a la derecha. «Hoy» y «Salidas»
+   siguen en su columna de lectura: una tarjeta de 1200 px no se lee mejor. */
+@media (min-width: 900px) {
+  .vh .vista.hoja:has(> .miTerritorio) { max-width: 1180px; }
+  .vh .miTerritorio {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr);
+    column-gap: 28px; align-items: start; margin-top: 26px;
+  }
+  .vh .miTerritorio > * { grid-column: 2; min-width: 0; }
+  .vh .miTerritorio > .saludo { margin-top: 0; }
+  .vh .miTerritorio > .panelMapa {
+    grid-column: 1; grid-row: 1 / span 12; position: sticky; top: 96px; margin-bottom: 0;
+  }
+  .vh .miTerritorio #mapa { height: calc(100vh - 330px); height: calc(100dvh - 330px); min-height: 380px; }
+}

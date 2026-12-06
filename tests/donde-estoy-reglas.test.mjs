@@ -96,7 +96,10 @@ test('las coordenadas no salen del teléfono: ni consola, ni reportes, ni base',
 
 test('los tres mapas del hermano tienen «Dónde estoy» y nombres de calle', () => {
   assert.equal((pagina.match(/useDondeEstoy\(\{/g) ?? []).length, 2, 'pestaña y pantalla completa')
-  assert.match(pagina, /\{ubicacionPestania\.control\}/)
+  // El mapa de la pestaña pasó a ser una vista previa que se toca y se
+  // agranda: el botón «Dónde estoy» vive en el mapa grande, no en la previa.
+  assert.doesNotMatch(pagina, /\{ubicacionPestania\.control\}/)
+  assert.match(pagina, /className="mapaPrevia"/)
   assert.match(pagina, /\{ubicacion\.control\}/)
   assert.match(pagina, /activo: vista === 'territorio' && !hoja && !informe/)
   assert.match(pagina, /ponerNombresDeCalles\(L, m\)/)

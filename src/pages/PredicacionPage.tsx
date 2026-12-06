@@ -26,13 +26,12 @@ import { useAuth } from '../context/useAuth'
 import { supabase } from '../lib/supabase'
 import { readAllRows } from '../lib/readAllRows'
 import { latestEventsAt, validAt } from '../lib/coverageHistory'
-import { coverageSummary } from '../lib/coverageSummary'
 import { useCoverageOutbox } from '../lib/useCoverageOutbox'
 import { MENSAJE_FALTA_HABILITAR_ADMIN, type CoverageInput } from '../lib/coverageOutbox'
 import { avisoMarcandoComoAdmin, conOrigenAdmin, esAdminQueMarca, marcaComoAdmin, territorioDeLaDireccion } from '../lib/marcaComoAdmin'
 import {
   DIAS_PARA_INFORMAR, avisosDeRechazo, botonDeTamanio, cerrarRechazo, cuandoDeLaSalida, desdeHaceDias, estadoDeInforme,
-  hora24, leerRechazosCerrados, nombreDeTamanio, quienConduce, resumenDeSoloTipos, rotuloDeLaSalida, rotuloFaltan,
+  hora24, leerRechazosCerrados, nombreDeTamanio, quienConduce, resumenDeSoloTipos, rotuloDeLaSalida,
   salidasSinInformar, siguienteTamanio, tamanioGuardado, textoFaltan, type ResultadoDeSalida,
 } from '../lib/vistaHermanoSalidas'
 import { canMarkSalidaNotHeld, canReportSalida } from '../lib/salidaPermissions'
@@ -69,6 +68,7 @@ import { ElegirTerritorio } from '../components/ElegirTerritorio'
 import { CampoCodigoGrupo } from '../components/CampoCodigoGrupo'
 import { HojaMiGrupo } from '../components/HojaMiGrupo'
 import { Icono } from '../components/Icono'
+import { Modal } from '../components/Modal'
 import { SimboloTerritorios } from '../components/SimboloTerritorios'
 import { AvisoDeshacer } from '../components/AvisoDeshacer'
 import { MarcasPendientes } from '../components/MarcasPendientes'
@@ -95,12 +95,13 @@ import {
 import { estadosEnPantalla } from '../lib/conciliarCobertura'
 import {
   apilar,
-  contadorDeManzanas,
+  cuentaDeAvance,
   desapilar,
   estadoDespuesDeMarcar,
   frasesDeRumbo,
   rumboUnico,
   signoDeEstado,
+  textoDeGuardado,
   vibrarAlMarcar,
 } from '../lib/marcadoFacil'
 import { altoDelMapaMarcando, hayQueEncuadrar, ENCUADRE_CON_FRANJA, ENCUADRE_SIN_FRANJA } from '../lib/encuadreMapa'
@@ -115,7 +116,6 @@ import '../styles/vista-hermano-calle.css'
 import '../styles/vista-hermano-marcado.css'
 import {
   LEYENDA_DE_ESTADOS,
-  avanceDeManzanas,
   estadosALaVista,
   resumirManzana,
   textoDeCuadras,
@@ -901,6 +901,10 @@ export function PredicacionPage() {
   const [informe, setInforme] = useState<{ salida: Salida; action: InformePredicacionAction } | null>(null)
   const [historial, setHistorial] = useState(false)
   const [hojaGrupo, setHojaGrupo] = useState(false)
+  // «Guardado», dicho al tocar «Listo». Se va al volver a marcar.
+  const [guardado, setGuardado] = useState<string | null>(null)
+  const [confirmaDevolver, setConfirmaDevolver] = useState(false)
+  const cerrarDevolver = useCallback(() => setConfirmaDevolver(false), [])
   const [online, setOnline] = useState(() => navigator.onLine)
 
   useEffect(() => {
@@ -925,7 +929,7 @@ export function PredicacionPage() {
 
   // Recuperar una asignación o cambiar de territorio nunca reactiva por sí
   // solo el modo de escritura que se abrió sobre otro contexto.
-  useEffect(() => { setMarcando(false) }, [miTerritorio?.id, asignado, comoAdmin, profile?.id])
+  useEffect(() => { setMarcando(false); setGuardado(null) }, [miTerritorio?.id, asignado, comoAdmin, profile?.id])
 
   // La pantalla no se apaga mientras el mapa propio está a la vista en modo
   // marcar. (El mapa grande solo se abre desde esta misma pestaña.)
@@ -998,20 +1002,9 @@ export function PredicacionPage() {
 
   const estadosEnElMapa = useMemo(() => estadosALaVista(manzanas.map(resumenDe)), [manzanas, resumenDe])
 
-  const avance = useMemo(() => {
-    const resumen = coverageSummary(lados, estados)
-    const { completas, aparte, empezadas, faltan } = avanceDeManzanas(manzanas.map(resumenDe))
-    return {
-      metros: resumen.totalMeters,
-      metrosHechos: resumen.walkedMeters,
-      pct: resumen.percent,
-      estados: resumen.counts,
-      completas,
-      aparte,
-      empezadas,
-      faltan,
-    }
-  }, [manzanas, resumenDe, lados, estados])
+  // Una sola cuenta de avance para toda la vista (título, tarjetas, barra de
+  // marcado y mapa grande): la explica `cuentaDeAvance`, en marcadoFacil.
+  const avance = useMemo(() => cuentaDeAvance(manzanas.map(resumenDe)), [manzanas, resumenDe])
 
   // ----------------------------------------------------------- carga
   useEffect(() => {
@@ -1583,14 +1576,6 @@ export function PredicacionPage() {
     alVolver: () => encuadrarPestania(true),
   })
   const conectarUbicacionPestania = ubicacionPestania.conectar
-  // Al empezar a marcar, el mapa de la pestaña sube a la vista, debajo del encabezado.
-  const enfocarMapaDeLaPestania = useCallback(() => {
-    const caja = cajaMapa.current
-    if (!caja) return
-    const encabezado = document.querySelector<HTMLElement>('.vh .barra')?.offsetHeight ?? 0
-    const arriba = caja.getBoundingClientRect().top + window.scrollY - encabezado - 12
-    window.scrollTo({ top: Math.max(0, arriba), behavior: 'smooth' })
-  }, [])
 
   // Marcando en la pestaña, la barra fija tapaba el final del mapa en un
   // teléfono común (375×740) y, con él, «Dónde estoy» y − +. El mapa se achica
@@ -1715,14 +1700,23 @@ export function PredicacionPage() {
   const rechazadas = cola.events.filter((event) => event.status === 'error')
   const enCamino = cola.events.length - rechazadas.length
 
-  const devolverTerritorio = async () => {
+  // Devolver se pregunta en una hoja propia, con «Cancelar» a la vista. Lo
+  // que impide devolver (marcas sin enviar) se dice antes de preguntar.
+  const reservaParaDevolver = () => {
     const reserva = reservas.find(r => r.status === 'activa' && r.assigned_to === profile?.id && r.territory_id === miTerritorio?.id)
-    if (!supabase || !reserva || devolviendo) return
+    if (!supabase || !reserva || devolviendo) return null
     if (cola.events.some(event => event.territory_id === reserva.territory_id && event.status !== 'error') || cola.error || encolando.current) {
       setAviso('Antes de devolver el territorio, esperá a que se envíen las marcas pendientes.')
-      return
+      window.scrollTo(0, 0)
+      return null
     }
-    if (!window.confirm(`¿Devolver el territorio ${miTerritorio?.name}? Su historial se conserva y dejarás de poder marcarlo.`)) return
+    return reserva
+  }
+  const preguntarDevolver = () => { if (reservaParaDevolver()) setConfirmaDevolver(true) }
+  const devolverTerritorio = async () => {
+    setConfirmaDevolver(false)
+    const reserva = reservaParaDevolver()
+    if (!supabase || !reserva) return
     setDevolviendo(true)
     setMarcando(false)
     try {
@@ -1733,7 +1727,23 @@ export function PredicacionPage() {
       setAviso('Territorio devuelto. El historial se conserva; ahora podés consultarlo sin marcar.')
     } catch {
       setAviso('No pudimos confirmar la devolución. Podés reintentar: no se duplica el movimiento.')
-    } finally { setDevolviendo(false) }
+    } finally { setDevolviendo(false); window.scrollTo(0, 0) }
+  }
+
+  // «Marcar lo que recorrí»: un toque abre el mapa grande ya en modo marcar.
+  const abrirParaMarcar = () => {
+    setGuardado(null)
+    setHoja({ propio: true })
+    setMarcando(true)
+  }
+  // «Listo» (o cerrar el mapa marcando): se termina de marcar, se vuelve a la
+  // pestaña y se dice que quedó. Con marcas en la cola se dice cuántas faltan
+  // enviar, no «Guardado» a secas.
+  const terminarDeMarcar = () => {
+    setGuardado(textoDeGuardado(cola.events.filter((event) => event.status !== 'error').length))
+    setMarcando(false)
+    setHoja(null)
+    window.scrollTo(0, 0)
   }
 
   const escala = { ['--step' as string]: paso.toFixed(2) } as React.CSSProperties
@@ -1799,6 +1809,34 @@ export function PredicacionPage() {
         onReintentar={() => void cola.retry()}
       />
       <AvisoDeshacer marca={enMapa ? reciente : null} onDeshacer={() => void deshacerUltima()} />
+    </>
+  )
+
+  // El título de «Mi territorio» y su frase. Quien no tiene territorio llega
+  // a «Pedir un territorio», no a «Estás mirando, no marcando».
+  const tituloTerritorio = (
+    <>
+      <h1 className="saludo">
+        {asignado ? 'Mi territorio' : comoAdmin ? 'Marcar como administrador' : 'Pedir un territorio'}
+        <span className="sub">
+          {!miTerritorio
+            ? 'Todavía no tenés uno. Elegí cuál querés y pedilo.'
+            : !dibujoListo ? (mapaFallo === miTerritorio.id ? 'No pudimos cargar el mapa.' : 'Cargando el mapa…') : !puedeTrabajar ? `Estás mirando el territorio ${miTerritorio.name}. Todavía no es tuyo.` : sinDibujo
+              ? `El territorio ${miTerritorio.name} todavía no está dibujado.`
+              : avance.faltan === 0
+                ? `Terminaste el territorio ${miTerritorio.name}.`
+                : `${textoFaltan(avance.faltan)} del territorio ${miTerritorio.name}.`}
+        </span>
+      </h1>
+      {miTerritorio && !dibujoListo && mapaFallo === miTerritorio.id && (
+        <button
+          className="boton principal"
+          onClick={() => { setMapaFallo(null); setRevision((value) => value + 1) }}
+        >
+          <Icono nombre="reintentar" tamaño={18} />
+          Volver a intentar
+        </button>
+      )}
     </>
   )
 
@@ -2038,30 +2076,39 @@ export function PredicacionPage() {
                 {!dibujoListo ? 'Cargando el mapa…' : sinDibujo
                   ? 'Todavía no está dibujado en el mapa.'
                   : avance.faltan === 0
-                    ? 'Ya lo recorriste entero.'
-                    : avance.faltan === 1
-                      ? `${textoFaltan(1)}.`
-                      : `${textoFaltan(avance.faltan)}.`}
+                    ? 'Ya lo terminaste.'
+                    : `${textoFaltan(avance.faltan)}.`}
               </p>
-              {!sinDibujo && (
+              {dibujoListo && !sinDibujo && (
                 <>
-                  <div className="barraProgreso sobreClaro">
-                    <i style={{ width: `${avance.pct ?? 0}%` }} />
+                  <div className="barraProgreso sobreClaro" role="img" aria-label={avance.frase}>
+                    <i style={{ width: `${avance.pct}%` }} />
                   </div>
-                  <p className="pieProgreso sobreClaro">
-                    {avance.completas} de {manzanas.length} recorridas · {avance.pct === null ? 'Sin información suficiente' : `${avance.pct}% de los metros`}
-                  </p>
-                  <button className="boton principal tinta" onClick={() => setVista('territorio')}>
-                    <Icono nombre="personal" tamaño={18} />
-                    Ver mi territorio
-                  </button>
+                  <p className="pieProgreso sobreClaro">{avance.frase}</p>
                 </>
+              )}
+              {!sinDibujo && (
+                <button className="boton principal tinta" onClick={() => { setVista('territorio'); window.scrollTo(0, 0) }}>
+                  <Icono nombre="personal" tamaño={18} />
+                  Ver mi territorio
+                </button>
               )}
             </>
           ) : (
-            <p className="sub">
-              Todavía no tenés uno. Podés pedirlo en Mi territorio.
-            </p>
+            <>
+              {/* Antes decía «Podés pedirlo en Mi territorio» y no había por
+                  dónde: el botón lleva a la pestaña, que recibe con «Pedir un
+                  territorio». Acá no se pide nada todavía. */}
+              <p className="sub">
+                {reservas.some((r) => r.status === 'solicitada' && r.requested_by === profile?.id)
+                  ? 'Ya pediste uno. Falta que te lo confirmen.'
+                  : 'Todavía no tenés uno.'}
+              </p>
+              <button className="boton principal tinta" onClick={() => { setVista('territorio'); window.scrollTo(0, 0) }}>
+                <Icono nombre="reservar" tamaño={18} />
+                {reservas.some((r) => r.status === 'solicitada' && r.requested_by === profile?.id) ? 'Ver mi pedido' : 'Pedir un territorio'}
+              </button>
+            </>
           )}
         </section>
       </section>
@@ -2199,37 +2246,20 @@ export function PredicacionPage() {
             <span>{avisoMarcandoComoAdmin(miTerritorio.name)}. Tus marcas quedan a nombre de tu cuenta de administrador.</span>
           </p>
         )}
-        <h1 className="saludo">
-          {asignado ? 'Mi territorio' : comoAdmin ? 'Marcar como administrador' : 'Consultar territorio'}
-          <span className="sub">
-            {!miTerritorio
-              ? 'Todavía no tenés uno asignado.'
-              : !dibujoListo ? (mapaFallo === miTerritorio.id ? 'No pudimos cargar el mapa.' : 'Cargando el mapa…') : !puedeTrabajar ? `Territorio ${miTerritorio.name} · Solo consulta` : sinDibujo
-                ? `El territorio ${miTerritorio.name} todavía no está dibujado.`
-                : avance.faltan === 0
-                  ? `Terminaste el territorio ${miTerritorio.name}.`
-                  : `${textoFaltan(avance.faltan)} del territorio ${miTerritorio.name}.`}
-          </span>
-        </h1>
-        {miTerritorio && !dibujoListo && mapaFallo === miTerritorio.id && (
-          <button
-            className="boton principal"
-            onClick={() => { setMapaFallo(null); setRevision((value) => value + 1) }}
-          >
-            <Icono nombre="reintentar" tamaño={18} />
-            Volver a intentar
-          </button>
-        )}
+        {/* El título y la frase. Con el territorio a la vista van adentro de la
+            grilla (en pantalla ancha, a la derecha del mapa). */}
+        {!(miTerritorio && !sinDibujo && puedeTrabajar) && tituloTerritorio}
 
         {!puedeTrabajar && (
           <section className="panel">
-            <h2>Estás mirando, no marcando</h2>
+            <h2>{miTerritorio ? `Territorio ${miTerritorio.name}` : 'Elegí cuál querés'}</h2>
             <p className="sub">
-              Este territorio no está asignado a tu cuenta. Podés mirarlo, pero{' '}
-              <strong>solo mirarlo</strong>: para marcar lo que recorriste tiene que ser tuyo.
+              {miTerritorio
+                ? 'Lo podés mirar. Para marcar lo que recorras tiene que ser tuyo: pedilo.'
+                : 'Elegí un territorio de la lista y pedilo.'}
             </p>
             <ElegirTerritorio
-              etiqueta="Mirar el territorio"
+              etiqueta="Territorio"
               valorId={miTerritorio?.id ?? null}
               territorios={territorios.map((t) => ({
                 id: t.id,
@@ -2271,7 +2301,7 @@ export function PredicacionPage() {
                   onClick={() => void solicitarTerritorio()}
                 >
                   <Icono nombre="reservar" tamaño={18} />
-                  {solicitando ? 'Enviando…' : `Pedir este territorio`}
+                  {solicitando ? 'Enviando…' : `Pedir el territorio ${miTerritorio.name}`}
                 </button>
               ))}
           </section>
@@ -2291,104 +2321,57 @@ export function PredicacionPage() {
         )}
 
         {miTerritorio && !sinDibujo && (
-          <>
-            <section className={puedeTrabajar ? 'tarjeta' : 'tarjeta consulta'}>
-              <p className="rotulo">{asignado ? 'Tu territorio' : comoAdmin ? 'Marcás como administrador' : 'Solo consulta'}</p>
-              <p className="numeroGrande">{miTerritorio.name}</p>
-              {puedeTrabajar ? (
-                <>
-                  <div className="cifras">
-                    <div>
-                      <span>Manzanas</span>
-                      <strong>{manzanas.length}</strong>
-                    </div>
-                    <div>
-                      <span>Recorridas</span>
-                      <strong>{avance.completas}</strong>
-                    </div>
-                    <div>
-                      <span>{rotuloFaltan(avance.faltan)}</span>
-                      <strong>{avance.faltan}</strong>
-                    </div>
-                  </div>
-                  <div className="barraProgreso">
-                    <i style={{ width: `${avance.pct ?? 0}%` }} />
-                  </div>
-                  <p className="pieProgreso">
-                    {avance.completas} de {manzanas.length} recorridas
-                    {avance.empezadas ? ` · ${avance.empezadas} empezada${avance.empezadas > 1 ? 's' : ''}` : ''}
-                    {avance.aparte ? ` · ${avance.aparte} con cuadras aparte` : ''} ·{' '}
-                    {avance.pct === null ? 'Sin información suficiente' : `${avance.pct}% de los metros`}
-                  </p>
-                  <p className="sub">Cuadras: {avance.estados.sin_dato} sin dato · {avance.estados.no_accesible} no accesibles · {avance.estados.revisitar} para revisitar.</p>
-                </>
-              ) : avance.pct !== null ? (
-                <p className="sub">Así está hoy: {avance.completas} de {manzanas.length} manzanas recorridas.</p>
-              ) : null}
-              <button className="boton principal" onClick={() => setHoja({ propio: true })}>
-                <Icono nombre="territorios" tamaño={18} />
-                Abrir el mapa en grande
-              </button>
-              {puedeMarcar && (
-                <button
-                  className={marcando ? 'boton botonListo' : 'boton botonMarcar'}
-                  onClick={() => {
-                    if (marcando && cola.events.length) setAviso('Saliste del modo marcar. Las marcas pendientes siguen guardadas en este dispositivo.')
-                    // Al empezar, el mapa sube a la vista (lo pidió la persona
-                    // con este toque): ya no hay que buscarlo dos pantallas abajo.
-                    if (!marcando) window.setTimeout(() => enfocarMapaDeLaPestania(), 80)
-                    setMarcando((v) => !v)
-                  }}
+          <div className={puedeTrabajar ? 'miTerritorio' : 'miTerritorio consulta'}>
+            {puedeTrabajar && tituloTerritorio}
+            {/* La frase de arriba, una barra y UNA acción: marcar. Lo demás
+                (cifras, porcentaje de metros, cuadras sin dato) no cambiaba
+                ninguna decisión de quien está parado en la esquina. */}
+            {dibujoListo && (
+              <section className={puedeTrabajar ? 'tarjeta tarjetaAvance' : 'tarjeta consulta tarjetaAvance'}>
+                <div
+                  className={puedeTrabajar ? 'barraProgreso' : 'barraProgreso sobreClaro'}
+                  role="img"
+                  aria-label={avance.frase}
                 >
-                  <Icono nombre={marcando ? 'completo' : 'marcar'} tamaño={18} />
-                  {marcando ? 'Listo, terminé de marcar' : 'Empezar a marcar lo que recorrí'}
-                </button>
-              )}
-              {editando && (
-                <p className="avisoMarcando" role="status">
-                  <Icono nombre="marcar" tamaño={22} />
-                  <span>Estás marcando: cada toque en el mapa se guarda. Cuando termines, apretá «Listo».</span>
+                  <i style={{ width: `${avance.pct}%` }} />
+                </div>
+                <p className={puedeTrabajar ? 'pieProgreso' : 'pieProgreso sobreClaro'}>{avance.frase}</p>
+                {/* Siempre vive (vacía no ocupa lugar): un role="status" que
+                    aparece junto con su texto no se anuncia. */}
+                <p className="guardado" role="status" hidden={!guardado}>
+                  <Icono nombre="completo" tamaño={22} />
+                  <span>{guardado}</span>
                 </p>
-              )}
-              {puedeTrabajar ? (
-                <button className="boton secundario" onClick={() => setHistorial(true)}>
-                  <Icono nombre="historial" tamaño={18} />
-                  Historial
-                </button>
-              ) : null}
-              {asignado && <button className="boton secundario" disabled={devolviendo || cola.sending} onClick={() => void devolverTerritorio()}>
-                <Icono nombre="mover" tamaño={18} />
-                {devolviendo ? 'Devolviendo…' : 'Devolver territorio'}
-              </button>}
-            </section>
-
-            <section className="panel">
-              <h2>Dónde queda</h2>
-              <p className="sub">
-                {editando ? (
-                  <>
-                    Tocá una manzana para marcarla, o pasá a <strong>Por cuadra</strong> si hiciste
-                    una sola calle.
-                  </>
-                ) : puedeMarcar ? (
-                  <>
-                    Las verdes ya las recorriste. Para cambiar algo, tocá{' '}
-                    <strong>Empezar a marcar lo que recorrí</strong>.
-                  </>
-                ) : (
-                  <>Las verdes tienen recorrido informado. Este territorio es de mirar.</>
+                {puedeMarcar && (
+                  <button className="boton principal" onClick={abrirParaMarcar}>
+                    <Icono nombre="marcar" tamaño={20} />
+                    Marcar lo que recorrí
+                  </button>
                 )}
-              </p>
-              {/* El estado y «manzana o cuadra» se eligen en la barra de
-                  marcado, fija abajo y siempre a la vista mientras se marca. */}
+              </section>
+            )}
+
+            <section className="panel panelMapa">
               {/* Cómo va el guardado del mapa para usar sin señal. Solo en el
                   territorio propio: el de consulta no se guarda. */}
               {asignado && (
                 <EstadoMapaSinSenal estado={mapaSinSenal.estado} onReintentar={mapaSinSenal.reintentar} />
               )}
-              <div className="cajaDeMapa">
+              {/* Vista previa: no se arrastra ni se marca acá. Se toca y se
+                  abre el mapa grande, que es donde están los controles. */}
+              <div className="cajaDeMapa previa">
                 <div id="mapa" ref={cajaMapa} />
-                {ubicacionPestania.control}
+                <button
+                  type="button"
+                  className="mapaPrevia"
+                  aria-label={`Agrandar el mapa del territorio ${miTerritorio.name}`}
+                  onClick={() => setHoja({ propio: true })}
+                >
+                  <span className="mapaPreviaRotulo">
+                    <Icono nombre="territorios" tamaño={20} />
+                    Agrandar el mapa
+                  </span>
+                </button>
               </div>
               {/* En el mapa el estado lo lleva el color y nada mas. Abajo va
                   dicho con palabras, que es la regla 3: una muestra y una
@@ -2396,42 +2379,67 @@ export function PredicacionPage() {
               <LeyendaDeEstados claves={estadosEnElMapa} />
             </section>
 
-            <section className="panel">
-              <h2>{puedeMarcar ? 'Tus manzanas' : 'Las manzanas'}</h2>
-              <p className="sub">
-                {editando
-                  ? 'Elegí abajo qué marcás y tocá la manzana o cuadra. Repetir el mismo estado no desmarca; para sacar una marca tocá «Quitar».'
-                  : puedeMarcar
-                    ? 'Para cambiar algo, tocá “Empezar a marcar lo que recorrí” arriba.'
-                    : 'Así está este territorio hoy.'}
-              </p>
-              <div className="rejilla">
+            <section className="panel panelManzanas">
+              <h2>{puedeTrabajar ? 'Tus manzanas' : 'Las manzanas'}</h2>
+              <ul className="rejilla soloLectura">
                 {manzanas.map((mz) => {
                   const r = resumenDe(mz)
                   const completa = r.tipo === 'completa'
                   const media = r.tipo === 'media'
                   const aparte = r.tipo === 'aparte'
                   return (
-                    <button
+                    <li
                       key={mz.id}
                       className={`manzana${completa ? ' hecha' : ''}${media ? ' media' : ''}${aparte ? ` aparte ${r.aparte === 'revisitar' ? 'revisitar' : 'noaccesible'}` : ''}`}
-                      aria-pressed={completa}
-                      disabled={!editando}
-                      onClick={() => marcarManzana(mz)}
                     >
                       {mz.label}
                       <small>{completa
                         ? <><Icono nombre="completo" tamaño={15} /> hecha</>
                         : aparte
                           ? <>{r.aparte === 'revisitar' ? '↻ ' : '✕ '}{textoDeCuadras(r)}</>
-                          : media ? textoDeCuadras(r) : 'te falta'}</small>
-                    </button>
+                          : media ? textoDeCuadras(r) : puedeTrabajar ? 'te falta' : 'sin marcar'}</small>
+                    </li>
                   )
                 })}
-              </div>
+              </ul>
             </section>
-          </>
+
+            {/* Lo que no es de todos los días va al pie: mirar qué se marcó y
+                devolver. Devolver pregunta antes, en su propia hoja. */}
+            {puedeTrabajar && (
+              <div className="pieTerritorio">
+                <button className="boton secundario" onClick={() => setHistorial(true)}>
+                  <Icono nombre="historial" tamaño={18} />
+                  Historial
+                </button>
+                {asignado && (
+                  <button className="boton secundario" disabled={devolviendo || cola.sending} onClick={preguntarDevolver}>
+                    <Icono nombre="mover" tamaño={18} />
+                    {devolviendo ? 'Devolviendo…' : 'Devolver territorio'}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         )}
+        <Modal
+          abierto={confirmaDevolver}
+          alCerrar={cerrarDevolver}
+          titulo={`¿Devolver el territorio ${miTerritorio?.name ?? ''}?`}
+        >
+          <p className="devolverTexto">
+            Dejás de poder marcarlo y queda libre para otro hermano. Lo que marcaste no se pierde: queda en el historial.
+          </p>
+          <div className="devolverBotones">
+            <button type="button" className="boton secundario" onClick={cerrarDevolver}>
+              No, me lo quedo
+            </button>
+            <button type="button" className="boton peligro" onClick={() => void devolverTerritorio()}>
+              <Icono nombre="mover" tamaño={18} />
+              Sí, devolver el territorio
+            </button>
+          </div>
+        </Modal>
       </section>
 
       {/* Avisos de la calle: sin señal, marcas pendientes y deshacer. Con el
@@ -2451,11 +2459,8 @@ export function PredicacionPage() {
           alElegirModo={setModoMarcar}
           puedeDeshacer={hayParaDeshacer}
           onDeshacer={deshacerUltima}
-          contador={contadorDeManzanas(manzanas.length - avance.faltan, manzanas.length)}
-          onTerminar={() => {
-            if (cola.events.length) setAviso('Saliste del modo marcar. Las marcas pendientes siguen guardadas en este dispositivo.')
-            setMarcando(false)
-          }}
+          contador={avance.frase}
+          onTerminar={terminarDeMarcar}
           avisos={avisosCalle}
           pregunta={preguntaDeLaBarra}
         />
@@ -2510,16 +2515,15 @@ export function PredicacionPage() {
           alTocar={alTocarMapa}
           avisos={avisosCalle}
           pregunta={preguntaDeLaBarra}
-          onCerrar={() => setHoja(null)}
+          // Cerrar el mapa marcando es terminar: las marcas ya se guardaron
+          // con cada toque, y se dice igual que con «Listo».
+          onCerrar={() => { if (hoja.propio && editando) terminarDeMarcar(); else setHoja(null) }}
           puedeMarcar={puedeMarcar}
-          onEmpezar={() => setMarcando(true)}
-          onTerminar={() => {
-            if (cola.events.length) setAviso('Saliste del modo marcar. Las marcas pendientes siguen guardadas en este dispositivo.')
-            setMarcando(false)
-          }}
+          onEmpezar={() => { setGuardado(null); setMarcando(true) }}
+          onTerminar={terminarDeMarcar}
           puedeDeshacer={hayParaDeshacer}
           onDeshacer={deshacerUltima}
-          contador={contadorDeManzanas(manzanas.length - avance.faltan, manzanas.length)}
+          contador={avance.frase}
           estadosEnElMapa={estadosEnElMapa}
         />
       )}
