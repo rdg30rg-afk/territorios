@@ -57,3 +57,54 @@ export function seFueDelTerritorio(vista: Caja, territorio: Caja, margen = MARGE
   const lng = (vista.oeste + vista.este) / 2
   return !contiene(agrandar(territorio, margen), lat, lng)
 }
+
+// ------------------------------------------------------------ la franja
+
+/**
+ * Los controles del mapa van en UNA franja, abajo: «Dónde estoy» a la
+ * izquierda y − + a la derecha, a `FRANJA_MARGEN_PX` de los bordes. Nada a
+ * media altura (antes «Dónde estoy» flotaba sobre las manzanas K, J y L).
+ */
+export const FRANJA_ALTO_PX = 56
+export const FRANJA_MARGEN_PX = 12
+/** Aire entre el territorio y lo que lo rodea (el borde del mapa o la franja). */
+export const AIRE_PX = 10
+/** Arriba a la derecha queda el crédito del mapa: un renglón de letra chica. */
+export const CREDITO_ALTO_PX = 18
+
+type Par = [number, number]
+
+/**
+ * El relleno de un encuadre, en píxeles: `[x, y]` de arriba a la izquierda y
+ * de abajo a la derecha. Con franja, abajo se deja libre su alto y su margen:
+ * ningún control tapa una manzana al abrir ni al «Volver al territorio».
+ */
+export function rellenoDeEncuadre(conFranja = true): { arribaIzquierda: Par; abajoDerecha: Par } {
+  if (!conFranja) return { arribaIzquierda: [AIRE_PX, AIRE_PX], abajoDerecha: [AIRE_PX, AIRE_PX] }
+  return {
+    arribaIzquierda: [AIRE_PX, AIRE_PX + CREDITO_ALTO_PX],
+    abajoDerecha: [AIRE_PX, FRANJA_MARGEN_PX + FRANJA_ALTO_PX + AIRE_PX],
+  }
+}
+
+const conFranja = rellenoDeEncuadre(true)
+
+/** Opciones de `fitBounds` para los mapas con controles (pestaña, grande, historial, conductor). */
+export const ENCUADRE_CON_FRANJA: { paddingTopLeft: Par; paddingBottomRight: Par; animate: false } = {
+  paddingTopLeft: conFranja.arribaIzquierda,
+  paddingBottomRight: conFranja.abajoDerecha,
+  animate: false,
+}
+
+/** Para el mapa chico de una salida, que no tiene controles. */
+export const ENCUADRE_SIN_FRANJA: { padding: Par; animate: false } = { padding: [AIRE_PX, AIRE_PX], animate: false }
+
+/**
+ * ¿Hay que volver a encuadrar cuando la caja del mapa cambia de tamaño
+ * (aparece o se va la barra de marcado, cambia la letra, gira el teléfono)?
+ * Solo si la vista de ahora la puso un encuadre automático: si el hermano
+ * movió o acercó el mapa después, se respeta lo que eligió.
+ */
+export function hayQueReencuadrar(estado: { enCasa: boolean }, caja: { ancho: number; alto: number }): boolean {
+  return estado.enCasa && caja.ancho > 0 && caja.alto > 0
+}

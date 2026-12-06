@@ -7,7 +7,13 @@
  *   ...al crear el mapa:  ubicacion.conectar(m)
  *   ...en el JSX:         {ubicacion.control}
  *
- * El botón va como control de Leaflet arriba a la derecha (lejos del + y −).
+ * El botón va como control de Leaflet ABAJO A LA IZQUIERDA, en la misma franja
+ * que − y + (abajo a la derecha): ningún control queda a media altura, encima
+ * de las manzanas. El cartel de estado va pegado encima del botón. «Estás acá»
+ * con buena señal y el punto a la vista se muestra `CARTEL_FELIZ_MS` y se va
+ * solo (queda el punto azul y el botón con aspecto de activo); buscando, señal
+ * débil, errores, permiso negado y «tu punto quedó fuera de la vista» se
+ * quedan hasta resolverse.
  * El punto azul y el círculo de precisión van en un panel propio que NO se
  * limpia con `capa.clearLayers()` y no toma toques: tocar sobre el punto marca
  * la manzana de abajo. Si el mapa se rearma («Actualizar mapa» del conductor),
@@ -15,8 +21,8 @@
  * GPS.
  *
  * «Volver al territorio» es UNO solo por mapa y vive en esta misma columna,
- * debajo del cartel (antes había dos botones arriba a la derecha, uno encima
- * del otro). Aparece si la vista se fue del territorio (`seFueDelTerritorio`:
+ * justo encima del cartel (antes había dos botones arriba a la derecha, uno
+ * encima del otro). Aparece si la vista se fue del territorio (`seFueDelTerritorio`:
  * el centro quedó fuera del territorio agrandado un 25 %) o si el GPS dice que
  * estás fuera de él.
  *
@@ -42,13 +48,17 @@ import {
   type Lectura,
   type Rect,
 } from './ubicacion'
-import { seFueDelTerritorio, type Caja } from './encuadreMapa'
+import { ENCUADRE_CON_FRANJA, FRANJA_MARGEN_PX, seFueDelTerritorio, type Caja } from './encuadreMapa'
 import { PanelDondeEstoy } from '../components/DondeEstoyPanel'
 
 const PANEL = 'dondeEstoy'
 // Encima de las cuadras (450), los nombres de calle (520) y las letras de manzana (600).
 const PANEL_Z = '640'
 const AZUL = '#1a66d9'
+/** Cuánto se ve «Estás acá» cuando todo anda bien. Después queda el punto. */
+export const CARTEL_FELIZ_MS = 4000
+/** − y + (56 px cada uno, 8 entre los dos) más los márgenes y el aire entre los dos grupos. */
+const ANCHO_PARA_EL_ZOOM_PX = 56 + 8 + 56 + 3 * FRANJA_MARGEN_PX
 
 function entornoDelNavegador() {
   const nav = typeof navigator === 'undefined' ? undefined : navigator
@@ -59,9 +69,9 @@ function entornoDelNavegador() {
   }
 }
 
-function crearCaja(posicion: 'arriba' | 'abajo') {
+function crearCaja() {
   const caja = document.createElement('div')
-  caja.className = posicion === 'abajo' ? 'dondeEstoy abajo' : 'dondeEstoy'
+  caja.className = 'dondeEstoy'
   // Lo que se toca en el control no llega al mapa: ni marca una manzana ni
   // empieza el dibujo con el dedo del conductor.
   L.DomEvent.disableClickPropagation(caja)
@@ -104,7 +114,6 @@ export function useDondeEstoy({
   formas,
   fijo = false,
   alVolver,
-  posicion = 'arriba',
 }: {
   /** El mapa está a la vista. Cuando deja de estarlo se corta el GPS. */
   activo: boolean
@@ -114,15 +123,10 @@ export function useDondeEstoy({
   fijo?: boolean
   /** Qué hace «Volver al territorio» si el mapa tiene su propio encuadre. */
   alVolver?: () => void
-  /**
-   * «abajo»: el botón y el cartel van abajo a la derecha, al alcance del
-   * pulgar (el mapa grande, que tiene la barra debajo y no encima).
-   */
-  posicion?: 'arriba' | 'abajo'
 }) {
   const [ubicacion] = useState(() => crearUbicacion(entornoDelNavegador()))
   const estado = useSyncExternalStore(ubicacion.suscribir, ubicacion.estado, ubicacion.estado)
-  const [caja] = useState(() => (typeof document === 'undefined' ? null : crearCaja(posicion)))
+  const [caja] = useState(() => (typeof document === 'undefined' ? null : crearCaja()))
   const [plataforma] = useState(() =>
     typeof navigator === 'undefined' ? 'otra' : plataformaDe(navigator.userAgent, navigator.maxTouchPoints),
   )
@@ -181,23 +185,36 @@ export function useDondeEstoy({
   const rumboAlTerritorio = estado.lectura && centroTerritorio
     ? rumbo([estado.lectura.lat, estado.lectura.lng], centroTerritorio)
     : null
-  const vista = describirUbicacion(estado, { distancia, plataforma, rumboAlTerritorio, rumboAlPunto })
+  const descripcion = describirUbicacion(estado, { distancia, plataforma, rumboAlTerritorio, rumboAlPunto })
 
-  // «Estás acá» no puede tapar el punto (A): si lo tapa, el mapa se corre lo
-  // justo para que se vea. Un mapa fijo no se mueve.
+  // El estado feliz («Estás acá», buena señal, punto a la vista) no cambia
+  // ninguna decisión después de leerlo: se muestra un rato y se va. Cada toque
+  // en «Dónde estoy» lo vuelve a mostrar.
+  const feliz = descripcion.clase === 'aca' && rumboAlPunto == null
+  const [toques, setToques] = useState(0)
+  const [yaVisto, setYaVisto] = useState<number | null>(null)
+  useEffect(() => {
+    if (!feliz) { setYaVisto(null); return }
+    const reloj = window.setTimeout(() => setYaVisto(toques), CARTEL_FELIZ_MS)
+    return () => window.clearTimeout(reloj)
+  }, [feliz, toques])
+  const vista = feliz && yaVisto === toques ? { ...descripcion, titulo: '', detalle: undefined } : descripcion
+
+  // Ni el cartel ni el botón pueden tapar el punto (A): si lo tapan, el mapa
+  // se corre lo justo para que se vea. Un mapa fijo no se mueve.
   const destapar = useCallback((donde: L.LatLng) => {
     const mapa = mapaRef.current
-    const cartel = caja?.querySelector<HTMLElement>('.dondeEstoyEstado')
-    if (!mapa || fijo || !cartel || !cartel.textContent) return
+    if (!mapa || fijo || !caja) return
     try {
       const marco = mapa.getContainer().getBoundingClientRect()
-      const r = cartel.getBoundingClientRect()
+      const r = caja.getBoundingClientRect()
+      if (!r.width || !r.height) return
       const mover = corrimientoParaDestapar(mapa.latLngToContainerPoint(donde), {
         izquierda: r.left - marco.left,
         arriba: r.top - marco.top,
         derecha: r.right - marco.left,
         abajo: r.bottom - marco.top,
-      })
+      }, 20, parteVisible(mapa))
       if (mover) mapa.panBy(mover, { animate: false })
     } catch {
       // Un mapa sin tamaño todavía no tiene vista.
@@ -264,7 +281,8 @@ export function useDondeEstoy({
       if (fijo && clase !== 'fuera' && mapa.getBounds().contains(donde)) return
       const juntos = anillosAhora.length ? limitesDe(anillosAhora) : L.latLngBounds(donde, donde)
       juntos.extend(donde)
-      mapa.fitBounds(juntos.pad(0.08), { animate: false, maxZoom: 17 })
+      // Con el mismo relleno que todo encuadre: la franja de abajo queda libre.
+      mapa.fitBounds(juntos, { ...ENCUADRE_CON_FRANJA, maxZoom: 17 })
     },
     [fijo],
   )
@@ -274,7 +292,7 @@ export function useDondeEstoy({
     const mapa = mapaRef.current
     const anillosAhora = anillosRef.current
     if (!mapa || !anillosAhora.length) return
-    mapa.fitBounds(limitesDe(anillosAhora).pad(0.08), { animate: false })
+    mapa.fitBounds(limitesDe(anillosAhora), ENCUADRE_CON_FRANJA)
   }, [])
 
   // Llega una lectura: se mueve el punto y, si es la primera después del
@@ -297,6 +315,7 @@ export function useDondeEstoy({
   useEffect(() => () => ubicacion.detener(), [ubicacion])
 
   const tocar = useCallback(() => {
+    setToques((n) => n + 1)
     const actual = ubicacion.estado()
     if (actual.fase === 'ubicada' && actual.lectura && ubicacion.vigilando()) {
       // Ya te sigue: el toque es «volver a mí».
@@ -318,14 +337,20 @@ export function useDondeEstoy({
       }
       if (caja) {
         const Control = L.Control.extend({ onAdd: () => caja, onRemove: () => {} })
-        new Control({ position: posicion === 'abajo' ? 'bottomright' : 'topright' }).addTo(mapa)
+        new Control({ position: 'bottomleft' }).addTo(mapa)
       }
       // El cartel nunca más alto que el mapa: si no entra, se desliza adentro
-      // (con «Muy grande» el de permiso negado se cortaba 135 px, A).
+      // (con «Muy grande» el de permiso negado se cortaba 135 px, A). Y nunca
+      // tan ancho que toque a − y +: en un mapa angosto «Dónde estoy» pasa a
+      // dos renglones antes que encimarse.
       const medir = () => {
         if (!caja) return
-        const alto = mapa.getSize().y
+        const { x: ancho, y: alto } = mapa.getSize()
         caja.style.maxHeight = alto > 40 ? `${alto - 20}px` : ''
+        if (ancho > 0) {
+          caja.style.setProperty('--ancho-mapa', `${ancho}px`)
+          caja.style.setProperty('--ancho-boton', `${Math.max(96, ancho - ANCHO_PARA_EL_ZOOM_PX)}px`)
+        }
       }
       medir()
       mapa.on('moveend zoomend', mirarSiSeFue)
@@ -342,12 +367,18 @@ export function useDondeEstoy({
       pintar()
       mirarSiSeFue()
     },
-    [caja, pintar, mirarSiSeFue, mirarElPunto, posicion],
+    [caja, pintar, mirarSiSeFue, mirarElPunto],
   )
 
   const control = caja
     ? createPortal(
-        <PanelDondeEstoy vista={vista} volver={vista.volver || lejos} onTocar={tocar} onVolver={volverAlTerritorio} />,
+        <PanelDondeEstoy
+          vista={vista}
+          ubicado={estado.fase === 'ubicada'}
+          volver={vista.volver || lejos}
+          onTocar={tocar}
+          onVolver={volverAlTerritorio}
+        />,
         caja,
       )
     : null

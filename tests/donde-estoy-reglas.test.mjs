@@ -102,29 +102,69 @@ test('los tres mapas del hermano tienen «Dónde estoy» y nombres de calle', ()
   assert.match(pagina, /ponerNombresDeCalles\(L, m\)/)
   // El mapa del conductor ya se arrastra (08-marcado-facil): centra en vos
   // como los otros dos, no encuadra («fijo» era para el mapa que no se movía).
-  assert.match(conductor, /useDondeEstoy\(\{ activo: editing, formas: blocks \}\)/)
+  assert.match(conductor, /useDondeEstoy\(\{ activo: editing, formas: blocks, alVolver: \(\) => \{ cuidado\.current\?\.encuadrar\(\) \} \}\)/)
   assert.match(conductor, /\{ubicacion\.control\}/)
   assert.match(conductor, /ponerNombresDeCalles\(L, map\)/)
 })
 
-// Ronda «después»: el cartel nunca más alto que el mapa, y en el mapa grande
-// «Dónde estoy» y + / − abajo a la derecha (al alcance del pulgar).
+// Ronda «después»: el cartel nunca más alto que el mapa. Limpieza de
+// diciembre: los controles van en UNA franja abajo, en los tres mapas.
 test('el cartel se acota al alto del mapa y se desliza si no entra', () => {
   assert.match(gancho, /caja\.style\.maxHeight = alto > 40 \? `\$\{alto - 20\}px` : ''/)
   assert.match(css, /\.leaflet-control\.dondeEstoy \{[^}]*overflow-y: auto;/)
+  // Ni tan ancho que toque a − y +: en un mapa angosto pasa a dos renglones.
+  assert.match(gancho, /caja\.style\.setProperty\('--ancho-boton'/)
+  assert.match(css, /\.dondeEstoy \.dondeEstoyBoton \{[^}]*max-width: var\(--ancho-boton, none\);/)
 })
 
-test('mapa grande: «Dónde estoy» y + / − abajo a la derecha, avisos arriba', () => {
-  assert.match(pagina, /posicion: 'abajo',/)
-  assert.match(pagina, /ponerZoom\(m, 'bottomright'\)/)
-  assert.match(gancho, /position: posicion === 'abajo' \? 'bottomright' : 'topright'/)
-  assert.match(css, /\.leaflet-control\.dondeEstoy\.abajo \{[^}]*flex-direction: column-reverse;/)
+test('una sola franja de controles abajo: «Dónde estoy» a la izquierda, − + a la derecha, avisos arriba', () => {
+  // Antes «Dónde estoy» flotaba a media altura sobre las manzanas K, J y L, y
+  // en la pestaña y el conductor los controles iban arriba, sobre el territorio.
+  assert.doesNotMatch(codigo(pagina), /posicion: 'abajo'/)
+  assert.doesNotMatch(codigo(gancho), /topright|bottomright|posicion/)
+  assert.match(gancho, /new Control\(\{ position: 'bottomleft' \}\)\.addTo\(mapa\)/)
+  // − y + abajo a la derecha, en los tres mapas (y el del historial).
+  assert.match(pagina, /function ponerZoom\(m: L\.Map\) \{\s+L\.control\.zoom\(\{ position: 'bottomright',/)
+  assert.doesNotMatch(codigo(pagina), /ponerZoom\(m, /)
+  assert.match(conductor, /L\.control\.zoom\(\{ position: 'bottomright',/)
+  assert.doesNotMatch(codigo(pagina + conductor), /position: 'topleft'/)
+  // El crédito sube a la esquina de arriba: abajo quedaba pegado al «−».
+  assert.match(pagina, /m\.attributionControl\.setPosition\('topright'\)/)
+  assert.match(conductor, /map\.attributionControl\.setPosition\('topright'\)/)
+  // El botón abajo, el cartel pegado encima, «Volver al territorio» arriba.
+  assert.match(css, /\.leaflet-control\.dondeEstoy \{[^}]*flex-direction: column-reverse;[^}]*align-items: flex-start;/)
+  // A 12 px de los bordes, igual que − y +.
+  assert.match(css, /\.leaflet-bottom \.leaflet-control\.dondeEstoy \{[^}]*padding: 10px 10px 12px 12px;/)
+  const zoom = leer('src/styles/vista-hermano-marcado.css')
+  assert.match(zoom, /\.vh \.leaflet-bottom \.leaflet-control-zoom\.leaflet-bar \{ margin: 0 12px 12px 0; \}/)
+  // En horizontal, − a la izquierda y + a la derecha, 56 px cada uno y 8 entre los dos.
+  assert.match(zoom, /\.vh \.leaflet-control-zoom\.leaflet-bar \{\s+display: flex; flex-direction: row-reverse; gap: 8px;/)
+  assert.match(zoom, /a\.leaflet-control-zoom-out \{\s+width: 56px; height: 56px;/)
   assert.match(leer('src/styles/vista-hermano-calle.css'), /\.vh \.avisosCalle\.enMapa \{ position: absolute; top: 12px; bottom: auto;/)
+})
+
+test('«Estás acá» se va solo a los 4 s; lo que hay que resolver se queda', () => {
+  assert.match(gancho, /export const CARTEL_FELIZ_MS = 4000/)
+  // Feliz: buena señal y el punto a la vista. Buscando, señal débil, fuera,
+  // errores, permiso negado y «tu punto quedó fuera de la vista» no son felices.
+  assert.match(gancho, /const feliz = descripcion\.clase === 'aca' && rumboAlPunto == null/)
+  assert.match(gancho, /window\.setTimeout\(\(\) => setYaVisto\(toques\), CARTEL_FELIZ_MS\)/)
+  assert.match(gancho, /const vista = feliz && yaVisto === toques \? \{ \.\.\.descripcion, titulo: '', detalle: undefined \} : descripcion/)
+  // Cada toque en «Dónde estoy» lo vuelve a mostrar.
+  assert.match(gancho, /const tocar = useCallback\(\(\) => \{\s+setToques\(\(n\) => n \+ 1\)/)
+  // Queda el punto azul y el botón con aspecto de activo: relleno y con el
+  // centro del ícono lleno (no solo color).
+  assert.match(gancho, /ubicado=\{estado\.fase === 'ubicada'\}/)
+  assert.match(panel, /data-ubicado=\{ubicado \? 'si' : undefined\}/)
+  assert.match(panel, /\{ubicado \? <circle cx="12" cy="12" r="4" fill="currentColor" \/> : null\}/)
+  assert.match(css, /\.dondeEstoyBoton\[data-ubicado='si'\] \{ background: #1a66d9; color: #ffffff; \}/)
 })
 
 test('el punto fuera de la vista y el cartel que lo tapa se miran en el gancho', () => {
   assert.match(gancho, /mapa\.on\('moveend zoomend resize', mirarElPunto\)/)
   assert.match(gancho, /corrimientoParaDestapar\(/)
   assert.match(gancho, /describirUbicacion\(estado, \{ distancia, plataforma, rumboAlTerritorio, rumboAlPunto \}\)/)
+  // Ni el cartel ni el botón: se mira la caja entera, y se corre hacia donde se siga viendo.
+  assert.match(gancho, /\}, 20, parteVisible\(mapa\)\)/)
   assert.match(panel, /vista\.signo \?\? SIGNO\[vista\.clase\]/)
 })

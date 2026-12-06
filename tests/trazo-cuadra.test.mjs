@@ -1,5 +1,13 @@
-// La línea de cada cuadra, corrida en paralelo hacia adentro de su manzana
-// (src/lib/trazoCuadra.ts). Con geometrías REALES: un recorte de la copia de
+// Las dos líneas de cada cuadra, con geometrías REALES.
+//
+// 1. La que se DIBUJA (src/lib/bordeCuadra.ts): una sola línea por lado, sobre
+//    el borde de la manzana, medio grosor hacia adentro, con las esquinas
+//    cerradas. Son los tests del final («una sola línea por lado…»).
+// 2. La que usa el TOQUE para elegir (src/lib/trazoCuadra.ts): corrida en
+//    paralelo unos metros hacia adentro. Hasta diciembre de 2026 también se
+//    dibujaba (más el marco de la manzana: dos líneas por lado).
+//
+// Las geometrías: un recorte de la copia de
 // solo lectura de la base (tests/fixtures/trazo-cuadra-manzanas.json, sacado
 // de docs/mapas-hermano-2026-12/datos/). Si la copia entera está a mano, el
 // último test la recorre completa.
@@ -8,6 +16,8 @@ import test from 'node:test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { trazoCuadra, trazoDeLado, corridaDeManzana, medirTrazo, CORRIDA_MAX_M } from '../src/lib/trazoCuadra.ts'
+import { ladoSobreElBorde, marcoDeManzana, bordeDeLado } from '../src/lib/bordeCuadra.ts'
+import { grosorTrazo, metrosPorPixel } from '../src/lib/estiloTrazo.ts'
 import { puntoEnPoligono } from '../src/lib/elegirCuadra.ts'
 
 const fixture = JSON.parse(fs.readFileSync(new URL('./fixtures/trazo-cuadra-manzanas.json', import.meta.url), 'utf8'))
@@ -184,6 +194,160 @@ test('con GeoJSON: devuelve [lat, lng] y la segunda vez la misma línea (no reca
   assert.notEqual(trazoDeLado({ ...poligono }, linea), a)
 })
 
+// ------------------------------------------------- una sola línea por lado
+
+// Medio grosor de una cuadra marcada, en metros, con el territorio entero
+// (zoom 16), a media distancia (17,5) y de cerca (19): lo que pide el dibujo.
+const CORRIDAS = [16, 17.5, 19].map((z) => (grosorTrazo(z, 'recorrido') / 2) * metrosPorPixel(z, -31.54))
+const xyDe = ([la, ln]) => [ln * KX, la * KY]
+function distanciaAlBorde(p, ring) {
+  const q = xyDe(p), r = ring.map(xyDe)
+  let d = Infinity
+  for (let i = 0; i < r.length; i++) {
+    const a = r[i], b = r[(i + 1) % r.length]
+    const abx = b[0] - a[0], aby = b[1] - a[1], l2 = abx * abx + aby * aby
+    const t = l2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * abx + (q[1] - a[1]) * aby) / l2)) : 0
+    d = Math.min(d, Math.hypot(q[0] - a[0] - abx * t, q[1] - a[1] - aby * t))
+  }
+  return d
+}
+/** Puntos a lo largo de una línea, cada medio metro. */
+function muestras(linea) {
+  const r = []
+  for (let i = 1; i < linea.length; i++) {
+    const n = Math.max(1, Math.ceil(metros(linea[i - 1], linea[i]) / 0.5))
+    for (let k = i === 1 ? 0 : 1; k <= n; k++) r.push([linea[i - 1][0] + ((linea[i][0] - linea[i - 1][0]) * k) / n, linea[i - 1][1] + ((linea[i][1] - linea[i - 1][1]) * k) / n])
+  }
+  return r
+}
+/** Las invariantes del dibujo nuevo para una manzana. Devuelve cuántas esquinas miró. */
+function revisarBorde(nombre, ring, lados, corrida, mal) {
+  const lineas = lados.map((pts) => ladoSobreElBorde(ring, pts, corrida))
+  lineas.forEach((linea, i) => {
+    if (linea.length < 2) mal.cortas.push(`${nombre} cuadra ${i}`)
+    // Nunca fuera de su manzana: el trazo va de la línea medio grosor para
+    // cada lado, así que con la línea adentro no sale más que medio grosor.
+    for (const p of muestras(linea)) if (!adentro(p, ring) && distanciaAlBorde(p, ring) > 0.02) { mal.afuera.push(`${nombre} cuadra ${i}`); break }
+    // Y va SOBRE el borde, no unos metros adentro como antes.
+    const lejos = Math.max(...linea.map((p) => distanciaAlBorde(p, ring)))
+    if (lejos > 4 * corrida + 0.3) mal.lejos.push(`${nombre} cuadra ${i}: ${lejos.toFixed(2)} m`)
+  })
+  let esquinas = 0
+  for (let i = 0; i < lados.length; i++) for (let j = i + 1; j < lados.length; j++) {
+    for (const [pa, ta] of [[lados[i][0], lineas[i][0]], [lados[i].at(-1), lineas[i].at(-1)]]) {
+      for (const [pb, tb] of [[lados[j][0], lineas[j][0]], [lados[j].at(-1), lineas[j].at(-1)]]) {
+        if (metros(pa, pb) > 0.05) continue
+        esquinas++
+        // Las dos cuadras de una esquina terminan en el mismo punto.
+        if (metros(ta, tb) > 0.5) mal.abiertas.push(`${nombre} cuadras ${i} y ${j}: ${metros(ta, tb).toFixed(2)} m`)
+      }
+    }
+  }
+  return esquinas
+}
+const sinFallas = () => ({ cortas: [], afuera: [], lejos: [], abiertas: [] })
+
+test('una sola línea por lado: las cuadras vecinas terminan en el mismo punto y ninguna sale de su manzana', () => {
+  let esquinas = 0, cuadras = 0
+  for (const corrida of CORRIDAS) {
+    const mal = sinFallas()
+    for (const m of todas()) {
+      cuadras += m.lados.length
+      esquinas += revisarBorde(`${m.territorio}/${m.label}`, m.ring, m.lados.map((l) => l.pts), corrida, mal)
+    }
+    assert.deepEqual(mal, sinFallas(), `con ${corrida.toFixed(2)} m de corrida`)
+  }
+  assert.ok(cuadras > 450 && esquinas > 400, `${cuadras} cuadras, ${esquinas} esquinas`)
+})
+
+test('una manzana recorrida entera se ve como un cuadrado cerrado', () => {
+  // 14/c: cuatro cuadras, las cuatro recorridas. Cada punta coincide con la
+  // de la cuadra vecina (0 m: salen del mismo marco, no de cuatro cálculos).
+  const m = manzana('14', 'c')
+  assert.equal(m.lados.length, 4)
+  for (const corrida of CORRIDAS) {
+    const lineas = m.lados.map((l) => ladoSobreElBorde(m.ring, l.pts, corrida))
+    const puntas = lineas.flatMap((l) => [l[0], l.at(-1)])
+    for (const p of puntas) assert.equal(puntas.filter((q) => metros(p, q) < 1e-6).length, 2, 'cada esquina, dos puntas en el mismo lugar')
+    // El largo dibujado es casi el del borde: no quedan huecos ni colas.
+    const dibujado = lineas.reduce((t, l) => t + largo(l), 0)
+    const borde = largo([...m.ring.slice(0, -1), m.ring[0]])
+    assert.ok(dibujado <= borde && dibujado > borde - 8 * corrida - 0.5, `${dibujado.toFixed(1)} de ${borde.toFixed(1)} m`)
+    // Y es el marco de la manzana corrido: los mismos puntos.
+    const marco = marcoDeManzana(m.ring, corrida)
+    assert.ok(metros(marco[0], marco.at(-1)) < 1e-9, 'el marco viene cerrado')
+    for (const p of puntas) assert.ok(marco.some((q) => metros(p, q) < 1e-6), 'la punta es un vértice del marco')
+  }
+})
+
+test('la cuadra marcada queda a medio grosor del borde: el canto de afuera, sobre el borde', () => {
+  const m = manzana('14', 'c')
+  for (const corrida of CORRIDAS) {
+    for (const l of m.lados) {
+      for (const p of muestras(ladoSobreElBorde(m.ring, l.pts, corrida))) {
+        const d = distanciaAlBorde(p, m.ring)
+        assert.ok(Math.abs(d - corrida) < 0.05, `a ${d.toFixed(2)} m del borde, corrida ${corrida.toFixed(2)}`)
+      }
+    }
+  }
+  // Sin corrida es la cuadra tal como se guardó.
+  const l = m.lados[0]
+  ladoSobreElBorde(m.ring, l.pts, 0).forEach((p, i) => assert.ok(metros(p, l.pts[i]) < 0.01))
+})
+
+test('caso B8, dibujo nuevo: la d y la e comparten borde y cada cuadra queda de su lado, pegadas', () => {
+  const d = manzana('14', 'd'), e = manzana('14', 'e')
+  const ld = d.lados.find((l) => l.orden === 0), le = e.lados.find((l) => l.orden === 2)
+  for (const corrida of CORRIDAS) {
+    const td = ladoSobreElBorde(d.ring, ld.pts, corrida), te = ladoSobreElBorde(e.ring, le.pts, corrida)
+    for (const p of muestras(td)) assert.ok(adentro(p, d.ring) && !adentro(p, e.ring))
+    for (const p of muestras(te)) assert.ok(adentro(p, e.ring) && !adentro(p, d.ring))
+    // Antes las separaban dos corridas de 7 m (una vía de tren). Ahora, medio
+    // grosor cada una: los dos trazos se tocan sobre el eje y no se pisan.
+    const medio = (pts) => { const ms = muestras(pts); return ms[Math.floor(ms.length / 2)] }
+    const separadas = metros(medio(td), medio(te))
+    assert.ok(separadas > 1.6 * corrida && separadas < 2.6 * corrida + 1, `${separadas.toFixed(2)} m con corrida ${corrida.toFixed(2)}`)
+  }
+})
+
+test('lo que se dibuja y lo que se toca es la misma cuadra', () => {
+  // El toque elige la cuadra cuya línea corrida (trazoCuadra) está más cerca.
+  // El medio de cada cuadra DIBUJADA tiene que caer en esa misma cuadra.
+  let miradas = 0
+  for (const m of todas().filter((x) => x.territorio === '14' || x.territorio === '59')) {
+    const toque = m.lados.map((l) => trazoCuadra(m.ring, l.pts).linea)
+    m.lados.forEach((l, i) => {
+      if (l.largo_m < 12) return // una ochava: el medio queda a un paso de las dos vecinas
+      const ms = muestras(ladoSobreElBorde(m.ring, l.pts, CORRIDAS[1]))
+      const p = ms[Math.floor(ms.length / 2)]
+      const d = toque.map((linea) => Math.min(...muestras(linea).map((q) => metros(p, q))))
+      assert.equal(d.indexOf(Math.min(...d)), i, `${m.territorio}/${m.label} cuadra ${l.orden}`)
+      miradas++
+    })
+  }
+  assert.ok(miradas > 100)
+})
+
+test('borde con GeoJSON: una función de la corrida, en [lat, lng], que no recalcula la cuadra', () => {
+  const m = fixture.manzanas.find((x) => x.territorio === '14' && x.label === 'a')
+  const poligono = { type: 'Polygon', coordinates: [m.anillo] }
+  const linea = { type: 'LineString', coordinates: m.lados[0].linea }
+  const borde = bordeDeLado(poligono, linea)
+  const fina = borde(0.5), gruesa = borde(3)
+  assert.ok(fina[0][0] < -31 && fina[0][1] < -68, 'no vino en [lat, lng]')
+  const ring = m.anillo.map(ll)
+  assert.ok(distanciaAlBorde(gruesa[0], ring) > distanciaAlBorde(fina[0], ring), 'más corrida, más adentro')
+  assert.deepEqual(bordeDeLado(poligono, linea)(0.5), fina)
+  // Casos rotos: sin forma, o una cuadra que no está sobre su manzana, se
+  // dibuja como vino en lugar de inventar.
+  assert.deepEqual(ladoSobreElBorde([[0, 0], [0, 1]], [[0, 0], [0, 1]], 2), [[0, 0], [0, 1]])
+  assert.deepEqual(ladoSobreElBorde(ring, [[-31.5, -68.5], [-31.5, -68.49]], 2), [[-31.5, -68.5], [-31.5, -68.49]])
+  for (const [t, label] of [['73', 'e'], ['60', 'h'], ['1', 'f'], ['59', 'e']]) {
+    const rota = manzana(t, label)
+    for (const l of rota.lados) for (const p of ladoSobreElBorde(rota.ring, l.pts, 3)) assert.ok(Number.isFinite(p[0]) && Number.isFinite(p[1]))
+  }
+})
+
 const copia = process.env.TRAZO_DATOS || path.resolve(import.meta.dirname, '../docs/mapas-hermano-2026-12/datos')
 const hayCopia = fs.existsSync(path.join(copia, 'manzanas.geojson')) && fs.existsSync(path.join(copia, 'lados.geojson'))
 
@@ -211,4 +375,22 @@ test('la copia entera de la base: 0 afuera, 0 quebradas, 0 inclinadas', { skip: 
   }
   assert.ok(n > 3000)
   assert.deepEqual(mal, { afuera: 0, quebradas: 0, inclinadas: 0, sobreElBorde: 0 })
+})
+
+test('la copia entera de la base, dibujo nuevo: 0 esquinas abiertas, 0 cuadras fuera de su manzana', { skip: !hayCopia && 'sin la copia de docs/mapas-hermano-2026-12/datos (TRAZO_DATOS)' }, () => {
+  const leer = (n) => JSON.parse(fs.readFileSync(path.join(copia, n), 'utf8')).features
+  const lados = new Map()
+  for (const f of leer('lados.geojson')) {
+    if (!lados.has(f.properties.manzana_id)) lados.set(f.properties.manzana_id, [])
+    lados.get(f.properties.manzana_id).push(f.geometry.coordinates.map(ll))
+  }
+  let esquinas = 0
+  for (const corrida of CORRIDAS) {
+    const mal = sinFallas()
+    for (const mz of leer('manzanas.geojson')) {
+      esquinas += revisarBorde(mz.id, mz.geometry.coordinates[0].map(ll), lados.get(mz.id) || [], corrida, mal)
+    }
+    assert.deepEqual(mal, sinFallas(), `con ${corrida.toFixed(2)} m de corrida`)
+  }
+  assert.ok(esquinas > 8000)
 })

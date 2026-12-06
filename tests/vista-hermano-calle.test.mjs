@@ -253,18 +253,27 @@ test('la copia solo se guarda del territorio propio y solo desde lo que trajo la
   assert.doesNotMatch(guardado[1], /cola\./)
 })
 
-test('las cuadras se pintan y se tocan con la misma paralela hacia adentro', () => {
+test('las cuadras se pintan sobre el borde (una sola línea) y se tocan del lado de su manzana', () => {
   // Se fue el «9 m hacia el centro» (inclinaba, quebraba y sacaba cuadras de
-  // su manzana): la línea la calcula trazoCuadra, probada con datos reales en
-  // tests/trazo-cuadra.test.mjs.
+  // su manzana): la línea del toque la calcula trazoCuadra, probada con datos
+  // reales en tests/trazo-cuadra.test.mjs.
   assert.doesNotMatch(pagina, /haciaAdentro/)
   assert.match(pagina, /from '\.\.\/lib\/trazoCuadra'/)
-  // El pintado y el toque usan la MISMA línea: si no, se elige una cuadra
-  // distinta de la que se ve.
+  assert.match(pagina, /from '\.\.\/lib\/bordeCuadra'/)
   const pintar = pagina.match(/const dibujarPropio = useCallback\(([\s\S]*?)\n  \)\n/)?.[1]
   const tocar = pagina.match(/const resolverToque = useCallback\(([\s\S]*?)\n  \)\n/)?.[1]
   assert.ok(pintar && tocar, 'no se encontraron dibujarPropio y resolverToque')
-  assert.match(pintar, /trazoDeLado\(mz\.geometry_geojson, lado\.geometry_geojson\)/)
+  // Limpieza de diciembre: se DIBUJA una sola línea por lado, sobre el borde
+  // de la manzana (bordeCuadra), y solo los lados marcados: el lado sin marcar
+  // es el marco del polígono. Antes se dibujaba el marco MÁS un trazo 7 m
+  // adentro: dos líneas por lado.
+  assert.match(pintar, /bordeDeLado\(mz\.geometry_geojson, lado\.geometry_geojson\)/)
+  assert.doesNotMatch(pintar, /trazoDeLado\(/)
+  assert.match(pintar, /if \(estado === 'sin_marca'\) continue/)
+  assert.match(pagina, /L\.polygon\(anillo, \{\s+\/\/[^\n]*\n\s+\/\/[^\n]*\n\s+\.\.\.estiloMarco\(undefined\),/)
+  // El TOQUE no cambió: sigue eligiendo con la paralela hacia adentro, del
+  // lado de la calle de su manzana. Que lo dibujado y lo tocado son la misma
+  // cuadra lo prueba tests/trazo-cuadra.test.mjs con datos reales.
   assert.match(tocar, /trazoDeLado\(m\.geometry_geojson!, lado\.geometry_geojson\)/)
   // El toque elige del lado correcto de la calle; sobre el eje no marca y lo dice.
   assert.match(tocar, /elegirCuadraDelLado\(/)
@@ -275,7 +284,7 @@ test('las cuadras se pintan y se tocan con la misma paralela hacia adentro', () 
   assert.match(tocar, /toque\.tipo === 'dudoso'[\s\S]*setDudaDelToque\(\{/)
   assert.doesNotMatch(tocar, /avisarEnElMapa\(/)
   assert.match(pagina, /texto: `Manzana \$\{o\.etiqueta\}`/)
-  // El estilo (halo, grosor según zoom, tramas) es uno solo, el de estiloTrazo:
+  // El estilo (grosor según zoom, tramas) es uno solo, el de estiloTrazo:
   // ningún grosor clavado para las cuadras en la página.
   assert.match(pintar, /dibujarTrazo\(L, capa, /)
   assert.doesNotMatch(pintar, /weight:/)
@@ -285,7 +294,7 @@ test('las cuadras se pintan y se tocan con la misma paralela hacia adentro', () 
   assert.match(fondo, /prepararTrazos\(m\)/)
   // T8: el conductor dibuja con las mismas piezas.
   const formulario = leer('src/components/SalidaCoverageForm.tsx')
-  for (const modulo of ['trazoCuadra', 'toqueCuadra', 'estiloTrazo']) assert.match(formulario, new RegExp(`from '\\.\\./lib/${modulo}'`))
+  for (const modulo of ['trazoCuadra', 'bordeCuadra', 'toqueCuadra', 'estiloTrazo']) assert.match(formulario, new RegExp(`from '\\.\\./lib/${modulo}'`))
 })
 
 test('las piezas de lógica no dependen del navegador ni de Vite, así que se prueban en Node', () => {

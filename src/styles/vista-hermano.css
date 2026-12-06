@@ -445,16 +445,21 @@
 }
 .vh .leaflet-control-attribution a { color: var(--fg-3); }
 
+/* Una pildora de 32 px de alto (crece con la letra). El signo de «no se
+   pudo» o «revisitar» va AL LADO de la letra, nunca apilado: apilados no
+   entraban en el circulo. */
 .vh .etiquetaMz {
   position: absolute; transform: translate(-50%, -50%);
-  display: grid; place-items: center;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   min-width: calc(var(--t-label) * 2); height: calc(var(--t-label) * 2); padding: 0 5px;
-  font: 700 var(--t-label)/1 Urbanist, sans-serif;
+  font: 700 var(--t-label)/1 Urbanist, sans-serif; white-space: nowrap;
   /* La misma letra que en la rejilla: en el mapa se veian "a, b, c" y en la
      lista "A, B, C", y es la misma manzana. */
   text-transform: uppercase;
   border-radius: 9999px; border: 2px solid #fff; color: #fff;
 }
+.vh .etiquetaMz.conSigno { padding: 0 10px; }
+.vh .etiquetaMz .etiquetaSigno { font-size: var(--t-label); font-weight: 800; line-height: 1; }
 
 /* -------------------------------------------------------- pestanias */
 .vh .pestanias {

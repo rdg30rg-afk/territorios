@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 
 const leer = (ruta) => readFile(new URL(`../${ruta}`, import.meta.url), 'utf8')
 const [barraCss, marcadoCss, vhCss, pagina, salida, barra, volver, gancho] = await Promise.all([
@@ -86,12 +87,26 @@ test('3: el bloque de la cola arriba de la página solo aparece con un error o m
 })
 
 test('2: el mapa de la pestaña se encuadra con hayQueEncuadrar, y no cuando llegan datos', () => {
-  assert.match(pagina, /if \(!hayQueEncuadrar\(encuadrado\.current, id, \{ ancho: caja\.clientWidth, alto: caja\.clientHeight \}, pedidoPorLaPersona\)\) return\s+m\.fitBounds\(encuadre, ENCUADRE\)/)
-  // `fitBounds(encuadre` solo en el encuadre y al crear el mapa (Leaflet necesita una vista).
-  assert.equal((pagina.match(/fitBounds\(encuadre/g) ?? []).length, 2)
-  // El mapa grande: el ResizeObserver depende del mapa creado, no de `formas`
-  // (que cambia con cada marca), y solo encuadra en el primer segundo sin toques.
-  assert.match(pagina, /if \(!tocado && Date\.now\(\) - desde < 1200 && limitesRef\.current\) m\.fitBounds\(limitesRef\.current, ENCUADRE\)[\s\S]{0,200}\}, \[mapaVivo\]\)/)
+  // Sin pedido y con el territorio ya encuadrado, solo se mide (y se vuelve a
+  // encuadrar únicamente si la persona no movió el mapa: cuidarEncuadre).
+  assert.match(pagina, /if \(!hayQueEncuadrar\(encuadrado\.current, id, \{ ancho: caja\.clientWidth, alto: caja\.clientHeight \}, pedidoPorLaPersona\)\) \{[\s\S]{0,160}cuidado\.medir\(\)\s+return\s+\}/)
+  assert.match(pagina, /if \(cuidado\.encuadrar\(\)\) encuadrado\.current = \{ territorioEncuadrado: id \}/)
+  // `fitBounds(encuadre` solo al crear el mapa (Leaflet necesita una vista):
+  // el resto de los encuadres pasa por cuidarEncuadre.
+  assert.equal((pagina.match(/fitBounds\(encuadre/g) ?? []).length, 1)
+  // El mapa grande: quien encuadra depende del mapa creado, no de `formas`
+  // (que cambia con cada marca). Se fue el «solo en el primer segundo».
+  assert.match(pagina, /cuidado\.current = cuidarEncuadre\(m, \(\) => limitesRef\.current\)\s+cuidado\.current\.encuadrar\(\)/)
+  assert.doesNotMatch(pagina, /Date\.now\(\) - desde < 1200/)
+  // cuidarEncuadre: mide con cada cambio de tamaño de la caja y reencuadra
+  // solo si sigue «en casa»; cualquier movimiento que no sea suyo la saca.
+  const cuidar = readFileSync(new URL('../src/lib/cuidarEncuadre.ts', import.meta.url), 'utf8')
+  assert.match(cuidar, /const seMovio = \(\) => \{ if \(!encuadrando\) enCasa = false \}/)
+  assert.match(cuidar, /mapa\.on\('movestart zoomstart', seMovio\)/)
+  assert.match(cuidar, /mapa\.invalidateSize\(\{ animate: false, pan: false \}\)\s+if \(hayQueReencuadrar\(\{ enCasa \}, tamanio\(\)\)\) encuadrar\(\)/)
+  assert.match(cuidar, /new ResizeObserver\(/)
+  // No escucha datos: nada de `formas`, `manzanas` ni marcas.
+  assert.doesNotMatch(cuidar.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''), /formas|manzanas|marca/)
 })
 
 test('6: la manzana mixta tiene su propio dibujo y su entrada en la leyenda', () => {

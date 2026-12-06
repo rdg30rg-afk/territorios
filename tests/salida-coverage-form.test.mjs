@@ -9,6 +9,8 @@ import * as elegirCuadra from '../src/lib/elegirCuadra.ts'
 import * as deshacerMarca from '../src/lib/deshacerMarca.ts'
 import * as marcadoFacil from '../src/lib/marcadoFacil.ts'
 import * as trazoCuadra from '../src/lib/trazoCuadra.ts'
+import * as bordeCuadra from '../src/lib/bordeCuadra.ts'
+import * as encuadreMapa from '../src/lib/encuadreMapa.ts'
 import * as toqueCuadra from '../src/lib/toqueCuadra.ts'
 import * as estiloTrazo from '../src/lib/estiloTrazo.ts'
 import * as blindajeToques from '../src/lib/blindajeToques.ts'
@@ -94,7 +96,8 @@ function createLeafletMock() {
     map(_element, options) {
       const mapRecord = { options, removed: false, handlers: {}, fitBounds: [], panes: { overlayPane: { style: {} } } }
       const map = {
-        attributionControl: { setPrefix() {} },
+        attributionControl: { setPrefix() {}, setPosition(position) { mapRecord.credito = position } },
+        getCenter() { return { lat: -31.495, lng: -68.49 } },
         getPane(name) { return mapRecord.panes[name] },
         createPane(name) { return (mapRecord.panes[name] = { style: {} }) },
         getZoom() { return 17 },
@@ -272,6 +275,16 @@ function harness({
       if (name.endsWith('marcadoFacil')) return marcadoFacil
       if (name.endsWith('senalDeMarca')) return { mostrarSenalDeMarca: (_mapa, donde, texto) => senales.push({ donde, texto }) }
       if (name.endsWith('trazoCuadra')) return trazoCuadra
+      if (name.endsWith('bordeCuadra')) return bordeCuadra
+      if (name.endsWith('encuadreMapa')) return encuadreMapa
+      // El cuidador de verdad escucha el tamaño de la caja (ResizeObserver):
+      // acá alcanza con que encuadre cuando se lo piden.
+      if (name.endsWith('cuidarEncuadre')) return {
+        cuidarEncuadre: (map, limites, opciones = {}) => ({
+          encuadrar() { map.fitBounds(limites(), opciones.encuadre ?? encuadreMapa.ENCUADRE_CON_FRANJA); return true },
+          medir() {}, enCasa: () => true, soltar() {},
+        }),
+      }
       if (name.endsWith('toqueCuadra')) return toqueCuadra
       if (name.endsWith('estiloTrazo')) return estiloTrazo
       if (name.endsWith('blindajeToques')) return blindajeToques
@@ -520,6 +533,17 @@ test('C: el mapa se acerca, se aleja y se arrastra, y no hace zoom con el doble 
   assert.ok(options.maxZoom >= 19)
   assert.equal(h.mapMock.controls.length, 1)
   assert.equal(h.mapMock.controls[0].options.zoomInTitle, 'Acercar el mapa')
+  // Limpieza de diciembre: − y + abajo a la derecha (en la franja, con «Dónde
+  // estoy» a la izquierda), el crédito arriba, y el encuadre deja libre la
+  // franja: ningún control tapa una manzana al abrir.
+  assert.equal(h.mapMock.controls[0].options.position, 'bottomright')
+  assert.equal(h.mapMock.maps[0].credito, 'topright')
+  const encuadres = h.mapMock.maps[0].fitBounds
+  assert.ok(encuadres.length >= 1)
+  for (const { fitOptions } of encuadres) {
+    assert.deepEqual(fitOptions.paddingBottomRight, [10, 78], '12 de margen + 56 de botones + 10 de aire')
+    assert.equal(fitOptions.animate, false)
+  }
 })
 
 test('la lista por letra elige y saca la manzana entera, sin depender del mapa', async () => {
@@ -589,30 +613,52 @@ const enfrentadas = {
   coverage: [],
 }
 
-test('las dos cuadras de una calle no se pisan: cada una va adentro de su manzana, con el trazo del publicador', async () => {
-  const h = harness({ ...enfrentadas, coverage: [{ lado_id: 'd-este', estado: 'no_accesible' }] })
+test('las dos cuadras de una calle no se pisan: una sola línea por lado, sobre el borde y de su lado, con el trazo del publicador', async () => {
+  const h = harness({ ...enfrentadas, coverage: [{ lado_id: 'd-este', estado: 'no_accesible' }, { lado_id: 'e-oeste', estado: 'recorrido' }] })
   await h.openAndLoad()
   await h.elegirModo('lado')
   const capa = h.mapMock.layers.filter((l) => l.group?.layers?.includes(l))
   const lineas = capa.filter((l) => l.kind === 'polyline' && l.options.trazo?.parte === 'linea')
   assert.equal(lineas.length, 2)
   const [d, e] = lineas.map((l) => l.points)
-  // El eje está en lng -68.49: la d queda al oeste y la e al este, separadas.
+  // El eje está en lng -68.49: la d queda al oeste y la e al este.
   for (const [, lng] of d) assert.ok(lng < -68.49, `la d se sale de su manzana: ${lng}`)
   for (const [, lng] of e) assert.ok(lng > -68.49, `la e se sale de su manzana: ${lng}`)
+  // Antes las separaban 14 m (dos corridas de 7: una vía de tren). Ahora cada
+  // una va medio grosor adentro de su manzana: a zoom 17 son 3,5 px de trazo,
+  // unos 3,6 m entre los dos centros. Pegadas sobre el eje, sin pisarse.
   const metros = (e[0][1] - d[0][1]) * 111320 * Math.cos((31.5 * Math.PI) / 180)
-  assert.ok(metros > 12 && metros < 16, `separación entre las dos: ${metros} m`)
-  // Halo blanco debajo de la marcada, puntas redondas, puntos para «No
-  // accesible» y su propio panel. La sin marca va sin halo.
-  const halos = capa.filter((l) => l.kind === 'polyline' && l.options.trazo?.parte === 'halo')
-  assert.equal(halos.length, 1)
-  assert.deepEqual(halos[0].points, d)
-  assert.equal(halos[0].options.color, '#ffffff')
+  assert.ok(metros > 3 && metros < 4.5, `separación entre las dos: ${metros} m`)
+  // Sin halo. Los puntos de «No accesible» llevan debajo un fondo blanco del
+  // mismo ancho y sobre la misma línea; la recorrida, lisa, nada.
+  assert.equal(capa.filter((l) => l.options.trazo?.parte === 'halo').length, 0)
+  const fondos = capa.filter((l) => l.kind === 'polyline' && l.options.trazo?.parte === 'fondo')
+  assert.equal(fondos.length, 1)
+  assert.deepEqual(fondos[0].points, d)
+  assert.equal(fondos[0].options.color, '#ffffff')
+  assert.equal(fondos[0].options.weight, lineas[0].options.weight)
   assert.equal(lineas[0].options.lineCap, 'round')
   assert.match(lineas[0].options.dashArray, /^0\.1 /)
   assert.equal(lineas[1].options.dashArray, undefined)
   assert.equal(lineas[0].options.pane, 'cuadras')
   assert.equal(h.mapMock.maps[0].panes.cuadras.style.zIndex, '450')
+  // El lado sin marcar no se dibuja aparte: es el marco de la manzana, el
+  // contorno fino del polígono. Nunca dos líneas para el mismo lado.
+  const manzanas = capa.filter((l) => l.kind === 'polygon')
+  assert.equal(manzanas.length, 2)
+  for (const m of manzanas) {
+    assert.equal(m.options.trazo.parte, 'marco')
+    assert.ok(m.options.weight <= 2.5)
+  }
+})
+
+test('en «Cuadra», las cuadras sin marcar no suman líneas: solo el marco de cada manzana', async () => {
+  const h = harness(enfrentadas)
+  await h.openAndLoad()
+  await h.elegirModo('lado')
+  const capa = h.mapMock.layers.filter((l) => l.group?.layers?.includes(l))
+  assert.equal(capa.filter((l) => l.kind === 'polyline').length, 0)
+  assert.equal(capa.filter((l) => l.kind === 'polygon').length, 2)
 })
 
 // Ronda «después» (A, D): la pregunta ya no es un cartel sobre el mapa (salía

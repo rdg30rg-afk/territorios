@@ -328,22 +328,31 @@ export function flechaDeRumbo(grados: number): { flecha: string; hacia: string }
 export type Rect = { izquierda: number; arriba: number; derecha: number; abajo: number }
 
 /**
- * Cuánto mover el mapa (para `panBy`) para que el punto no quede debajo del
- * cartel de «Dónde estoy» (ronda «después», A: «Estás acá» tapaba el punto).
- * Lo corre lo menos posible: a la izquierda del cartel o abajo. `null` si no
- * lo tapa.
+ * Cuánto mover el mapa (para `panBy`) para que el punto no quede debajo de un
+ * control de «Dónde estoy» (ronda «después», A: «Estás acá» tapaba el punto).
+ * Lo corre lo menos posible, al costado más cercano de lo que tapa (arriba,
+ * abajo, izquierda o derecha) que siga a la vista (`marco`). `null` si no lo
+ * tapa o no hay adónde correrlo.
  */
 export function corrimientoParaDestapar(
   punto: { x: number; y: number },
   tapa: Rect,
   margen = 20,
+  marco?: Rect,
 ): [number, number] | null {
   const dentro = punto.x > tapa.izquierda - margen && punto.x < tapa.derecha + margen &&
     punto.y > tapa.arriba - margen && punto.y < tapa.abajo + margen
   if (!dentro) return null
-  const aLaIzquierda = punto.x - (tapa.izquierda - margen)
-  const abajo = punto.y - (tapa.abajo + margen)
-  return Math.abs(aLaIzquierda) <= Math.abs(abajo) ? [aLaIzquierda, 0] : [0, abajo]
+  const destinos = [
+    { x: punto.x, y: tapa.abajo + margen },
+    { x: punto.x, y: tapa.arriba - margen },
+    { x: tapa.izquierda - margen, y: punto.y },
+    { x: tapa.derecha + margen, y: punto.y },
+  ].filter((d) => !marco || puntoALaVista(d, marco))
+  let mejor: { x: number; y: number } | null = null
+  const lejos = (d: { x: number; y: number }) => Math.abs(d.x - punto.x) + Math.abs(d.y - punto.y)
+  for (const d of destinos) if (!mejor || lejos(d) < lejos(mejor)) mejor = d
+  return mejor ? [punto.x - mejor.x, punto.y - mejor.y] : null
 }
 
 /** ¿El punto se ve? (adentro de lo visible del mapa, con un margen). */

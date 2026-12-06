@@ -3,15 +3,28 @@
    letra de 16 px o más, 56 px para lo que se toca, y el color nunca solo. */
 
 /* ------------------------------------------------------------- zoom */
-/* Los botones + y - medían 30 px. Con el mouse y con el dedo, 56. */
-.vh .leaflet-control-zoom { border: 0; border-radius: 14px; box-shadow: 0 2px 10px rgba(22, 25, 29, .32); overflow: hidden; }
-.vh .leaflet-control-zoom a,
-.vh .leaflet-control-zoom a:hover {
-  width: 56px; height: 56px; line-height: 54px; font-size: 30px; font-weight: 700;
-  color: var(--ink); background: #fff; border-radius: 0;
+/* − y + van en la franja de abajo, a la derecha y en horizontal (− a la
+   izquierda, + a la derecha), a 12 px de los bordes; «Dónde estoy» va en la
+   misma franja, a la izquierda (donde-estoy.css). Son dos botones de 56 px
+   separados 8 px, no una columna pegada: antes medían 30 px y flotaban a
+   media altura encima de las manzanas. */
+.vh .leaflet-control-zoom.leaflet-bar {
+  display: flex; flex-direction: row-reverse; gap: 8px;
+  border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
 }
-.vh .leaflet-control-zoom a:active { background: var(--lime); }
-.vh .leaflet-control-zoom a.leaflet-disabled { color: var(--fg-3); background: var(--surface); }
+.vh .leaflet-bottom .leaflet-control-zoom.leaflet-bar { margin: 0 12px 12px 0; }
+.vh .leaflet-control-zoom.leaflet-bar a.leaflet-control-zoom-in,
+.vh .leaflet-control-zoom.leaflet-bar a.leaflet-control-zoom-out {
+  width: 56px; height: 56px; line-height: 54px; font-size: 30px; font-weight: 700;
+  color: var(--ink); background: #fff; border: 0; border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(22, 25, 29, .32);
+}
+.vh .leaflet-control-zoom.leaflet-bar a.leaflet-control-zoom-in:active,
+.vh .leaflet-control-zoom.leaflet-bar a.leaflet-control-zoom-out:active { background: var(--lime); }
+.vh .leaflet-control-zoom.leaflet-bar a.leaflet-disabled { color: var(--fg-3); background: var(--surface); }
+/* El crédito del mapa sube a la esquina de arriba (lo mueve ponerZoom):
+   abajo quedaba pegado al «−», donde va el pulgar. */
+.vh .leaflet-top .leaflet-control-attribution { border-radius: 0 0 0 8px; }
 /* Marcando, tocar el mapa elige: la manito, no la mano que arrastra. */
 .vh .mapaMarcando.leaflet-grab { cursor: pointer; }
 .vh .mapaMarcando.leaflet-dragging.leaflet-grab { cursor: move; }

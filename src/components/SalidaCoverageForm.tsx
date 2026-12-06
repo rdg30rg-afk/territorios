@@ -9,12 +9,15 @@ import type { CoverageState } from '../lib/coverageSummary'
 import { ponerFondo } from '../lib/fondoMapa'
 import { ponerNombresDeCalles } from '../lib/capaNombresCalles'
 import { useDondeEstoy } from '../lib/useDondeEstoy'
+import { cuidarEncuadre, type CuidadorDeEncuadre } from '../lib/cuidarEncuadre'
 import { alTocarElMapa } from '../lib/blindajeToques'
 import type { useCoverageOutbox } from '../lib/useCoverageOutbox'
 import { elegirManzana } from '../lib/elegirCuadra'
 import { trazoCuadra } from '../lib/trazoCuadra'
+import { ladoSobreElBorde } from '../lib/bordeCuadra'
+import { ENCUADRE_CON_FRANJA } from '../lib/encuadreMapa'
 import { elegirCuadraDelLado, preguntaToqueDudoso } from '../lib/toqueCuadra'
-import { dibujarTrazo, estadoDelTrazo, prepararTrazos, RELLENO_AL_MARCAR } from '../lib/estiloTrazo'
+import { dibujarTrazo, estadoDelTrazo, estiloMarco, prepararTrazos, RELLENO_AL_MARCAR } from '../lib/estiloTrazo'
 import { DURACION_DESHACER_MS, DURACION_DESHECHA_MS, TEXTO_DESHECHO, type Alcance, type MarcaReciente } from '../lib/deshacerMarca'
 import {
   alternarEnBorrador,
@@ -64,7 +67,7 @@ type SalidaCoverageFormProps = {
 
 // Color de lo elegido según su estado. Además del color, el trazo es el del
 // publicador (estiloTrazo): puntos para «no accesible», rayas largas para
-// «revisitar», y lo elegido va con halo y más grueso.
+// «revisitar», y lo elegido va más grueso.
 const COLOR_ELEGIDA: Record<CoverageState, string> = {
   recorrido: '#172018',
   revisitar: '#1d4f8f',
@@ -177,18 +180,22 @@ export function SalidaCoverageForm({
     for (const [id, own] of sidesByBlock) ids.set(id, own.map((side) => side.id))
     return ids
   }, [sidesByBlock])
-  // Cada cuadra se dibuja corrida en paralelo hacia adentro de su manzana,
-  // igual que en el mapa del publicador: sobre el borde real, la de un lado
-  // de la calle y la de enfrente quedaban una encima de la otra.
-  const drawnSides = useMemo(() => {
+  // Dos líneas por cuadra, las mismas del mapa del publicador. Para ELEGIR
+  // con el toque, la corrida unos metros hacia adentro de su manzana (sobre
+  // el borde real la de enfrente queda encima). Para DIBUJAR, una sola línea
+  // sobre el borde, medio grosor hacia adentro (bordeCuadra).
+  const { drawnSides, bordes } = useMemo(() => {
     const rings = new Map(blocks.map((block) => [block.id, polygonPoints(block.geometry_geojson)]))
     const drawn = new Map<string, LatLngTuple[]>()
+    const borders = new Map<string, (metros: number) => LatLngTuple[]>()
     for (const side of sides) {
       const points = linePoints(side.geometry_geojson)
       const ring = rings.get(side.manzana_id)
-      if (points) drawn.set(side.id, ring ? trazoCuadra(ring, points).linea : points)
+      if (!points) continue
+      drawn.set(side.id, ring ? trazoCuadra(ring, points).linea : points)
+      borders.set(side.id, ring ? (metros) => ladoSobreElBorde(ring, points, metros) : () => points)
     }
-    return drawn
+    return { drawnSides: drawn, bordes: borders }
   }, [blocks, sides])
   const selectedSides = useMemo(() => sides.filter((side) => borrador.has(side.id)), [borrador, sides])
   const selectedBlockLabels = useMemo(
@@ -201,7 +208,10 @@ export function SalidaCoverageForm({
   const resumen = useMemo(() => resumirBorrador(borrador, blocks, idsByBlock), [borrador, blocks, idsByBlock])
   // «Dónde estoy» y el único «Volver al territorio» (el mapa ya se arrastra:
   // centra en vos, no encuadra).
-  const ubicacion = useDondeEstoy({ activo: editing, formas: blocks })
+  // Quien encuadra el mapa: al abrir, al «Volver al territorio» y cuando la
+  // caja cambia de tamaño sin que nadie haya movido el mapa.
+  const cuidado = useRef<CuidadorDeEncuadre | null>(null)
+  const ubicacion = useDondeEstoy({ activo: editing, formas: blocks, alVolver: () => { cuidado.current?.encuadrar() } })
   const conectarUbicacion = ubicacion.conectar
 
   useEffect(() => {
@@ -416,14 +426,22 @@ export function SalidaCoverageForm({
     // calle (520) < letras (600) < punto azul (640) y controles.
     prepararTrazos(map)
     ponerNombresDeCalles(L, map)
+    // Los controles, en una sola franja abajo: «Dónde estoy» a la izquierda y
+    // − + a la derecha. El crédito sube a la esquina de arriba.
     conectarUbicacion(map)
-    L.control.zoom({ position: 'topleft', zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(map)
+    L.control.zoom({ position: 'bottomright', zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(map)
+    map.attributionControl.setPosition('topright')
     capa.current = L.layerGroup().addTo(map)
-    map.fitBounds(L.latLngBounds(allPoints).pad(0.08), { animate: false })
+    // El encuadre deja libre la franja y se rehace si la caja cambia de tamaño.
+    const limites = L.latLngBounds(allPoints)
+    map.fitBounds(limites, ENCUADRE_CON_FRANJA)
+    cuidado.current = cuidarEncuadre(map, () => limites)
+    cuidado.current.encuadrar()
     alTocarElMapa(map, (event: L.LeafletMouseEvent) => tocarRef.current(map, event.containerPoint))
     setMapa(map)
     return () => {
       capa.current = null
+      cuidado.current = null
       setMapa(null)
       map.remove()
     }
@@ -443,9 +461,9 @@ export function SalidaCoverageForm({
       const complete = own.length > 0 && own.every((side) => current[side.id] === 'recorrido')
       // Lima solo si se eligió la manzana ENTERA. Una cuadra sola se ve como
       // una raya gruesa, no como la manzana pintada (antes no se distinguía).
+      // El contorno es el marco fino: lo elegido se dibuja encima, por lado.
       L.polygon(points, {
-        color: entera ? '#172018' : queued ? '#8a5b16' : complete ? '#236447' : '#6a6e77',
-        weight: entera || queued ? 3 : 2,
+        ...estiloMarco(mapa.getZoom()),
         fillColor: entera ? '#c8ef4f' : queued ? '#f4cb72' : complete ? '#8bc5a4' : '#f4f0e9',
         // Marcando cuadras el relleno baja, para que se vean las calles.
         fillOpacity: (entera ? 0.66 : queued ? 0.58 : complete ? 0.48 : 0.24) * (mode === 'lado' ? RELLENO_AL_MARCAR : 1),
@@ -456,20 +474,22 @@ export function SalidaCoverageForm({
         className: 'recorrido-mapa-etiqueta',
       })
     }
-    // Mismo trazo que el publicador (halo, puntas redondas, tramas por
-    // estado, corrida hacia adentro); lo elegido, con su color y más grueso.
+    // Mismo trazo que el publicador: una sola línea por lado, sobre el borde,
+    // con puntas redondas y tramas por estado. El lado sin marcar es el marco
+    // de la manzana; lo elegido, con su color y más grueso.
+    const zoom = mapa.getZoom(), lat = mapa.getCenter().lat
     for (const side of sides) {
-      const points = drawnSides.get(side.id)
-      if (!points) continue
+      const borde = bordes.get(side.id)
+      if (!borde) continue
       const elegido = borrador.get(side.id)
       const queued = pendingState[side.id]
       const informado = estadoDelTrazo(current[side.id])
-      if (!elegido && !queued && informado === 'sin_marca' && mode !== 'lado') continue
-      if (elegido) dibujarTrazo(L, layer, points, { estado: estadoDelTrazo(elegido), color: COLOR_ELEGIDA[elegido], extra: 2 }, mapa.getZoom())
-      else if (queued) dibujarTrazo(L, layer, points, { estado: estadoDelTrazo(queued), color: '#8a5b16', extra: 1 }, mapa.getZoom())
-      else dibujarTrazo(L, layer, points, { estado: informado }, mapa.getZoom())
+      if (!elegido && !queued && informado === 'sin_marca') continue
+      if (elegido) dibujarTrazo(L, layer, borde, { estado: estadoDelTrazo(elegido), color: COLOR_ELEGIDA[elegido], extra: 2 }, zoom, lat)
+      else if (queued) dibujarTrazo(L, layer, borde, { estado: estadoDelTrazo(queued), color: '#8a5b16', extra: 1 }, zoom, lat)
+      else dibujarTrazo(L, layer, borde, { estado: informado }, zoom, lat)
     }
-  }, [mapa, blocks, sides, sidesByBlock, drawnSides, borrador, pendingState, current, mode])
+  }, [mapa, blocks, sides, sidesByBlock, bordes, borrador, pendingState, current, mode])
 
   if (!allowed) return null
 

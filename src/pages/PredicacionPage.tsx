@@ -44,6 +44,7 @@ import { prepareCoverageCorrection } from '../lib/coverageCorrection'
 import { ponerFondo as ponerTeselas } from '../lib/fondoMapa'
 import { ponerNombresDeCalles } from '../lib/capaNombresCalles'
 import { useDondeEstoy } from '../lib/useDondeEstoy'
+import { cuidarEncuadre, type CuidadorDeEncuadre } from '../lib/cuidarEncuadre'
 import { alTocarElMapa } from '../lib/blindajeToques'
 import {
   coordenadasDePuntoCatalogado,
@@ -101,7 +102,7 @@ import {
   signoDeEstado,
   vibrarAlMarcar,
 } from '../lib/marcadoFacil'
-import { hayQueEncuadrar } from '../lib/encuadreMapa'
+import { hayQueEncuadrar, ENCUADRE_CON_FRANJA, ENCUADRE_SIN_FRANJA } from '../lib/encuadreMapa'
 import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
 import { BarraDeMarcado, BarraParaEmpezar, type PreguntaDeLaBarra } from '../components/BarraDeMarcado'
 import { useModoDeEnvio } from '../lib/marcasPendientes'
@@ -114,8 +115,9 @@ import '../styles/vista-hermano-marcado.css'
 import { resumirManzana, avanceDeManzanas, textoDeCuadras, type ResumenDeManzana } from '../lib/estadoManzana'
 import { elegirManzana } from '../lib/elegirCuadra'
 import { trazoDeLado } from '../lib/trazoCuadra'
+import { bordeDeLado } from '../lib/bordeCuadra'
 import { elegirCuadraDelLado, preguntaToqueDudoso } from '../lib/toqueCuadra'
-import { prepararTrazos, dibujarTrazo, estadoDelTrazo, COLOR_TRAZO, RELLENO_AL_MARCAR, SUAVIZADO_AL_MARCAR } from '../lib/estiloTrazo'
+import { prepararTrazos, dibujarTrazo, estadoDelTrazo, estiloMarco, COLOR_TRAZO, RELLENO_AL_MARCAR, SUAVIZADO_AL_MARCAR } from '../lib/estiloTrazo'
 import { describirCuadra, motivoHumano, agruparRechazadas } from '../lib/marcasRechazadas'
 
 // Los tres mapas de la pantalla se arman igual.
@@ -139,14 +141,22 @@ const OPCIONES_MAPA: L.MapOptions = {
   zoomSnap: 0.25,
 }
 
-// Encuadrar al territorio con poco margen, en píxeles y no en proporción.
-const ENCUADRE: L.FitBoundsOptions = { padding: [10, 10], animate: false }
+// Encuadrar al territorio con poco margen, en píxeles y no en proporción, y
+// dejando libre la franja de controles de abajo (encuadreMapa): ni «Dónde
+// estoy» ni − + tapan una manzana al abrir ni al «Volver al territorio».
+const ENCUADRE: L.FitBoundsOptions = ENCUADRE_CON_FRANJA
+// El mapa chico de una salida no tiene controles.
+const ENCUADRE_MINI: L.FitBoundsOptions = ENCUADRE_SIN_FRANJA
 
 // Lo que se puede informar al marcar vive en marcadoFacil (ESTADOS_DE_LA_BARRA):
 // lo usan igual la barra del publicador y la del conductor.
 
-function ponerZoom(m: L.Map, position: L.ControlPosition = 'topleft') {
-  L.control.zoom({ position, zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(m)
+// − y + van en la franja de abajo, a la derecha («Dónde estoy» va a la
+// izquierda, lo pone useDondeEstoy). El crédito del mapa sube a la esquina
+// de arriba: abajo quedaba pegado al «−», donde va el pulgar.
+function ponerZoom(m: L.Map) {
+  L.control.zoom({ position: 'bottomright', zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(m)
+  m.attributionControl.setPosition('topright')
 }
 
 function ponerFondo(m: L.Map) {
@@ -616,24 +626,23 @@ const centroDe = (anillo: [number, number][]) =>
 function pinta(r: ResumenDeManzana) {
   const completa = r.tipo === 'completa'
   const media = r.tipo === 'media'
-  // «No accesible» y «Para revisitar» llevan borde cortado y un signo en la
-  // letra además del color: el color solo no alcanza.
+  // «No accesible» y «Para revisitar» llevan un signo en la letra además del
+  // color, y sus cuadras van en puntos o en rayas: el color solo no alcanza.
   if (r.tipo === 'aparte') {
     const rev = r.aparte === 'revisitar'
-    // Mezclada (recorridas y alguna aparte): verde claro, borde liso del
-    // color de «recorrida» del trazo (estiloTrazo) y el signo en la letra. Las
-    // cuadras aparte se ven con su propio trazo (rayas o puntos, con halo);
-    // la manzana no miente «toda para revisitar». Marcando, el relleno baja
-    // como el de las demás (RELLENO_AL_MARCAR, en pintarManzanas).
+    // Mezclada (recorridas y alguna aparte): verde claro, letra del color de
+    // «recorrida» y el signo al lado. Las cuadras aparte se ven con su propio
+    // trazo (rayas o puntos); la manzana no miente «toda para revisitar».
+    // Marcando, el relleno baja como el de las demás (RELLENO_AL_MARCAR, en
+    // pintarManzanas).
     if (r.mixta) {
-      return { color: COLOR_TRAZO.recorrido, relleno: '#c9efd9', opacidad: 0.75, guiones: undefined as string | undefined, signo: rev ? ' ↻' : ' ✕' }
+      return { color: COLOR_TRAZO.recorrido, relleno: '#c9efd9', opacidad: 0.75, signo: rev ? '↻' : '✕' }
     }
     return {
       color: COLOR_TRAZO[rev ? 'revisitar' : 'no_accesible'],
       relleno: rev ? '#b9d4f5' : '#f1c2c2',
       opacidad: 0.85,
-      guiones: rev ? '8 5' : '2 6',
-      signo: rev ? ' ↻' : ' ✕',
+      signo: rev ? '↻' : '✕',
     }
   }
   // Rellenos claros: el modo "multiply" los oscurece contra el mapa, asi que
@@ -643,7 +652,6 @@ function pinta(r: ResumenDeManzana) {
     color: completa ? '#0f6b47' : media ? '#955408' : '#16191d',
     relleno: completa ? '#8fe0b6' : media ? '#ffd79a' : '#e4e8ec',
     opacidad: completa ? 0.9 : media ? 0.9 : 0.75,
-    guiones: undefined as string | undefined,
     signo: '',
   }
 }
@@ -651,12 +659,14 @@ function pinta(r: ResumenDeManzana) {
 // La letra de la manzana. El tamanio lo pone la CSS a partir de la escala
 // del texto, no el JS: con 30px clavados aca, agrandar el texto dejaba el
 // mapa igual de chico. El icono mide cero y la etiqueta se centra sola.
-const etiqueta = (texto: string, fondo: string) =>
+// El signo («✕», «↻») va AL LADO de la letra, en la misma píldora: apilados
+// no entraban en el círculo y tapaban la manzana.
+const etiqueta = (texto: string, fondo: string, signo = '') =>
   L.divIcon({
     className: '',
     iconSize: [0, 0],
     iconAnchor: [0, 0],
-    html: `<div class="etiquetaMz" style="background:${fondo}">${texto}</div>`,
+    html: `<div class="etiquetaMz${signo ? ' conSigno' : ''}" style="background:${fondo}">${texto}${signo ? `<span class="etiquetaSigno">${signo}</span>` : ''}</div>`,
   })
 
 // Dibuja las manzanas con un estado dado. Lo usan el mapa de la pestania y
@@ -675,19 +685,19 @@ function pintarManzanas(
     const anillo = anilloDe(mz.geometry_geojson)
     const c = pinta(resumirManzana(ladosDe(mz).map((l) => l.id), estados))
     L.polygon(anillo, {
-      color: c.color,
-      weight: 2,
-      dashArray: c.guiones,
+      // El contorno es el marco: el lado sin marcar, fino y de tinta. Lo
+      // marcado se dibuja encima, sobre esta misma línea (dibujarPropio).
+      ...estiloMarco(undefined),
       fillColor: c.relleno,
       // Marcando, el relleno baja para que se vean las calles; el estado
-      // sigue en el borde, el signo de la letra y el trazo de las cuadras.
+      // sigue en el color de la letra, su signo y el trazo de las cuadras.
       fillOpacity: marcando ? c.opacidad * RELLENO_AL_MARCAR : c.opacidad,
       smoothFactor: marcando ? SUAVIZADO_AL_MARCAR : 1,
       interactive: false,
     }).addTo(capa)
     L.marker(centroDe(anillo), {
       interactive: false,
-      icon: etiqueta(`${mz.label}${c.signo}`, c.color),
+      icon: etiqueta(mz.label, c.color, c.signo),
     }).addTo(capa)
   }
 }
@@ -1401,25 +1411,20 @@ export function PredicacionPage() {
     (capa: L.LayerGroup) => {
       pintarManzanas(capa, manzanas, ladosDe, estados, editando)
 
-      // En «Por cuadra» y marcando se ven todas las cuadras. En «Manzana
-      // entera» (o mirando) igual se ven las que tienen una marca: antes
-      // desaparecían y una cuadra no accesible dentro de una manzana quedaba
-      // invisible.
-      const todas = editando && modoMarcar === 'lado'
-
+      // Una sola línea por lado. El lado sin marcar ya está: es el marco de
+      // la manzana. Acá van solo los marcados, sobre esa misma línea y medio
+      // grosor hacia adentro (bordeCuadra): no pisan a la cuadra de enfrente
+      // y las esquinas cierran. Grosor, puntos y rayas son de estiloTrazo.
       for (const mz of manzanas) {
         if (!mz.geometry_geojson) continue
         for (const lado of ladosDe(mz)) {
           const estado = estadoDelTrazo(estados[lado.id])
-          if (!todas && estado === 'sin_marca') continue
-          // Corrida en paralelo hacia adentro de su manzana (la misma línea
-          // que usa el toque). El estilo -halo, grosor según el zoom, puntos
-          // para «No accesible» y rayas para «Para revisitar»- es de estiloTrazo.
-          dibujarTrazo(L, capa, trazoDeLado(mz.geometry_geojson, lado.geometry_geojson), { estado })
+          if (estado === 'sin_marca') continue
+          dibujarTrazo(L, capa, bordeDeLado(mz.geometry_geojson, lado.geometry_geojson), { estado })
         }
       }
     },
-    [manzanas, ladosDe, estados, modoMarcar, editando],
+    [manzanas, ladosDe, estados, editando],
   )
 
   // Un toque en el mapa elige la manzana o la cuadra MÁS CERCANA, aunque haya
@@ -1509,17 +1514,29 @@ export function PredicacionPage() {
   // (antes `manzanas` era un arreglo nuevo en cada recarga y el mapa volvía
   // al territorio entero), ni cerrar el mapa grande, ni empezar a marcar.
   // Para volver está el botón «Volver al territorio».
+  //
+  // Una sola excepción (limpieza de diciembre): si la CAJA cambia de tamaño
+  // (aparece la barra de marcado, cambia la letra, gira el teléfono) y la
+  // persona no movió el mapa desde el último encuadre, se vuelve a encuadrar
+  // para que el territorio siga entero a la vista (cuidarEncuadre).
   const encuadrado = useRef<{ territorioEncuadrado: string | null }>({ territorioEncuadrado: null })
+  const cuidadoPestania = useRef<CuidadorDeEncuadre | null>(null)
+  const encuadreRef = useRef(encuadre)
+  encuadreRef.current = encuadre
   const encuadrarPestania = useCallback((pedidoPorLaPersona = false) => {
     const m = mapa.current
     const caja = cajaMapa.current
-    if (!m || !caja || !encuadre || mapa.current !== m) return
-    m.invalidateSize({ animate: false, pan: false })
+    const cuidado = cuidadoPestania.current
+    if (!m || !caja || !cuidado || !encuadre || mapa.current !== m) return
     // El territorio de las manzanas que están dibujadas, no el que se acaba de elegir.
     const id = territorioCargado.current
-    if (!hayQueEncuadrar(encuadrado.current, id, { ancho: caja.clientWidth, alto: caja.clientHeight }, pedidoPorLaPersona)) return
-    m.fitBounds(encuadre, ENCUADRE)
-    encuadrado.current = { territorioEncuadrado: id }
+    if (!hayQueEncuadrar(encuadrado.current, id, { ancho: caja.clientWidth, alto: caja.clientHeight }, pedidoPorLaPersona)) {
+      // Solo medir; reencuadra si la vista sigue siendo la del último encuadre.
+      cuidado.medir()
+      return
+    }
+    m.invalidateSize({ animate: false, pan: false })
+    if (cuidado.encuadrar()) encuadrado.current = { territorioEncuadrado: id }
   }, [encuadre])
   const encuadrarPestaniaRef = useRef(encuadrarPestania)
   encuadrarPestaniaRef.current = encuadrarPestania
@@ -1554,6 +1571,11 @@ export function PredicacionPage() {
       alTocarElMapa(m, (e: L.LeafletMouseEvent) => alTocarMapa(m, e.containerPoint))
       capa.current = L.layerGroup().addTo(m)
       mapa.current = m
+      // Si la caja cambia de tamaño por cualquier cosa (girar el teléfono,
+      // aparecer el teclado o la barra de marcado), el mapa se entera.
+      cuidadoPestania.current = cuidarEncuadre(m, () => encuadreRef.current, {
+        alCambiarDeTamanio: () => { if (mapa.current === m) encuadrarPestaniaRef.current() },
+      })
       setMapaListo(true)
     }
     const timer = window.setTimeout(() => encuadrarPestaniaRef.current(), 60)
@@ -1571,17 +1593,6 @@ export function PredicacionPage() {
     const timers = [0, 150, 500].map((ms) => window.setTimeout(() => encuadrarPestaniaRef.current(), ms))
     return () => timers.forEach((t) => window.clearTimeout(t))
   }, [hoja, vista])
-
-  // Y si la caja cambia de tamaño por cualquier otra cosa (girar el teléfono,
-  // aparecer el teclado), el mapa se entera.
-  useEffect(() => {
-    const m = mapa.current
-    const caja = cajaMapa.current
-    if (!m || !caja || !mapaListo || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => { if (mapa.current === m) encuadrarPestaniaRef.current() })
-    ro.observe(caja)
-    return () => ro.disconnect()
-  }, [mapaListo, vista])
 
   // Marcando se puede acercar con la rueda (en la computadora) y el doble clic
   // no acerca: dos clics seguidos eran un doble toque, no un zoom. Sin marcar,
@@ -2552,7 +2563,7 @@ function MapaMini({ salida, onAbrir }: { salida: Salida; onAbrir: () => void }) 
     ponerFondo(m)
     const capa = L.layerGroup().addTo(m)
     const b = L.latLngBounds(pts)
-    m.fitBounds(b, ENCUADRE)
+    m.fitBounds(b, ENCUADRE_MINI)
     // Las letras van solo cuando hay manzanas priorizadas: ahi sirven para
     // ver cuales son las verdes. Si se recorre el territorio entero no
     // distinguen nada y solo tapan las calles, que es lo unico que este mapa
@@ -2568,7 +2579,7 @@ function MapaMini({ salida, onAbrir }: { salida: Salida; onAbrir: () => void }) 
     mapa.current = m
     window.setTimeout(() => {
       m.invalidateSize({ animate: false, pan: false })
-      m.fitBounds(b, ENCUADRE)
+      m.fitBounds(b, ENCUADRE_MINI)
     }, 60)
   }, [formas, salida.priorizar])
 
@@ -3102,10 +3113,9 @@ function HojaHistorial({
       ponerZoom(m)
       capa.current = L.layerGroup().addTo(m)
       mapa.current = m
-      window.setTimeout(() => {
-        m.invalidateSize({ animate: false, pan: false })
-        m.fitBounds(b, ENCUADRE)
-      }, 60)
+      // Encuadra con la caja ya medida y vuelve a hacerlo si cambia de tamaño
+      // mientras nadie haya movido el mapa.
+      cuidarEncuadre(m, () => b).encuadrar()
     }
     capa.current!.clearLayers()
     pintarManzanas(capa.current!, manzanasDelDia, ladosDe, estadosAl)
@@ -3442,20 +3452,21 @@ function HojaMapa({
   const capa = useRef<L.LayerGroup | null>(null)
   const [formas, setFormas] = useState<Manzana[]>(propio ? manzanas : [])
   const marcandoAca = Boolean(propio && editable && setEstadoElegido && estadoElegido && onDeshacer)
-  // El mapa ya creado, para lo que tiene que escucharlo (el tamaño de la caja).
-  const [mapaVivo, setMapaVivo] = useState<L.Map | null>(null)
   const limites = useMemo(() => {
     const pts = formas.flatMap((f) => (f.geometry_geojson ? anilloDe(f.geometry_geojson) : []))
     return pts.length ? L.latLngBounds(pts) : null
   }, [formas])
-  // «Dónde estoy» y el único «Volver al territorio» del mapa grande.
-  // Abajo a la derecha, al alcance del pulgar: acá la barra va debajo del
-  // mapa, no encima, así que siempre entra (ronda «después», B y C).
+  const limitesRef = useRef(limites)
+  limitesRef.current = limites
+  // Quien encuadra: al abrir, al «Volver al territorio» y cuando la caja
+  // cambia de tamaño sin que la persona haya movido el mapa (cuidarEncuadre).
+  const cuidado = useRef<CuidadorDeEncuadre | null>(null)
+  // «Dónde estoy» y el único «Volver al territorio» del mapa grande, en la
+  // franja de abajo (a la izquierda; − y + a la derecha), al alcance del pulgar.
   const ubicacion = useDondeEstoy({
     activo: true,
     formas,
-    alVolver: () => { if (mapaVivo && limites) mapaVivo.fitBounds(limites, ENCUADRE) },
-    posicion: 'abajo',
+    alVolver: () => { cuidado.current?.encuadrar() },
   })
   const conectarUbicacion = ubicacion.conectar
 
@@ -3495,19 +3506,19 @@ function HojaMapa({
       const m = L.map(caja.current, OPCIONES_MAPA)
       m.fitBounds(b, ENCUADRE)
       ponerFondo(m)
-      // + y − abajo a la derecha, debajo de «Dónde estoy» (en las esquinas de
-      // abajo, Leaflet apila hacia arriba: el último que se agrega va arriba).
-      ponerZoom(m, 'bottomright')
+      ponerZoom(m)
       conectarUbicacion(m)
       alTocarElMapa(m, (e: L.LeafletMouseEvent) => alTocarRef.current?.(m, e.containerPoint))
       capa.current = L.layerGroup().addTo(m)
       mapa.current = m
-      setMapaVivo(m)
-      window.setTimeout(() => {
-        if (mapa.current !== m) return
-        m.invalidateSize({ animate: false, pan: false })
-        m.fitBounds(b, ENCUADRE)
-      }, 60)
+      // La caja puede no tener su tamaño final todavía, y cambia cuando
+      // aparece o se va la barra de marcado (125 px menos de mapa), cambia la
+      // letra o gira el teléfono. Cada vez se vuelve a medir y, si la persona
+      // no movió el mapa desde el último encuadre, el territorio se vuelve a
+      // encuadrar entero. Que lleguen datos (cada marca confirmada cambia
+      // `formas`) no mueve nada: el mapa no se aleja solo al marcar.
+      cuidado.current = cuidarEncuadre(m, () => limitesRef.current)
+      cuidado.current.encuadrar()
     }
     const c = capa.current!
     c.clearLayers()
@@ -3517,35 +3528,6 @@ function HojaMapa({
     }
     pintarSalida(c, formas, salida?.priorizar)
   }, [formas, propio, salida?.priorizar, dibujarPropio, conectarUbicacion])
-
-  // La caja puede no tener su tamaño final cuando se crea el mapa. En el
-  // primer segundo DESPUÉS DE CREARLO, y mientras la persona no lo tocó, cada
-  // cambio de tamaño vuelve a encuadrar. Antes este efecto dependía de
-  // `formas`, que en el mapa propio cambia con cada marca confirmada: el mapa
-  // volvía solo al territorio entero mientras se acercaba (ronda «antes», B).
-  const limitesRef = useRef(limites)
-  limitesRef.current = limites
-  useEffect(() => {
-    const m = mapaVivo
-    const caja_ = caja.current
-    if (!m || !caja_ || typeof ResizeObserver === 'undefined') return
-    const desde = Date.now()
-    let tocado = false
-    const alTocar_ = () => { tocado = true }
-    caja_.addEventListener('pointerdown', alTocar_)
-    caja_.addEventListener('wheel', alTocar_)
-    const ro = new ResizeObserver(() => {
-      if (mapa.current !== m) return
-      m.invalidateSize({ animate: false, pan: false })
-      if (!tocado && Date.now() - desde < 1200 && limitesRef.current) m.fitBounds(limitesRef.current, ENCUADRE)
-    })
-    ro.observe(caja_)
-    return () => {
-      ro.disconnect()
-      caja_.removeEventListener('pointerdown', alTocar_)
-      caja_.removeEventListener('wheel', alTocar_)
-    }
-  }, [mapaVivo])
 
   // Marcando, el doble clic no acerca (dos clics seguidos son un doble toque).
   useEffect(() => {
