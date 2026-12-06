@@ -68,6 +68,14 @@
 >   la pantalla sin taparse (375×740: 291 px de mapa). Con letra «Muy grande»
 >   o teléfono bajo la hoja se desliza y al abrir deja «Continuar» a la vista.
 >   La manzana elegida entera se pinta con relleno y línea fina.
+> - **Revisión independiente de los cambios de la noche (6/12, 3:40):** encontró
+>   cuatro cosas y están corregidas (`a9c282f`): la hoja «¿Descartar…?» no se
+>   dibujaba desde «Hoy» ni «Salidas»; el conductor con su salida ya empezada
+>   en «También hoy» tenía «Informar la salida» escondido (ahora tiene su
+>   tarjeta; regla en `src/lib/conduccionAparte.ts`, vista solo por pruebas);
+>   el informe sin mapa dejaba un hueco al deslizar; la pregunta de cambiar el
+>   código quedaba abierta al cerrar «Mi grupo». Además la tarjeta de arriba
+>   dice «La salida de tu grupo» cuando lo es (`6733f51`).
 > - **Sabido y sin arreglar:** en el informe del conductor, en un teléfono de
 >   360×640 o menos, las letras de las manzanas todavía se tocan (el mapa
 >   mide 260 px). El envío final del informe no se probó: en la simulación
