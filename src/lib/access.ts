@@ -74,7 +74,7 @@ export function accessLanding(profile: Profile | null, _modules: ModuleKey[], re
   const fallback = canOpenAdminPanel(profile) ? '/' : '/predicacion'
   if (!requested || !hasActiveAccess(profile)) return fallback
   if (requested === '/predicacion') return requested
-  if (requested === '/' || requested === '/importacion') {
+  if (requested === '/' || requested === '/importacion' || requested === '/errores') {
     return canOpenAdminPanel(profile) ? requested : fallback
   }
   return routes[requested] && canOpenAdminPanel(profile) ? requested : fallback

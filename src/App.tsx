@@ -26,6 +26,11 @@ const DashboardPage = lazy(() =>
     default: module.DashboardPage,
   })),
 )
+const ErroresPage = lazy(() =>
+  import('./pages/ErroresPage').then((module) => ({
+    default: module.ErroresPage,
+  })),
+)
 const GruposPage = lazy(() =>
   import('./pages/GruposPage').then((module) => ({
     default: module.GruposPage,
@@ -90,6 +95,9 @@ function App() {
             {/* Sin ModuleGuard: no es un modulo, es del admin. La pagina se
                 guarda sola y el RLS del staging solo deja leer a un admin. */}
             <Route path="importacion" element={loadRoute(<ImportacionPage />)} />
+            {/* Tampoco es un módulo ni está en el menú: se llega desde el
+                renglón del Inicio. La página se guarda sola (solo admin). */}
+            <Route path="errores" element={loadRoute(<ErroresPage />)} />
             <Route element={<ModuleGuard moduleKey="mapas" />}>
               <Route path="mapas" element={loadRoute(<MapasPage />)} />
             </Route>
