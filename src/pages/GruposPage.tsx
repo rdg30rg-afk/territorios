@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMenusMas } from '../lib/useMenusMas'
 import { Desplegable } from '../components/Desplegable'
 import { Falta } from '../components/Falta'
@@ -731,7 +732,9 @@ export function GruposPage() {
           ) : null}
         </Modal>
 
-        {profile && administrando ? (
+        {/* La hoja del grupo ocupa toda la pantalla. Se cuelga del <body> para
+            que ni la barra lateral ni el panel puedan quedarle encima. */}
+        {profile && administrando ? createPortal(
           <HojaMiGrupo
             key={administrando.id}
             contexto={{
@@ -753,7 +756,8 @@ export function GruposPage() {
             abierto
             onCerrar={() => setAdministrandoId(null)}
             onCambio={() => setRecarga((actual) => actual + 1)}
-          />
+          />,
+          document.body,
         ) : null}
       </div>
     </div>
