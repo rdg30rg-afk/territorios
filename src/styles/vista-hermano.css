@@ -867,7 +867,7 @@
   border-radius: 14px;
   background: var(--surface);
   color: var(--fg-2);
-  font: 600 16px/1.2 Urbanist, sans-serif;
+  font: 600 max(16px, var(--t-label))/1.2 Urbanist, sans-serif;
   cursor: pointer;
 }
 .vh .recorrido-modos button[aria-pressed='true'],
@@ -882,7 +882,7 @@
 .vh .cierre-estado legend {
   margin-bottom: 8px;
   color: var(--fg-2);
-  font-size: 16px;
+  font-size: max(16px, var(--t-label));
   font-weight: 600;
 }
 .vh .cierre-estado-opciones {
@@ -898,7 +898,7 @@
   border-radius: 14px;
   background: var(--surface);
   color: var(--fg-2);
-  font: 600 16px/1.2 Urbanist, sans-serif;
+  font: 600 max(16px, var(--t-label))/1.2 Urbanist, sans-serif;
   cursor: pointer;
 }
 .vh .recorrido-mapa,
@@ -924,7 +924,7 @@
   background: #172018;
   color: #fff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
-  font: 700 16px/1 Urbanist, sans-serif;
+  font: 700 max(16px, var(--t-label))/1 Urbanist, sans-serif;
   text-align: center;
 }
 .vh .recorrido-mapa-etiqueta::before { display: none; }
@@ -932,7 +932,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
-  font-size: 16px;
+  font-size: max(16px, var(--t-label));
   color: var(--fg-2);
 }
 .vh .recorrido-leyenda span { display: inline-flex; align-items: center; gap: 7px; }
@@ -975,7 +975,7 @@
   border-radius: 14px;
   background: var(--surface);
   color: var(--fg);
-  font: 600 16px/1.25 Urbanist, sans-serif;
+  font: 600 max(16px, var(--t-label))/1.25 Urbanist, sans-serif;
 }
 .vh .recorrido-lista button[aria-pressed='true'] {
   border-color: var(--olive);
@@ -1011,7 +1011,7 @@
   display: block;
   overflow: hidden;
   color: var(--fg-3);
-  font-size: 16px;
+  font-size: max(16px, var(--t-label));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1026,7 +1026,7 @@
 .vh .informe-mapa-cuerpo { display: flex; flex-direction: column; gap: 12px; }
 .vh .informe-instruccion { display: grid; gap: 3px; }
 .vh .informe-instruccion strong { font-size: var(--t-lead); }
-.vh .informe-instruccion span { color: var(--fg-2); font-size: 16px; }
+.vh .informe-instruccion span { color: var(--fg-2); font-size: max(16px, var(--t-label)); }
 .vh .recorrido-pantalla { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .vh .recorrido-pantalla .recorrido-editor { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .vh .recorrido-pantalla .recorrido-mapa,

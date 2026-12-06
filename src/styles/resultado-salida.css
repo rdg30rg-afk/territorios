@@ -236,7 +236,7 @@
 .vh .informe-predicacion .resultado-form .resultado-nota,
 .vh .informe-predicacion .resultado-form .resultado-vacio,
 .vh .informe-predicacion .resultado-form label {
-  font-size: 1rem;
+  font-size: max(1rem, var(--t-label));
 }
 
 .vh .informe-predicacion .resultado-form .primary-button,
@@ -245,16 +245,16 @@
 .vh .informe-predicacion .resultado-form .desplegable,
 .vh .informe-predicacion .resultado-form input[type='datetime-local'] {
   min-height: 56px;
-  font-size: 1rem;
+  font-size: max(1rem, var(--t-label));
 }
 
 .vh .informe-predicacion .resultado-form textarea {
   min-height: 112px;
-  font-size: 1rem;
+  font-size: max(1rem, var(--t-label));
 }
 
 .vh .informe-predicacion .informe-instruccion .boton {
   min-height: 56px;
   margin-top: 8px;
-  font-size: 1rem;
+  font-size: max(1rem, var(--t-label));
 }
