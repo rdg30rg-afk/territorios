@@ -1,0 +1,350 @@
+/* PANEL DE PERSONAS: Usuarios, Conductores y Grupos.
+ *
+ * Quién entra: quien administra, sentado en una PC con mouse, a resolver
+ * una cosa de una persona (autorizarla, cambiarle el cargo, darla de baja).
+ *
+ * Tres reglas duras de esta hoja:
+ *   1. Una persona = un renglón. Lo que se edita se abre en una hoja encima;
+ *      la lista nunca crece para mostrar un formulario.
+ *   2. Nada tiene ancho fijo: los renglones se pliegan solos (flex-wrap), así
+ *      a 768 px nada queda cortado ni encimado y a 1280 px entra en una línea.
+ *   3. El estado nunca es solo color: ícono + palabra + color.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Lista de personas                                                   */
+/* ------------------------------------------------------------------ */
+
+.pp-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--h-line, rgba(109, 76, 65, 0.16));
+  border-radius: var(--h-r-control, 10px);
+  background: var(--h-surface, #fff);
+}
+
+.pp-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--h-line, rgba(109, 76, 65, 0.16));
+}
+
+.pp-fila:first-child {
+  border-top: 0;
+}
+
+/* La que espera se distingue por una marca al costado, no por relleno:
+   sigue siendo un renglón de trabajo, no una alerta. */
+.pp-fila-pendiente {
+  box-shadow: inset 3px 0 0 var(--h-warn-fg, #b45309);
+}
+
+.pp-quien,
+.pp-roles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.pp-quien {
+  flex: 1 1 180px;
+}
+
+.pp-roles {
+  flex: 1 1 200px;
+}
+
+.pp-quien strong,
+.pp-quien span,
+.pp-roles span {
+  overflow-wrap: anywhere;
+}
+
+.pp-quien span,
+.pp-roles span + span {
+  color: var(--h-fg-2, var(--text-soft, #6a6e77));
+  font-size: var(--h-t-label, 0.85rem);
+}
+
+.pp-fila .pp-estado {
+  flex: 0 0 auto;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.pp-fila .pp-accion {
+  flex: 0 0 auto;
+  margin-left: auto;
+  min-width: 5.5rem;
+  padding: 0.4rem 0.8rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Leyenda de roles                                                    */
+/* ------------------------------------------------------------------ */
+
+.pp-leyenda {
+  margin-top: 0.9rem;
+  color: var(--h-fg-2, var(--text-soft, #6a6e77));
+  font-size: var(--h-t-label, 0.85rem);
+}
+
+.pp-leyenda summary {
+  cursor: pointer;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.pp-leyenda dl {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+}
+
+.pp-leyenda dt {
+  color: var(--text-main, #16191d);
+  font-weight: 700;
+}
+
+.pp-leyenda dd {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* La ficha (dentro de la hoja)                                        */
+/* ------------------------------------------------------------------ */
+
+.pp-ficha {
+  display: grid;
+  gap: 1rem;
+}
+
+.pp-ficha > p {
+  margin: 0;
+}
+
+/* Lo que se lee antes de confirmar va en tinta plena, no en gris. */
+.pp-ficha > p:not(.pp-nota) {
+  color: var(--h-fg, var(--text-main, #16191d));
+  line-height: 1.45;
+}
+
+.pp-bloque {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pp-bloque + .pp-bloque {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--h-line, rgba(109, 76, 65, 0.16));
+}
+
+.pp-bloque legend,
+.pp-bloque > label {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.pp-bloque legend {
+  margin-bottom: 0.4rem;
+}
+
+.pp-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.pp-bloque > label.pp-opcion {
+  display: flex;
+  font-weight: 400;
+}
+
+/* La casilla y el botón de opción los dibuja el tema (24 px): acá solo se
+   evita que se achiquen. */
+.pp-opcion input {
+  flex: 0 0 auto;
+}
+
+.pp-opcion span {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+/* El tema achica todo <label> a 13 px. El nombre de la opción vuelve al
+   tamaño de lectura y la frase queda en 13 px: nada baja de ahí. */
+.pp-opcion strong {
+  color: var(--h-fg, var(--text-main, #16191d));
+  font-size: var(--h-t-body, 0.95rem);
+}
+
+.pp-opcion small,
+.pp-nota {
+  margin: 0;
+  color: var(--h-fg-2, var(--text-soft, #6a6e77));
+  font-size: var(--h-t-label, 0.85rem);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.pp-bloque:disabled .pp-opcion {
+  cursor: default;
+}
+
+/* Un dato que se lee y no se cambia: rótulo arriba, valor abajo. */
+.pp-dato {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.pp-dato span {
+  font-weight: 700;
+}
+
+.pp-dato strong {
+  font-weight: 400;
+}
+
+/* Al pie: la baja a la izquierda, como texto; a la derecha, cancelar y la
+   única acción principal. */
+.pp-pie {
+  align-items: center;
+}
+
+.pp-baja {
+  margin-right: auto;
+  padding: 0.4rem 0;
+  border: 0;
+  background: none;
+  color: var(--h-bad-fg, #991b1b);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pp-baja:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------------ */
+/* Hojas de confirmación (Conductores, Grupos)                         */
+/* ------------------------------------------------------------------ */
+
+/* Lo que pasa si se confirma, un renglón por efecto. */
+.pp-efectos {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  line-height: 1.4;
+}
+
+/* Cuando la app se niega: dice qué pasa y cómo salir. */
+.pp-negarse {
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ */
+/* Grupos: una tarjeta por grupo, con sus hermanos reales              */
+/* ------------------------------------------------------------------ */
+
+.pp-grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.pp-grupo {
+  min-width: 0;
+  padding: 0.75rem 0.85rem 0.85rem;
+  border: 1px solid var(--h-line, rgba(109, 76, 65, 0.16));
+  border-radius: var(--h-r-control, 10px);
+  background: var(--h-surface, #fff);
+}
+
+.pp-grupo-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.pp-grupo-cabecera h3 {
+  margin: 0;
+}
+
+.pp-grupo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pp-grupo-acciones > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+}
+
+.pp-datos {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.pp-datos > div {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.pp-datos dt {
+  color: var(--h-fg-2, var(--text-soft, #6a6e77));
+  font-size: var(--h-t-label, 0.85rem);
+}
+
+.pp-datos dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.pp-miembros summary {
+  cursor: pointer;
+  width: fit-content;
+  font-weight: 600;
+}
+
+.pp-miembros ul {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}

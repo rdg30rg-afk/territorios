@@ -71,6 +71,8 @@ export function CampoCodigoGrupo({
           </span>
         </p>
       ) : null}
+      {/* El código no mete a nadie solo: deja el pedido y quien está a cargo
+          del grupo lo aprueba. Por eso el botón dice «Pedir». */}
       <button
         type="button"
         className="boton principal"

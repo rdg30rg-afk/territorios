@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMenusMas } from '../lib/useMenusMas'
 import { Desplegable } from '../components/Desplegable'
 import { Falta } from '../components/Falta'
@@ -6,12 +7,13 @@ import { Vacio } from '../components/Vacio'
 import { Modal } from '../components/Modal'
 import { HojaMiGrupo } from '../components/HojaMiGrupo'
 import { useAuth } from '../context/useAuth'
-import type { Profile } from '../context/AuthTypes'
 import { decirElError } from '../lib/decirElError'
 import { supabase } from '../lib/supabase'
 import { Icono } from '../components/Icono'
+import '../styles/panel-personas.css'
 
 type GroupAssignment = 'superintendente' | 'siervo' | 'auxiliar'
+type CargoGrupo = 'publicador' | GroupAssignment
 type DriverStatus = 'activo' | 'pendiente' | 'inactivo'
 
 type DriverOption = {
@@ -20,6 +22,9 @@ type DriverOption = {
   status: DriverStatus
 }
 
+// La ficha del grupo (`grupos_servicio`). `manager_name` y `manager_role`
+// son el dato anotado al cargarlo: NO dan permisos. Quién está a cargo de
+// verdad sale de los miembros (`grupo_miembros.rol_en_grupo`).
 type GroupRecord = {
   id: string
   group_name: string
@@ -30,125 +35,47 @@ type GroupRecord = {
   created_at: string
 }
 
+// Un hermano que hoy está en el grupo, leído de donde lo lee el teléfono.
+type MiembroReal = {
+  id: string
+  group_id: string
+  profile_id: string
+  rol_en_grupo: CargoGrupo
+  estado: 'pendiente' | 'confirmado' | 'retirado'
+  full_name: string
+}
+
+type DatosReales = {
+  miembros: MiembroReal[]
+  codigos: Record<string, string>
+  puntos: Record<string, string>
+}
+
 const assignmentLabels: Record<GroupAssignment, string> = {
   superintendente: 'Superintendente',
   siervo: 'Siervo de grupo',
-  auxiliar: 'Auxiliar de grupo',
+  auxiliar: 'Auxiliar',
 }
 
 const assignmentOptions: Array<{ value: GroupAssignment; label: string }> = [
   { value: 'superintendente', label: 'Superintendente' },
   { value: 'siervo', label: 'Siervo de grupo' },
-  { value: 'auxiliar', label: 'Auxiliar de grupo' },
+  { value: 'auxiliar', label: 'Auxiliar' },
 ]
+
+const ordenDeCargo: Record<CargoGrupo, number> = {
+  superintendente: 0,
+  siervo: 1,
+  auxiliar: 2,
+  publicador: 3,
+}
 
 function getGroupDisplayName(group: GroupRecord) {
   return group.group_number ? `Grupo ${group.group_number}` : group.group_name
 }
 
-function getGroupKey(group: GroupRecord) {
-  return group.group_number ? `number-${group.group_number}` : `legacy-${group.group_name}`
-}
-
-function GrupoFichaExtra({ group, profile }: { group: GroupRecord; profile: Profile }) {
-  const client = supabase
-  const [codigo, setCodigo] = useState<string | null>(null)
-  const [miembros, setMiembros] = useState(0)
-  const [pendientes, setPendientes] = useState(0)
-  const [punto, setPunto] = useState<string | null>(null)
-  const [administrando, setAdministrando] = useState(false)
-  const [revision, setRevision] = useState(0)
-  const [falloCarga, setFalloCarga] = useState(false)
-  const [cargado, setCargado] = useState(false)
-
-  useEffect(() => {
-    if (!client) return
-    let vivo = true
-    setFalloCarga(false)
-    void Promise.all([
-      client.from('grupo_invitaciones').select('codigo').eq('group_id', group.id).maybeSingle(),
-      client.from('grupo_miembros').select('id, estado').eq('group_id', group.id).is('hasta', null),
-      client.from('puntos_encuentro').select('nombre').eq('group_id', group.id).eq('tipo', 'grupo').eq('activo', true).maybeSingle(),
-    ]).then(([inv, miembrosRes, puntoRes]) => {
-      if (!vivo) return
-      // Si algo falló no se puede decir «0 hermanos» ni «sin código»: no se sabe.
-      if (inv.error || miembrosRes.error || puntoRes.error) {
-        setFalloCarga(true)
-        return
-      }
-      setCargado(true)
-      setCodigo(inv.data?.codigo ?? null)
-      const filas = miembrosRes.data ?? []
-      setMiembros(filas.length)
-      setPendientes(filas.filter((f) => f.estado === 'pendiente').length)
-      setPunto(puntoRes.data?.nombre ?? null)
-    }).catch(() => {
-      if (vivo) setFalloCarga(true)
-    })
-    return () => {
-      vivo = false
-    }
-  }, [client, group.id, revision])
-
-  const contextoAdmin = {
-    profile_id: profile.id,
-    role: profile.role,
-    access_status: profile.access_status,
-    driver_id: profile.driver_id,
-    full_name: profile.full_name,
-    group_id: group.id,
-    group_number: group.group_number,
-    group_name: group.group_name,
-    rol_en_grupo: 'superintendente' as const,
-    miembro_estado: 'confirmado' as const,
-    punto_grupo_id: null,
-    punto_grupo_nombre: punto,
-    punto_grupo_lat: null,
-    punto_grupo_lng: null,
-    es_super_de_grupo: true,
-  }
-
-  return (
-    <>
-      {falloCarga ? (
-        <div className="form-feedback error" role="alert">
-          No pudimos cargar los hermanos, el punto y el código de este grupo.{' '}
-          <button type="button" className="secondary-button" onClick={() => setRevision((actual) => actual + 1)}>
-            Probar de nuevo
-          </button>
-        </div>
-      ) : null}
-      <div className="module-detail-card">
-        <span>Hermanos</span>
-        <strong>
-          {falloCarga ? 'No se pudo cargar' : !cargado ? 'Cargando…' : (
-            <>
-              {miembros}
-              {pendientes ? ` · ${pendientes} esperan confirmación` : ''}
-            </>
-          )}
-        </strong>
-      </div>
-      <div className="module-detail-card">
-        <span>Punto de encuentro del grupo</span>
-        <strong>{falloCarga ? 'No se pudo cargar' : !cargado ? 'Cargando…' : (punto ?? 'Todavía no está cargado')}</strong>
-      </div>
-      <div className="module-detail-card">
-        <span>Código de invitación</span>
-        <strong>{falloCarga ? 'No se pudo cargar' : !cargado ? 'Cargando…' : (codigo ?? 'Este grupo todavía no tiene código')}</strong>
-      </div>
-      <button type="button" className="primary-button full-width" onClick={() => setAdministrando(true)}>
-        <Icono nombre="grupo" tamaño={18} />
-        Administrar el grupo
-      </button>
-      <HojaMiGrupo
-        contexto={contextoAdmin}
-        abierto={administrando}
-        onCerrar={() => setAdministrando(false)}
-        onCambio={() => setRevision((actual) => actual + 1)}
-      />
-    </>
-  )
+function hermanos(cuantos: number) {
+  return cuantos === 1 ? '1 hermano' : `${cuantos} hermanos`
 }
 
 export function GruposPage() {
@@ -157,7 +84,9 @@ export function GruposPage() {
   const client = supabase
   const [groups, setGroups] = useState<GroupRecord[]>([])
   const [drivers, setDrivers] = useState<DriverOption[]>([])
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null)
+  // Miembros, códigos y puntos: null = no se pudieron leer (no es «cero»).
+  const [reales, setReales] = useState<DatosReales | null>(null)
+  const [administrandoId, setAdministrandoId] = useState<string | null>(null)
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null)
   // El formulario vive en una ventana encima: abajo de la tabla el cambio
   // pasaba fuera de la pantalla y parecia que el boton no hacia nada.
@@ -165,7 +94,6 @@ export function GruposPage() {
   const [groupNumber, setGroupNumber] = useState('')
   const [driverId, setDriverId] = useState('')
   const [assignment, setAssignment] = useState<GroupAssignment>('siervo')
-  const [assignmentFilter, setAssignmentFilter] = useState<'todos' | GroupAssignment>('todos')
   const [searchTerm, setSearchTerm] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
@@ -175,29 +103,13 @@ export function GruposPage() {
   const [errorPagina, setErrorPagina] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [recarga, setRecarga] = useState(0)
+  // Eliminar se confirma (o se niega) en una hoja propia.
+  const [aEliminar, setAEliminar] = useState<GroupRecord | null>(null)
+  const [eliminando, setEliminando] = useState(false)
+  const [eliminarError, setEliminarError] = useState<string | null>(null)
+  const hojaEliminar = useRef<string | null>(null)
 
   const canManageGroups = profile?.role === 'admin'
-  // Antes se contaban grupos, superintendentes, siervos y auxiliares. Son
-  // cuatro numeros que no cambian ninguna decision: saber que hay tres
-  // siervos no le dice a nadie que hacer. Lo que si hay que hacer algo al
-  // respecto es un grupo sin nadie a cargo -- ni superintendente ni
-  // siervo. Un auxiliar solo no alcanza: es apoyo, no responsable.
-  const gruposSinResponsable = useMemo(() => {
-    const aCargo = new Set(
-      groups
-        .filter(
-          (group) =>
-            group.manager_role === 'superintendente' || group.manager_role === 'siervo',
-        )
-        .map(getGroupKey),
-    )
-    return [...new Set(groups.map(getGroupKey))].filter((key) => !aCargo.has(key)).length
-  }, [groups])
-
-  const selectedGroup = useMemo(
-    () => groups.find((group) => group.id === selectedGroupId) ?? null,
-    [groups, selectedGroupId],
-  )
 
   const activeDrivers = useMemo(
     () => drivers.filter((driver) => driver.status === 'activo'),
@@ -219,6 +131,10 @@ export function GruposPage() {
       const [
         { data: groupsData, error: groupsError },
         { data: driversData, error: driversError },
+        miembrosRes,
+        perfilesRes,
+        codigosRes,
+        puntosRes,
       ] = await Promise.all([
         client
           .from('grupos_servicio')
@@ -229,21 +145,56 @@ export function GruposPage() {
           .from('conductores')
           .select('id, full_name, status')
           .order('full_name', { ascending: true }),
+        // Los miembros reales: lo mismo que lee «Mi grupo» en el teléfono.
+        client
+          .from('grupo_miembros')
+          .select('id, group_id, profile_id, rol_en_grupo, estado')
+          .is('hasta', null),
+        client.from('profiles').select('id, full_name'),
+        client.from('grupo_invitaciones').select('group_id, codigo'),
+        client
+          .from('puntos_encuentro')
+          .select('group_id, nombre')
+          .eq('tipo', 'grupo')
+          .eq('activo', true),
       ])
 
       if (!isMounted) {
         return
       }
 
-      const loadError = groupsError?.message || driversError?.message
-
-      if (loadError) {
+      if (groupsError || driversError) {
         setErrorPagina(decirElError(groupsError ?? driversError, 'No pudimos cargar los grupos.'))
         setGroups([])
         setDrivers([])
+        setReales(null)
       } else {
         setGroups((groupsData as GroupRecord[]) ?? [])
         setDrivers((driversData as DriverOption[]) ?? [])
+        if (miembrosRes.error || perfilesRes.error || codigosRes.error || puntosRes.error) {
+          // Sin esto no se puede decir «0 hermanos» ni «sin código»: no se sabe.
+          setReales(null)
+        } else {
+          const nombres = new Map(
+            ((perfilesRes.data ?? []) as Array<{ id: string; full_name: string | null }>).map(
+              (perfil) => [perfil.id, perfil.full_name?.trim() || 'Sin nombre'],
+            ),
+          )
+          setReales({
+            miembros: ((miembrosRes.data ?? []) as Array<Omit<MiembroReal, 'full_name'>>).map((fila) => ({
+              ...fila,
+              full_name: nombres.get(fila.profile_id) ?? 'Sin nombre',
+            })),
+            codigos: Object.fromEntries(
+              ((codigosRes.data ?? []) as Array<{ group_id: string; codigo: string }>).map((fila) => [fila.group_id, fila.codigo]),
+            ),
+            puntos: Object.fromEntries(
+              ((puntosRes.data ?? []) as Array<{ group_id: string | null; nombre: string }>)
+                .filter((fila) => fila.group_id)
+                .map((fila) => [fila.group_id as string, fila.nombre]),
+            ),
+          })
+        }
       }
 
       setIsLoading(false)
@@ -256,52 +207,61 @@ export function GruposPage() {
     }
   }, [client, recarga])
 
+  const miembrosPorGrupo = useMemo(() => {
+    const porGrupo = new Map<string, MiembroReal[]>()
+    for (const miembro of reales?.miembros ?? []) {
+      const lista = porGrupo.get(miembro.group_id) ?? []
+      lista.push(miembro)
+      porGrupo.set(miembro.group_id, lista)
+    }
+    for (const lista of porGrupo.values()) {
+      lista.sort(
+        (a, b) =>
+          ordenDeCargo[a.rol_en_grupo] - ordenDeCargo[b.rol_en_grupo] ||
+          a.full_name.localeCompare(b.full_name, 'es'),
+      )
+    }
+    return porGrupo
+  }, [reales])
+
+  // Está a cargo quien tiene un cargo y ya está confirmado en el grupo: es
+  // la misma regla que usa el servidor para dejarlo administrar.
+  const aCargoDe = (groupId: string) =>
+    (miembrosPorGrupo.get(groupId) ?? []).filter(
+      (miembro) => miembro.estado === 'confirmado' && miembro.rol_en_grupo !== 'publicador',
+    )
+
+  // Lo único que se cuenta arriba es lo que pide hacer algo: un grupo sin
+  // superintendente ni siervo. Un auxiliar solo no alcanza: es apoyo.
+  const gruposSinResponsable = reales
+    ? groups.filter(
+        (group) =>
+          !aCargoDe(group.id).some(
+            (miembro) => miembro.rol_en_grupo === 'superintendente' || miembro.rol_en_grupo === 'siervo',
+          ),
+      ).length
+    : 0
+
   const filteredGroups = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase()
+    const normalizedSearch = searchTerm.trim().toLocaleLowerCase('es-AR')
+    if (!normalizedSearch) return groups
 
-    return groups.filter((group) => {
-      const matchesAssignment =
-        assignmentFilter === 'todos' ? true : group.manager_role === assignmentFilter
-
-      if (!matchesAssignment) {
-        return false
-      }
-
-      if (!normalizedSearch) {
-        return true
-      }
-
-      const haystack = [
+    return groups.filter((group) =>
+      [
         getGroupDisplayName(group),
         group.manager_name,
-        assignmentLabels[group.manager_role],
+        ...(miembrosPorGrupo.get(group.id) ?? []).map((miembro) => miembro.full_name),
       ]
         .join(' ')
-        .toLowerCase()
-
-      return haystack.includes(normalizedSearch)
-    })
-  }, [assignmentFilter, groups, searchTerm])
-
-  const groupedAssignments = useMemo(() => {
-    const grouped = new Map<string, GroupRecord[]>()
-
-    filteredGroups.forEach((group) => {
-      const key = getGroupKey(group)
-      const current = grouped.get(key) ?? []
-      current.push(group)
-      grouped.set(key, current)
-    })
-
-    const order: Record<GroupAssignment, number> = {
-      superintendente: 0,
-      siervo: 1,
-      auxiliar: 2,
-    }
-    return Array.from(grouped.values()).map((assignments) =>
-      [...assignments].sort((left, right) => order[left.manager_role] - order[right.manager_role]),
+        .toLocaleLowerCase('es-AR')
+        .includes(normalizedSearch),
     )
-  }, [filteredGroups])
+  }, [groups, miembrosPorGrupo, searchTerm])
+
+  const administrando = useMemo(
+    () => groups.find((group) => group.id === administrandoId) ?? null,
+    [groups, administrandoId],
+  )
 
   const cerrarFormulario = () => {
     setFormularioAbierto(false)
@@ -324,7 +284,6 @@ export function GruposPage() {
   }
 
   const startEditing = (group: GroupRecord) => {
-    // No se marca selectedGroupId: al cerrar «Editar» se abría la ficha.
     setFormularioAbierto(true)
     setEditingGroupId(group.id)
     setGroupNumber(group.group_number ? String(group.group_number) : '')
@@ -334,40 +293,53 @@ export function GruposPage() {
     setMessage(null)
   }
 
-  const handleDelete = async (group: GroupRecord) => {
-    if (!client || !canManageGroups) {
-      return
-    }
-
-    const confirmed = window.confirm(
-      `Se eliminará la asignación de "${group.manager_name}" en ${getGroupDisplayName(group)}.`,
-    )
-
-    if (!confirmed) {
-      return
-    }
-
+  const pedirEliminar = (group: GroupRecord) => {
     setErrorPagina(null)
     setMessage(null)
+    setEliminarError(null)
+    hojaEliminar.current = group.id
+    setAEliminar(group)
+  }
+
+  const cerrarEliminar = () => {
+    hojaEliminar.current = null
+    setAEliminar(null)
+  }
+
+  const confirmarEliminar = async () => {
+    if (!client || !canManageGroups || !aEliminar) {
+      return
+    }
+    const group = aEliminar
+    setEliminando(true)
+    setEliminarError(null)
 
     const { error: deleteError } = await client
       .from('grupos_servicio')
       .delete()
       .eq('id', group.id)
 
+    setEliminando(false)
+
     if (deleteError) {
-      setErrorPagina(decirElError(deleteError, 'No se pudo eliminar la asignación.'))
+      // 23503: la base guarda la historia de quién entró y salió del grupo y
+      // no deja borrarlo con ella adentro.
+      const mensaje =
+        deleteError.code === '23503'
+          ? `${getGroupDisplayName(group)} ya tuvo hermanos y su historia se conserva: no se puede eliminar.`
+          : decirElError(deleteError, 'No se pudo eliminar el grupo.')
+      // La hoja se puede haber cerrado (Escape) mientras tanto.
+      if (hojaEliminar.current === group.id) setEliminarError(mensaje)
+      else setErrorPagina(mensaje)
       return
     }
 
     setGroups((current) => current.filter((item) => item.id !== group.id))
-    if (selectedGroupId === group.id) {
-      setSelectedGroupId(null)
-    }
     if (editingGroupId === group.id) {
       resetForm()
     }
-    setMessage('Asignación eliminada correctamente.')
+    cerrarEliminar()
+    setMessage(`Listo, se eliminó ${getGroupDisplayName(group)}.`)
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -399,29 +371,14 @@ export function GruposPage() {
       return
     }
 
-    // La base guarda UNA fila por número de grupo (índice único). Sumar un
-    // auxiliar repitiendo el número no se puede en este modelo: antes la base
-    // contestaba «Ya existe uno con esos datos» sin explicar nada.
+    // La base guarda UNA fila por número de grupo (índice único).
     const mismoNumero = groups.find(
       (group) => group.id !== editingGroupId && group.group_number === parsedGroupNumber,
     )
     if (mismoNumero) {
       setError(
-        `El grupo ${parsedGroupNumber} ya está cargado con ${mismoNumero.manager_name}. Hoy cada grupo es una sola fila: para cambiar quién está a cargo, tocá «Editar» en esa fila.`,
+        `El grupo ${parsedGroupNumber} ya existe. Para sumarle hermanos o cambiar quién está a cargo, tocá «Administrar el grupo» en su tarjeta.`,
       )
-      return
-    }
-
-    const existingMainAssignment = groups.find(
-      (group) =>
-        group.id !== editingGroupId &&
-        group.group_number === parsedGroupNumber &&
-        group.manager_role !== 'auxiliar' &&
-        assignment !== 'auxiliar',
-    )
-
-    if (existingMainAssignment) {
-      setError('Ese grupo ya tiene superintendente o siervo asignado.')
       return
     }
 
@@ -459,18 +416,24 @@ export function GruposPage() {
             return leftNumber - rightNumber
           }
 
-          return left.manager_name.localeCompare(right.manager_name, 'es')
+          return left.group_name.localeCompare(right.group_name, 'es')
         }),
     )
     setMessage(
       editingGroupId
-        ? 'Asignación actualizada correctamente.'
-        : 'Asignación guardada correctamente.',
+        ? `Listo, se guardó el Grupo ${parsedGroupNumber}.`
+        : `Listo, se creó el Grupo ${parsedGroupNumber}. Sumale hermanos desde «Administrar el grupo».`,
     )
     resetForm()
     setFormularioAbierto(false)
     setIsSaving(false)
+    // La base puede sembrar al responsable como miembro: se relee.
+    setRecarga((n) => n + 1)
   }
+
+  const miembrosDelQueSeElimina = aEliminar ? (miembrosPorGrupo.get(aEliminar.id) ?? []).length : 0
+  // Sin saber cuántos hermanos tiene no se ofrece eliminarlo.
+  const sePuedeEliminar = Boolean(reales) && miembrosDelQueSeElimina === 0
 
   return (
     <div className="page">
@@ -478,7 +441,7 @@ export function GruposPage() {
         <div>
           <h2>Grupos para el Servicio</h2>
           <p className="lead">
-            Cada grupo con su número, quién está a cargo y quién lo acompaña.
+            Cada grupo con sus hermanos y quién está a cargo.
           </p>
         </div>
       </section>
@@ -486,8 +449,8 @@ export function GruposPage() {
       <div className="module-console">
         <Falta
           cuantos={gruposSinResponsable}
-          uno="Un grupo no tiene a nadie a cargo"
-          varios="{n} grupos no tienen a nadie a cargo"
+          uno="Un grupo no tiene superintendente ni siervo"
+          varios="{n} grupos no tienen superintendente ni siervo"
         />
 
         <section className="panel module-registry-panel">
@@ -496,7 +459,7 @@ export function GruposPage() {
               {canManageGroups ? (
                 <button type="button" className="primary-button" onClick={abrirNuevo}>
                   <Icono nombre="grupo" tamaño={18} />
-                  Nueva asignación
+                  Nuevo grupo
                 </button>
               ) : null}
               <label className="module-search-field">
@@ -505,24 +468,7 @@ export function GruposPage() {
                   type="search"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Buscar por grupo, nombre o asignación"
-                />
-              </label>
-
-              <label className="inline-filter">
-                Asignación
-                <Desplegable
-                  etiqueta="Asignación"
-                  valor={assignmentFilter}
-                  alElegir={(valor) =>
-                    setAssignmentFilter(valor as 'todos' | GroupAssignment)
-                  }
-                  opciones={[
-                    { valor: 'todos', texto: 'Todos' },
-                    { valor: 'superintendente', texto: 'Superintendentes' },
-                    { valor: 'siervo', texto: 'Siervos de grupo' },
-                    { valor: 'auxiliar', texto: 'Auxiliares de grupo' },
-                  ]}
+                  placeholder="Buscar por grupo o por hermano"
                 />
               </label>
             </div>
@@ -536,116 +482,129 @@ export function GruposPage() {
               </button>
             </div>
           ) : null}
+          {!errorPagina && !isLoading && !reales ? (
+            <div className="form-feedback error" role="alert">
+              No pudimos cargar los hermanos, el punto y el código de los grupos.{' '}
+              <button type="button" className="secondary-button" onClick={() => setRecarga((n) => n + 1)}>
+                Probar de nuevo
+              </button>
+            </div>
+          ) : null}
           {message ? (
             <div className="form-feedback success" role="status">{message}</div>
           ) : null}
 
-          {isLoading ? (
+          {isLoading && groups.length === 0 ? (
             <div className="status-card">Cargando grupos...</div>
           ) : errorPagina ? null : filteredGroups.length === 0 ? (
             <Vacio
               hay={groups.length}
               sinNada="Todavía no hay ningún grupo armado."
-              comoEmpezar={'Tocá "Nueva asignación" para poner al primer hermano a cargo.'}
+              comoEmpezar={'Tocá "Nuevo grupo" para crear el primero.'}
               filtrados="Ningún grupo coincide con lo que buscás."
             />
           ) : (
-            <div className="group-assignment-list">
-              {groupedAssignments.map((assignments) => {
-                const firstAssignment = assignments[0]
-
-                if (!firstAssignment) {
-                  return null
-                }
+            <div className="pp-grupos">
+              {filteredGroups.map((group) => {
+                const miembros = miembrosPorGrupo.get(group.id) ?? []
+                const aCargo = aCargoDe(group.id)
+                const confirmados = miembros.filter((miembro) => miembro.estado === 'confirmado')
+                const esperan = miembros.filter((miembro) => miembro.estado === 'pendiente')
 
                 return (
-                  <article key={getGroupKey(firstAssignment)} className="group-assignment-card">
-                    <div className="group-assignment-head">
-                      <div>
-                        <span>Número de grupo</span>
-                        <strong>{getGroupDisplayName(firstAssignment)}</strong>
-                      </div>
-                      {assignments.length > 1 ? <small>{assignments.length} asignaciones</small> : null}
-                    </div>
-
-                    <div className="module-table-shell">
-                      <div className="module-table module-table-head group-member-table">
-                        <span>Nombre y Apellido</span>
-                        <span>Asignación</span>
-                        <span>Acciones</span>
-                      </div>
-
-                      <div className="module-table-body">
-                        {assignments.map((group) => (
-                          /* Div y no boton: adentro estan "Editar" y "Eliminar".
-                             El control que recibe el foco es el nombre del
-                             hermano, no el numero de grupo: un boton que se
-                             anuncia como "3" no le dice nada a nadie. */
-                          <div
-                            key={group.id}
-                            className={
-                              selectedGroupId === group.id || editingGroupId === group.id
-                                ? 'module-table module-table-row module-table-row-button group-member-table active'
-                                : 'module-table module-table-row module-table-row-button group-member-table'
-                            }
-                            onClick={() => setSelectedGroupId(group.id)}
+                  <article key={group.id} className="pp-grupo">
+                    <header className="pp-grupo-cabecera">
+                      <h3>{getGroupDisplayName(group)}</h3>
+                      {canManageGroups ? (
+                        <div className="pp-grupo-acciones">
+                          <button
+                            type="button"
+                            className={esperan.length > 0 ? 'primary-button' : 'secondary-button'}
+                            onClick={() => setAdministrandoId(group.id)}
                           >
-                            <span>
-                              <button
-                                type="button"
-                                className="fila-nombre"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  setSelectedGroupId(group.id)
-                                }}
-                              >
-                                {group.manager_name}
+                            <Icono nombre="grupo" tamaño={17} />
+                            Administrar el grupo
+                          </button>
+                          <details className="menu-mas">
+                            <summary>Más</summary>
+                            <div className="menu-mas-caja">
+                              <button type="button" className="secondary-button" onClick={() => startEditing(group)}>
+                                Editar la ficha
                               </button>
-                            </span>
-                            <span>
-                              <span className="status-pill status-pendiente">
-                                {assignmentLabels[group.manager_role]}
-                              </span>
-                            </span>
-                            <span className="module-table-actions">
-                              {canManageGroups ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="secondary-button"
-                                    onClick={(event) => {
-                                      event.stopPropagation()
-                                      startEditing(group)
-                                    }}
-                                  >
-                                    <Icono nombre="dibujar" tamaño={17} />
-                                    Editar
-                                  </button>
-                                  <details className="menu-mas" onClick={(event) => event.stopPropagation()}>
-                                    <summary>Más</summary>
-                                    <div className="menu-mas-caja">
-                                      <button
-                                        type="button"
-                                        className="danger-button"
-                                        onClick={(event) => {
-                                          event.stopPropagation()
-                                          void handleDelete(group)
-                                        }}
-                                      >
-                                        <Icono nombre="eliminar" tamaño={17} />
-                                        Eliminar
-                                      </button>
-                                    </div>
-                                  </details>
-                                </>
-                              ) : (
-                                <span className="table-hint">—</span>
-                              )}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                              <button type="button" className="danger-button" onClick={() => pedirEliminar(group)}>
+                                Eliminar el grupo
+                              </button>
+                            </div>
+                          </details>
+                        </div>
+                      ) : null}
+                    </header>
+
+                    {reales ? (
+                      <dl className="pp-datos">
+                        <div>
+                          <dt>A cargo</dt>
+                          <dd>
+                            {aCargo.length > 0 ? (
+                              aCargo.map((miembro, indice) => (
+                                <span key={miembro.id}>
+                                  {indice > 0 ? ' · ' : ''}
+                                  <strong>{miembro.full_name}</strong>
+                                  {` (${assignmentLabels[miembro.rol_en_grupo as GroupAssignment]})`}
+                                </span>
+                              ))
+                            ) : (
+                              <>
+                                <strong>Nadie tiene cargo en este grupo todavía.</strong>
+                                {group.manager_name ? (
+                                  <span className="pp-nota">
+                                    {' '}En la ficha figura {group.manager_name} ({assignmentLabels[group.manager_role]}), pero no está en el grupo con ese cargo: no puede administrarlo desde la app.
+                                  </span>
+                                ) : null}
+                              </>
+                            )}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Hermanos</dt>
+                          <dd>
+                            {miembros.length === 0 ? (
+                              'Todavía no tiene hermanos.'
+                            ) : (
+                              <details className="pp-miembros">
+                                <summary>
+                                  {hermanos(confirmados.length)}
+                                  {esperan.length > 0
+                                    ? ` · ${esperan.length === 1 ? '1 espera' : `${esperan.length} esperan`} la aprobación`
+                                    : ''}
+                                </summary>
+                                <ul>
+                                  {miembros.map((miembro) => (
+                                    <li key={miembro.id}>
+                                      {miembro.full_name}
+                                      {miembro.rol_en_grupo !== 'publicador'
+                                        ? ` · ${assignmentLabels[miembro.rol_en_grupo]}`
+                                        : ''}
+                                      {miembro.estado === 'pendiente' ? ' · espera la aprobación' : ''}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </details>
+                            )}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Punto</dt>
+                          <dd>{reales.puntos[group.id] ?? 'Todavía no está cargado'}</dd>
+                        </div>
+                        <div>
+                          <dt>Código</dt>
+                          <dd>{reales.codigos[group.id] ?? 'Todavía no tiene código'}</dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p className="pp-nota">No se pudieron cargar sus hermanos, su punto ni su código.</p>
+                    )}
                   </article>
                 )
               })}
@@ -656,8 +615,8 @@ export function GruposPage() {
         <Modal
           abierto={formularioAbierto}
           alCerrar={cerrarFormulario}
-          titulo={editingGroupId ? 'Editar asignación' : 'Nueva asignación'}
-          bajada="Una fila por grupo: el número y quién está a cargo."
+          titulo={editingGroupId ? 'Editar la ficha del grupo' : 'Nuevo grupo'}
+          bajada="El número del grupo y el responsable que figura en su ficha."
         >
           <form className="form-stack" onSubmit={handleSubmit}>
               <label>
@@ -673,7 +632,7 @@ export function GruposPage() {
               </label>
 
               <label>
-                Nombre y Apellido
+                Responsable en la ficha
                 <Desplegable
                   etiqueta="Elegir desde conductores"
                   valor={driverId}
@@ -703,56 +662,103 @@ export function GruposPage() {
                 />
               </label>
 
-              {error ? <div className="form-feedback error">{error}</div> : null}
+              <p className="pp-nota">
+                Esto es el dato de la ficha y no da permisos. Quién administra el grupo desde la app se decide
+                con el cargo de cada hermano, en «Administrar el grupo» o en Usuarios.
+              </p>
 
-              <button
-                type="button"
-                className="secondary-button full-width"
-                onClick={cerrarFormulario}
-                disabled={isSaving}
-              >
-                <Icono nombre="cerrar" tamaño={18} />
-                Cancelar
-              </button>
+              {error ? <div className="form-feedback error" role="alert">{error}</div> : null}
 
-              <button
-                type="submit"
-                className="primary-button full-width"
-                disabled={!canManageGroups || isSaving}
-              >
-                <Icono nombre="guardar" tamaño={18} />
-                {isSaving
-                  ? 'Guardando...'
-                  : editingGroupId
-                    ? 'Actualizar asignación'
-                    : 'Guardar asignación'}
-              </button>
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={cerrarFormulario}
+                  disabled={isSaving}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={!canManageGroups || isSaving}
+                >
+                  <Icono nombre="guardar" tamaño={18} />
+                  {isSaving ? 'Guardando...' : editingGroupId ? 'Guardar' : 'Crear el grupo'}
+                </button>
+              </div>
           </form>
         </Modal>
 
         <Modal
-          /* Mismo caso que en Conductores: startEditing marca la fila para
-             que se vea cual se edita, y con eso se abria tambien esta ficha
-             encima del formulario. */
-          abierto={Boolean(selectedGroup) && !formularioAbierto}
-          alCerrar={() => setSelectedGroupId(null)}
-          titulo={selectedGroup ? getGroupDisplayName(selectedGroup) : 'Ficha del grupo'}
-          bajada="Responsable, hermanos, punto de encuentro y código."
+          abierto={Boolean(aEliminar)}
+          alCerrar={cerrarEliminar}
+          titulo={aEliminar ? `¿Eliminar ${getGroupDisplayName(aEliminar)}?` : 'Eliminar grupo'}
         >
-            {selectedGroup ? (
-              <div className="module-detail-list">
-                <div className="module-detail-card">
-                  <span>Nombre y Apellido</span>
-                  <strong>{selectedGroup.manager_name}</strong>
+          {aEliminar ? (
+            sePuedeEliminar ? (
+              <>
+                <ul className="pp-efectos">
+                  <li>Se borra el grupo con su código de invitación.</li>
+                  <li>Su punto de encuentro y las salidas que tenía quedan sin grupo.</li>
+                  <li>No se puede deshacer.</li>
+                </ul>
+                {eliminarError ? (
+                  <div className="form-feedback error" role="alert">{eliminarError}</div>
+                ) : null}
+                <div className="form-actions">
+                  <button type="button" className="secondary-button" onClick={cerrarEliminar} disabled={eliminando}>
+                    Cancelar
+                  </button>
+                  <button type="button" className="danger-button" onClick={() => void confirmarEliminar()} disabled={eliminando}>
+                    {eliminando ? 'Eliminando...' : 'Sí, eliminar el grupo'}
+                  </button>
                 </div>
-                <div className="module-detail-card">
-                  <span>Asignación</span>
-                  <strong>{assignmentLabels[selectedGroup.manager_role]}</strong>
+              </>
+            ) : (
+              <>
+                <p className="pp-negarse">
+                  {reales
+                    ? `${getGroupDisplayName(aEliminar)} tiene ${hermanos(miembrosDelQueSeElimina)}. Pasalos a otro grupo (desde Usuarios o desde «Administrar el grupo») y después eliminalo.`
+                    : 'No se pudo comprobar si el grupo tiene hermanos. Probá de nuevo antes de eliminarlo.'}
+                </p>
+                <div className="form-actions">
+                  <button type="button" className="primary-button" onClick={cerrarEliminar}>
+                    Entendido
+                  </button>
                 </div>
-                {profile ? <GrupoFichaExtra group={selectedGroup} profile={profile} /> : null}
-              </div>
-            ) : null}
+              </>
+            )
+          ) : null}
         </Modal>
+
+        {/* La hoja del grupo ocupa toda la pantalla. Se cuelga del <body> para
+            que ni la barra lateral ni el panel puedan quedarle encima. */}
+        {profile && administrando ? createPortal(
+          <HojaMiGrupo
+            key={administrando.id}
+            contexto={{
+              role: profile.role,
+              access_status: profile.access_status,
+              driver_id: profile.driver_id,
+              full_name: profile.full_name,
+              group_id: administrando.id,
+              group_number: administrando.group_number,
+              group_name: administrando.group_name,
+              rol_en_grupo: 'superintendente',
+              miembro_estado: 'confirmado',
+              punto_grupo_id: null,
+              punto_grupo_nombre: reales?.puntos[administrando.id] ?? null,
+              punto_grupo_lat: null,
+              punto_grupo_lng: null,
+              es_super_de_grupo: true,
+            }}
+            abierto
+            onCerrar={() => setAdministrandoId(null)}
+            onCambio={() => setRecarga((actual) => actual + 1)}
+          />,
+          document.body,
+        ) : null}
       </div>
     </div>
   )

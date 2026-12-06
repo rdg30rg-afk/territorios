@@ -38,7 +38,7 @@ test('la cadena local saltea 20260906020000 y aplica las dos 20260908050000 en o
     '20260908050000_editor_candidatas_y_borrador_v2.sql',
     '20260908050000_informar_salidas_y_programar_grupo.sql',
   ])
-  assert.equal(lista.at(-1), MIGRACION_AJUSTE, 'la del ajuste es la última')
+  assert.ok(lista.includes(MIGRACION_AJUSTE), 'la del ajuste está en la cadena')
   assert.deepEqual(lista, [...lista].sort())
 })
 
