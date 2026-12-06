@@ -731,17 +731,25 @@ function UserAccessPanel() {
           <strong>{nombreDe(user)}</strong>
           <span>{user.auth_email || 'Sin email en la cuenta'}</span>
         </div>
-        <div className="pp-roles">
-          <span>{NIVELES.find((n) => n.valor === nivel)?.nombre}</span>
-          <span>
-            {grupo || user.groupName || 'Sin grupo'}
-            {cargo ? ` · ${cargo}` : ''}
-            {membresia?.estado === 'pendiente' || user.miembroEstado === 'pendiente'
-              ? ' · espera la aprobación del grupo'
-              : ''}
-          </span>
-          {user.driver_id ? <span>Conductor</span> : null}
-        </div>
+        {user.requestOnly ? (
+          <div className="pp-roles">
+            <span>Todavía sin cuenta</span>
+          </div>
+        ) : (
+          <div className="pp-roles">
+            <span>
+              {NIVELES.find((n) => n.valor === nivel)?.nombre}
+              {user.driver_id ? ' · Conductor' : ''}
+            </span>
+            <span>
+              {grupo || user.groupName || 'Sin grupo'}
+              {cargo ? ` · ${cargo}` : ''}
+              {membresia?.estado === 'pendiente' || user.miembroEstado === 'pendiente'
+                ? ' · espera la aprobación del grupo'
+                : ''}
+            </span>
+          </div>
+        )}
         <span
           className={
             pendiente
@@ -753,12 +761,12 @@ function UserAccessPanel() {
         >
           <Icono nombre={pendiente ? 'pendiente' : inactivo ? 'cerrar' : 'tilde'} tamaño={14} />
           {user.requestOnly
-            ? 'Sin confirmar email'
+            ? 'Solicitud recibida'
             : pendiente ? 'Espera autorización' : inactivo ? 'Dado de baja' : 'Autorizado'}
         </span>
         <button
           type="button"
-          className={pendiente && !user.requestOnly ? 'primary-button pp-accion' : 'secondary-button pp-accion'}
+          className="secondary-button pp-accion"
           onClick={() => abrirFicha(user)}
         >
           {pendiente ? 'Revisar' : 'Editar'}
@@ -780,6 +788,7 @@ function UserAccessPanel() {
     const ingresoPendiente =
       membresia?.estado === 'pendiente' && draft.groupId === membresia.group_id
     const cargoElegido = CARGOS.find((c) => c.valor === draft.cargo)
+    const nivelElegido = NIVELES.find((n) => n.valor === draft.nivel)
     const cambia = (parte: Partial<BorradorFicha>) =>
       setBorrador((actual) => (actual ? { ...actual, ...parte } : actual))
 
@@ -808,34 +817,44 @@ function UserAccessPanel() {
       <div className="pp-ficha">
         {soloPedido ? (
           <p className="pp-nota">
-            Pidió la cuenta pero todavía no confirmó su email. Cuando lo confirme vas a poder autorizarlo desde acá.
+            Pidió acceso pero su cuenta todavía no está creada: no hay nada que autorizar. Si no puede entrar, fijate que haya confirmado el email.
           </p>
         ) : null}
 
-        <fieldset className="pp-bloque" disabled={!puedeNivel || isSaving}>
-          <legend>Nivel en el sistema</legend>
-          {NIVELES.map((nivel) => (
-            <label key={nivel.valor} className="pp-opcion">
-              <input
-                type="radio"
-                name="pp-nivel"
-                checked={draft.nivel === nivel.valor}
-                onChange={() => cambia({ nivel: nivel.valor })}
-              />
-              <span>
-                <strong>{nivel.nombre}</strong>
-                <small>{nivel.puede}</small>
-              </span>
-            </label>
-          ))}
-          {!puedeNivel && !soloPedido ? (
+        {puedeNivel ? (
+          <fieldset className="pp-bloque" disabled={isSaving}>
+            <legend>Nivel en el sistema</legend>
+            {NIVELES.map((nivel) => (
+              <label key={nivel.valor} className="pp-opcion">
+                <input
+                  type="radio"
+                  name="pp-nivel"
+                  checked={draft.nivel === nivel.valor}
+                  onChange={() => cambia({ nivel: nivel.valor })}
+                />
+                <span>
+                  <strong>{nivel.nombre}</strong>
+                  <small>{nivel.puede}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        ) : soloPedido ? null : (
+          // Quien no puede cambiar el nivel no ve tres opciones apagadas:
+          // ve cuál tiene la persona, qué puede hacer y quién lo cambia.
+          <div className="pp-bloque">
+            <p className="pp-dato">
+              <span>Nivel en el sistema</span>
+              <strong>{nivelElegido?.nombre}</strong>
+            </p>
+            <p className="pp-nota">{nivelElegido?.puede}</p>
             <p className="pp-nota">
               {esPropio
                 ? 'Tu propio nivel lo cambia otro superadministrador.'
                 : 'El nivel lo cambia un superadministrador.'}
             </p>
-          ) : null}
-        </fieldset>
+          </div>
+        )}
 
         <div className="pp-bloque">
           <label>

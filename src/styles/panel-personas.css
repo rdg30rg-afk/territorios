@@ -52,11 +52,11 @@
 }
 
 .pp-quien {
-  flex: 1 1 220px;
+  flex: 1 1 180px;
 }
 
 .pp-roles {
-  flex: 1.2 1 240px;
+  flex: 1 1 200px;
 }
 
 .pp-quien strong,
@@ -194,6 +194,21 @@
 
 .pp-bloque:disabled .pp-opcion {
   cursor: default;
+}
+
+/* Un dato que se lee y no se cambia: rótulo arriba, valor abajo. */
+.pp-dato {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.pp-dato span {
+  font-weight: 700;
+}
+
+.pp-dato strong {
+  font-weight: 400;
 }
 
 /* Al pie: la baja a la izquierda, como texto; a la derecha, cancelar y la
