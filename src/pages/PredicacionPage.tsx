@@ -1994,7 +1994,7 @@ export function PredicacionPage() {
           <TarjetaDestacada
             salida={destacada}
             contexto={contexto}
-            rotulo={rotuloDeLaSalida(destacada.fecha, hoy, manana)}
+            rotulo={rotuloDeLaSalida(destacada.fecha, hoy, manana, Boolean(contexto?.group_id) && destacada.groupId === contexto?.group_id)}
             miDriverId={miDriverId}
             informe={informeDe(destacada)}
             onMapa={() => setHoja({ salida: destacada })}

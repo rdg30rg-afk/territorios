@@ -73,7 +73,10 @@ export function rotuloFaltan(n: number): string {
 }
 
 /** «La salida de hoy» solo si es de hoy; una de mañana o de otro día no se llama de hoy. */
-export function rotuloDeLaSalida(fecha: string, hoy: string, manana: string): string {
+export function rotuloDeLaSalida(fecha: string, hoy: string, manana: string, deMiGrupo = false): string {
+  // La salida de tu grupo ya no tiene una tarjeta «Tu grupo sale» repetida
+  // abajo: lo dice acá. El día lo dice el renglón de la hora («09:30 Hoy»).
+  if (deMiGrupo) return 'La salida de tu grupo'
   if (fecha === hoy) return 'La salida de hoy'
   if (fecha === manana) return 'La salida de mañana'
   return 'La próxima salida'

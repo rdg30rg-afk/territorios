@@ -97,6 +97,9 @@ test('textos: singular, la salida de mañana y solo tipos', () => {
   assert.equal(rotuloDeLaSalida('2026-11-13', '2026-11-13', '2026-11-14'), 'La salida de hoy')
   assert.equal(rotuloDeLaSalida('2026-11-14', '2026-11-13', '2026-11-14'), 'La salida de mañana')
   assert.equal(rotuloDeLaSalida('2026-11-20', '2026-11-13', '2026-11-14'), 'La próxima salida')
+  // La de tu grupo lo dice en el rótulo: ya no hay otra tarjeta que lo diga.
+  assert.equal(rotuloDeLaSalida('2026-11-13', '2026-11-13', '2026-11-14', true), 'La salida de tu grupo')
+  assert.equal(rotuloDeLaSalida('2026-11-20', '2026-11-13', '2026-11-14', true), 'La salida de tu grupo')
   assert.equal(resumenDeSoloTipos([{ tipo: 'telefonica' }]), 'Hoy es predicación telefónica.')
   assert.equal(resumenDeSoloTipos([{ tipo: 'grupos' }]), 'Hoy hay salidas de grupos.')
   assert.equal(resumenDeSoloTipos([{ tipo: 'telefonica' }, { tipo: 'grupos' }]), 'Hoy hay predicación telefónica y salidas de grupos.')
