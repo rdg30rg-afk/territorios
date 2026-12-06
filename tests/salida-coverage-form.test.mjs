@@ -571,6 +571,8 @@ test('con onDeferred, «Continuar» no guarda: entrega una función que guarda t
   assert.equal(h.enqueued.length, 0)
   assert.equal(diferido.resumen.lados, 2)
   assert.equal(diferido.resumen.texto, 'Manzana A-01 entera')
+  // Entrega también lo elegido, para poder reponerlo al volver al mapa.
+  assert.deepEqual([...diferido.resumen.elegido], [['side-a-1', 'recorrido'], ['side-a-2', 'recorrido']])
   await diferido.commit()
   assert.equal(h.enqueueCalls.length, 1)
   assert.equal(h.enqueued.length, 2)
@@ -631,6 +633,19 @@ test('informe: «Todo el territorio» elige todas las cuadras en un toque y se d
   await h.settle()
   assert.equal(h.barra().puedeDeshacer, false)
   assert.equal(h.barra().contador, 'Todavía no elegiste nada.')
+})
+
+test('informe: al volver del último paso el mapa repone lo que estaba elegido', async () => {
+  let diferido = null
+  const borradorInicial = new Map([['side-a-1', 'recorrido'], ['side-b-1', 'revisitar'], ['ya-no-existe', 'recorrido']])
+  const h = harness({ props: { autoOpen: true, borradorInicial, onDeferred: (commit, resumen) => { diferido = resumen } } })
+  await h.openAndLoad()
+  await h.barra().onTerminar()
+  assert.deepEqual([...diferido.elegido], [['side-a-1', 'recorrido'], ['side-b-1', 'revisitar']])
+  // Y se puede seguir marcando encima sin perderlo.
+  await h.tocar('A')
+  await h.barra().onTerminar()
+  assert.equal(diferido.lados, 3)
 })
 
 test('informe: «No se realizó» solo aparece si quien informa puede decirlo', async () => {

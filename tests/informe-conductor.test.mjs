@@ -56,6 +56,12 @@ test('con marcas hechas, «No se realizó» avisa antes de perderlas', () => {
   assert.match(flujo, /Seguir marcando/)
 })
 
+test('«Cambiar lo marcado en el mapa» no borra lo marcado', () => {
+  assert.match(flujo, /setElegidoAntes\(held\?\.elegido\); setHeld\(null\)/)
+  assert.match(flujo, /borradorInicial=\{elegidoAntes\}/)
+  assert.match(formulario, /elegido: new Map\(borrador\)/)
+})
+
 test('último paso: sin la tarjeta vacía «Sin resultado informado» ni «Cancelar» en un informe nuevo', () => {
   assert.match(resultado, /hasLoaded && \(resultado \|\| !autoEdit\) \?/)
   assert.match(resultado, /autoEdit && !resultado \? null : <button/)

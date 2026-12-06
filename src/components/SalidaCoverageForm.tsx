@@ -61,7 +61,10 @@ type SalidaCoverageFormProps = {
   /** Si viene, «Continuar» no guarda nada todavía: entrega una función que
    *  guarda todas las marcas y la cantidad marcada. Así el informe se guarda
    *  entero al final, junto con el resultado. */
-  onDeferred?: (commit: () => Promise<void>, resumen: { lados: number; manzanas: number; texto: string }) => void
+  onDeferred?: (commit: () => Promise<void>, resumen: { lados: number; manzanas: number; texto: string; elegido: Map<string, CoverageState> }) => void
+  /** Lo que ya estaba elegido, al volver del último paso («Cambiar lo marcado
+   *  en el mapa»): se vuelve a mostrar en vez de empezar de cero. */
+  borradorInicial?: ReadonlyMap<string, CoverageState>
   /** En el informe: «Continuar» sin nada marcado sigue al resultado (no se
    *  traba ni hace falta otro botón para «solo el resultado»). */
   onSinMarcas?: () => void
@@ -131,6 +134,7 @@ export function SalidaCoverageForm({
   autoSelectAll = false,
   onSaved,
   onDeferred,
+  borradorInicial,
   onSinMarcas,
   onNoRealizada,
   onDirtyChange,
@@ -295,6 +299,16 @@ export function SalidaCoverageForm({
   useEffect(() => {
     if (autoSelectAll && sides.length) setBorrador(new Map(sides.map((side) => [side.id, 'recorrido' as CoverageState])))
   }, [autoSelectAll, sides])
+
+  // Al volver del último paso se repone lo que estaba elegido (una sola vez,
+  // cuando el dibujo ya cargó, y solo las cuadras que siguen vigentes).
+  const inicialRepuesto = useRef(false)
+  useEffect(() => {
+    if (inicialRepuesto.current || !borradorInicial?.size || !sides.length) return
+    inicialRepuesto.current = true
+    const vigentes = new Set(sides.map((side) => side.id))
+    setBorrador(new Map([...borradorInicial].filter(([id]) => vigentes.has(id))))
+  }, [borradorInicial, sides])
 
   // Elegir o sacar: un toque con el estado de la barra. Si ya estaba elegido
   // con ese mismo estado, lo saca.
@@ -532,7 +546,7 @@ export function SalidaCoverageForm({
       onDeferred(async () => {
         await queueRef.current.enqueueAll(elegidas.map(({ side, estado }) => prepareSalidaCoverage(chosenActor, outing, side, estado)))
         void queueRef.current.sync()
-      }, { lados: elegidas.length, manzanas: selectedBlockLabels.length, texto: resumen })
+      }, { lados: elegidas.length, manzanas: selectedBlockLabels.length, texto: resumen, elegido: new Map(borrador) })
       return
     }
     running.current = true

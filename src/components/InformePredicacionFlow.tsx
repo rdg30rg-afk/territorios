@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { useCoverageOutbox } from '../lib/useCoverageOutbox'
+import type { CoverageState } from '../lib/coverageSummary'
 import { bloquearFondo, enfocarSinMover } from '../lib/vistaHermanoFondo'
 import { fechaConDiaCorta } from '../lib/vistaHermanoSalidas'
 import { Icono } from './Icono'
@@ -22,7 +23,13 @@ type Outing = CoverageOuting & {
   tipo?: string
 }
 
-type MarcasPendientes = { commit: () => Promise<void>; lados: number; manzanas: number; texto?: string }
+type MarcasPendientes = {
+  commit: () => Promise<void>
+  lados: number
+  manzanas: number
+  texto?: string
+  elegido?: Map<string, CoverageState>
+}
 
 function scheduledIso(outing: Outing) {
   const date = new Date(`${outing.fecha}T${outing.hora}:00`)
@@ -71,6 +78,10 @@ export function InformePredicacionFlow({
   // «No se realizó» elegido adentro del flujo, desde el paso del mapa.
   const [noRealizada, setNoRealizada] = useState(action === 'no_realizada')
   const [confirmNoRealizada, setConfirmNoRealizada] = useState(false)
+  // Lo marcado antes de pasar al último paso: «Cambiar lo marcado en el mapa»
+  // lo vuelve a mostrar. Antes el mapa volvía vacío y había que marcar todo
+  // de nuevo.
+  const [elegidoAntes, setElegidoAntes] = useState<Map<string, CoverageState> | undefined>(undefined)
   const heldRef = useRef<MarcasPendientes | null>(null)
   const onCloseRef = useRef(onClose)
   const dirtyRef = useRef(false)
@@ -203,6 +214,7 @@ export function InformePredicacionFlow({
         queue={queue}
         autoOpen
         autoSelectAll={action === 'completo'}
+        borradorInicial={elegidoAntes}
         onSinMarcas={irAlResultado}
         onNoRealizada={puedeNoRealizada ? pedirNoRealizada : undefined}
         onDirtyChange={setCoverageDirty}
@@ -231,7 +243,7 @@ export function InformePredicacionFlow({
               ? 'En esta salida no hay un mapa para marcar. Informá solo el resultado.'
               : 'No marcaste nada en el mapa. Se informa solo el resultado.'}</span>
         {!yaInformada && !sinMapa && action !== 'no_realizada' && action !== 'resultado' && <button type="button" className="boton secundario"
-          onClick={() => { setHeld(null); setNoRealizada(false); setStage('coverage') }}>
+          onClick={() => { setElegidoAntes(held?.elegido); setHeld(null); setNoRealizada(false); setStage('coverage') }}>
           {held ? 'Cambiar lo marcado en el mapa' : 'Volver al mapa'}
         </button>}
       </div>
