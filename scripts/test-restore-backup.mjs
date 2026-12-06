@@ -762,75 +762,73 @@ if (problemas.length === 0) {
 }
 
 async function restaurar(cluster) {
-  {
-    const pg = conexion(cluster)
-    resultado.postgresLocal = `${pg.consulta('postgres', "select current_setting('server_version')")} (${findPgBin()})`
+  const pg = conexion(cluster)
+  resultado.postgresLocal = `${pg.consulta('postgres', "select current_setting('server_version')")} (${findPgBin()})`
 
-    titulo('Esquema')
-    const pasos = construirEsquema(pg, BASE, fuente, fuente.migraciones)
-    console.log(`Origen: ${fuente.origen}. Aplicados ${pasos} archivos (schema.sql + ${fuente.migraciones.length} migraciones).`)
-    console.log(`Migraciones del repo que no se aplican: ${fuente.omitidas.length || 'ninguna'}`)
-    for (const { archivo, motivo } of fuente.omitidas) console.log(`  · ${archivo}: ${motivo}`)
+  titulo('Esquema')
+  const pasos = construirEsquema(pg, BASE, fuente, fuente.migraciones)
+  console.log(`Origen: ${fuente.origen}. Aplicados ${pasos} archivos (schema.sql + ${fuente.migraciones.length} migraciones).`)
+  console.log(`Migraciones del repo que no se aplican: ${fuente.omitidas.length || 'ninguna'}`)
+  for (const { archivo, motivo } of fuente.omitidas) console.log(`  · ${archivo}: ${motivo}`)
 
-    if (fuente.repetidas.length > 0) {
-      construirEsquema(pg, 'otro_orden', fuente, ordenAlternativo(fuente))
-      const huella = pg.json(BASE, SQL_HUELLA)
-      const otra = new Set(pg.json('otro_orden', SQL_HUELLA))
-      const propias = new Set(huella)
-      const distintas = [...huella.filter((linea) => !otra.has(linea)), ...[...otra].filter((linea) => !propias.has(linea))]
-      pg.consulta('postgres', 'drop database otro_orden')
-      for (const [version, nombres] of fuente.repetidas) {
-        resultado.esquema.versionesRepetidas.push({
-          version,
-          archivos: nombres,
-          ordenUsado: 'alfabético',
-          elOrdenCambiaElResultado: distintas.length > 0,
-          objetosQueCambian: [...new Set(distintas.map((linea) => linea.split(' ').slice(0, 2).join(' ')))].slice(0, 40),
-        })
-        console.log(
-          `Versión repetida ${version}: ${nombres.join(' y ')}. ` +
-            (distintas.length === 0
-              ? `Probados los dos órdenes: el esquema queda idéntico (${huella.length} objetos comparados).`
-              : `ATENCIÓN: el orden cambia el resultado (${distintas.length} objetos distintos).`),
-        )
-      }
-    }
-
-    const local = pg.json(BASE, SQL_CATALOGO)
-    const produccion = esquemaDeProduccion()
-    if (produccion) {
-      resultado.esquema.diferenciasConProduccion = compararEsquemas(produccion, local)
-      resultado.esquema.comparado = {
-        relacionesEnProduccion: Object.keys(produccion.relaciones).length,
-        relacionesEnMigraciones: Object.keys(local.relaciones).length,
-        funcionesRpcEnProduccion: Object.keys(produccion.funciones).length,
-        funcionesEnMigraciones: local.funciones.length,
-        noSePuedeComparar:
-          'El código de funciones, vistas, disparadores, políticas RLS, permisos, índices y restricciones CHECK/UNIQUE: la API no lo muestra. Tampoco distingue smallint de integer.',
-      }
-      const diferencias = Object.entries(resultado.esquema.diferenciasConProduccion).filter(([, lista]) => lista.length > 0)
+  if (fuente.repetidas.length > 0) {
+    construirEsquema(pg, 'otro_orden', fuente, ordenAlternativo(fuente))
+    const huella = pg.json(BASE, SQL_HUELLA)
+    const otra = new Set(pg.json('otro_orden', SQL_HUELLA))
+    const propias = new Set(huella)
+    const distintas = [...huella.filter((linea) => !otra.has(linea)), ...[...otra].filter((linea) => !propias.has(linea))]
+    pg.consulta('postgres', 'drop database otro_orden')
+    for (const [version, nombres] of fuente.repetidas) {
+      resultado.esquema.versionesRepetidas.push({
+        version,
+        archivos: nombres,
+        ordenUsado: 'alfabético',
+        elOrdenCambiaElResultado: distintas.length > 0,
+        objetosQueCambian: [...new Set(distintas.map((linea) => linea.split(' ').slice(0, 2).join(' ')))].slice(0, 40),
+      })
       console.log(
-        `Producción (API): ${resultado.esquema.comparado.relacionesEnProduccion} tablas/vistas y ${resultado.esquema.comparado.funcionesRpcEnProduccion} RPC · ` +
-          `migraciones: ${resultado.esquema.comparado.relacionesEnMigraciones} tablas/vistas`,
+        `Versión repetida ${version}: ${nombres.join(' y ')}. ` +
+          (distintas.length === 0
+            ? `Probados los dos órdenes: el esquema queda idéntico (${huella.length} objetos comparados).`
+            : `ATENCIÓN: el orden cambia el resultado (${distintas.length} objetos distintos).`),
       )
-      if (diferencias.length === 0) console.log('Sin diferencias en tablas, columnas, tipos, claves ni firmas de RPC.')
-      for (const [clase, lista] of diferencias) {
-        console.log(`  ≠ ${clase} (${lista.length}):`)
-        for (const item of lista) console.log(`      ${item}`)
-      }
-    } else {
-      resultado.esquema.diferenciasConProduccion = null
-      console.log('La copia no trae schema/openapi-public.json: no se puede comparar el esquema con producción.')
     }
-
-    titulo('Datos')
-    pg.consulta(BASE, 'create schema _copia')
-    restaurarUsuarios(pg, manifiesto, resultado)
-    restaurarTablas(pg, manifiesto, local, produccion, resultado)
-    compararVistas(pg, local, produccion, resultado)
-    comprobarClavesForaneas(pg, local, resultado)
-    consultasConSentido(pg, manifiesto, local, resultado)
   }
+
+  const local = pg.json(BASE, SQL_CATALOGO)
+  const produccion = esquemaDeProduccion()
+  if (produccion) {
+    resultado.esquema.diferenciasConProduccion = compararEsquemas(produccion, local)
+    resultado.esquema.comparado = {
+      relacionesEnProduccion: Object.keys(produccion.relaciones).length,
+      relacionesEnMigraciones: Object.keys(local.relaciones).length,
+      funcionesRpcEnProduccion: Object.keys(produccion.funciones).length,
+      funcionesEnMigraciones: local.funciones.length,
+      noSePuedeComparar:
+        'El código de funciones, vistas, disparadores, políticas RLS, permisos, índices y restricciones CHECK/UNIQUE: la API no lo muestra. Tampoco distingue smallint de integer.',
+    }
+    const diferencias = Object.entries(resultado.esquema.diferenciasConProduccion).filter(([, lista]) => lista.length > 0)
+    console.log(
+      `Producción (API): ${resultado.esquema.comparado.relacionesEnProduccion} tablas/vistas y ${resultado.esquema.comparado.funcionesRpcEnProduccion} RPC · ` +
+        `migraciones: ${resultado.esquema.comparado.relacionesEnMigraciones} tablas/vistas`,
+    )
+    if (diferencias.length === 0) console.log('Sin diferencias en tablas, columnas, tipos, claves ni firmas de RPC.')
+    for (const [clase, lista] of diferencias) {
+      console.log(`  ≠ ${clase} (${lista.length}):`)
+      for (const item of lista) console.log(`      ${item}`)
+    }
+  } else {
+    resultado.esquema.diferenciasConProduccion = null
+    console.log('La copia no trae schema/openapi-public.json: no se puede comparar el esquema con producción.')
+  }
+
+  titulo('Datos')
+  pg.consulta(BASE, 'create schema _copia')
+  restaurarUsuarios(pg, manifiesto, resultado)
+  restaurarTablas(pg, manifiesto, local, produccion, resultado)
+  compararVistas(pg, local, produccion, resultado)
+  comprobarClavesForaneas(pg, local, resultado)
+  consultasConSentido(pg, manifiesto, local, resultado)
 }
 
 // ---------------------------------------------------------------------------

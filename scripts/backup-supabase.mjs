@@ -3,9 +3,9 @@
 // Qué copia:
 //   - TODAS las tablas y vistas de `public` que expone la API. No hay lista
 //     fija: se descubren en la raíz OpenAPI de PostgREST.
-//   - Los usuarios de autenticación (API de administración). SIN contraseñas:
-//     por este camino los hashes no vienen; después de restaurar, cada persona
-//     tendría que pedir una contraseña nueva.
+//   - Los usuarios de autenticación con sus identidades de acceso (API de
+//     administración). SIN contraseñas: por este camino los hashes no vienen;
+//     después de restaurar, cada persona tendría que pedir una contraseña nueva.
 //   - La lista de depósitos de Storage (y avisa si tienen archivos).
 //   - La descripción OpenAPI viva (columnas, tipos, claves, firmas de RPC) y la
 //     copia local de schema.sql y las migraciones.
@@ -296,9 +296,23 @@ async function exportarUsuarios() {
 
   if (total === null) throw new Error('auth: la API no informó el total de usuarios')
   if (usuarios.length !== total) throw new Error(`auth: se leyeron ${usuarios.length} usuarios de ${total}`)
-  usuarios.sort((a, b) => String(a.id).localeCompare(String(b.id)))
-  const archivo = await escribirJson('auth/users.json', usuarios)
-  return { usuarios: usuarios.length, ...archivo, conHashDeContrasena: false }
+
+  // La lista viene con `identities: null`. El detalle de cada usuario sí trae
+  // sus identidades de acceso (con qué correo o proveedor entra).
+  const completos = []
+  for (const { id } of usuarios) {
+    const detalle = await (await leer(`/auth/v1/admin/users/${encodeURIComponent(id)}`)).json()
+    if (detalle.id !== id) throw new Error('auth: el detalle de un usuario no coincide con la lista')
+    completos.push(sanitizeAuthUser(detalle))
+  }
+  completos.sort((a, b) => String(a.id).localeCompare(String(b.id)))
+  const archivo = await escribirJson('auth/users.json', completos)
+  return {
+    usuarios: completos.length,
+    identidades: completos.reduce((suma, usuario) => suma + (usuario.identities?.length ?? 0), 0),
+    ...archivo,
+    conHashDeContrasena: false,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -327,6 +341,16 @@ async function listarArchivos(directorio, prefijo = '') {
     else if (entrada.isFile()) archivos.push(relativo)
   }
   return archivos.sort()
+}
+
+/** Carpetas 700 y archivos 600, también lo que se copió del repo con sus permisos. */
+async function cerrarPermisos(directorio) {
+  await chmod(directorio, 0o700)
+  for (const entrada of await readdir(directorio, { withFileTypes: true })) {
+    const ruta = path.join(directorio, entrada.name)
+    if (entrada.isDirectory()) await cerrarPermisos(ruta)
+    else if (entrada.isFile()) await chmod(ruta, 0o600)
+  }
 }
 
 /** Los datos son personales: la carpeta de destino no puede quedar a la vista de git. */
@@ -390,7 +414,7 @@ for (const relacion of relaciones) {
 let authUsers = null
 try {
   authUsers = await exportarUsuarios()
-  console.log(`auth.users (sin contraseñas): ${authUsers.usuarios}`)
+  console.log(`auth.users (sin contraseñas): ${authUsers.usuarios} · identidades de acceso: ${authUsers.identidades}`)
 } catch (error) {
   errores.push({ tabla: 'auth.users', error: sinSecretos(error.message) })
   console.error(`auth.users: NO SE PUDO COPIAR: ${sinSecretos(error.message)}`)
@@ -417,12 +441,13 @@ try {
   if (error.code !== 'ENOENT') throw error
 }
 
+await cerrarPermisos(outputDir)
+
 const checksums = {}
 let bytesTotales = 0
 for (const relativePath of await listarArchivos(outputDir)) {
   if (relativePath === 'manifest.json' || relativePath.startsWith('restauracion')) continue
   const contenido = await readFile(path.join(outputDir, relativePath))
-  await chmod(path.join(outputDir, relativePath), 0o600)
   checksums[relativePath] = sha256(contenido)
   bytesTotales += contenido.length
 }
