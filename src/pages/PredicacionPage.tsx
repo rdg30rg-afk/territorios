@@ -2226,7 +2226,12 @@ export function PredicacionPage() {
 
       {/* ----------------------------------------------------- TERRITORIO */}
       <section className={vista === 'territorio' ? 'vista activa hoja' : 'vista hoja'}>
-        {(comoAdmin || reservas.some((r) => r.status === 'activa' && r.assigned_to === profile?.id)) && (
+        {/* Con un solo territorio, y ese abierto, no hay nada que elegir: el
+            selector solo repetía «Territorio 14» arriba del título. */}
+        {(comoAdmin || (() => {
+          const propias = reservas.filter((r) => r.status === 'activa' && r.assigned_to === profile?.id)
+          return propias.length > 1 || (propias.length === 1 && miTerritorio?.id !== propias[0].territory_id)
+        })()) && (
           <ElegirDeLista
             etiqueta="Mis territorios asignados"
             valor={asignado || comoAdmin ? miTerritorio?.id ?? '' : ''}

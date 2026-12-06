@@ -1187,13 +1187,16 @@
 .vh .tarjetaAvance .barraProgreso { height: 14px; }
 .vh .tarjetaAvance .pieProgreso { font-size: var(--t-body); font-weight: 600; color: #fff; margin: 10px 0 0; }
 .vh .tarjetaAvance.consulta .pieProgreso { color: var(--fg); }
-/* «Guardado»: con tilde y palabra, no solo con el lima. */
+/* «Guardado»: con tilde y palabra, no solo con el lima. Es una frase, no una
+   franja: con fondo lima se leía como un segundo botón encima de «Marcar lo
+   que recorrí», y en esa tarjeta el único botón es ese. */
 .vh .guardado[hidden] { display: none; }
 .vh .guardado {
-  display: flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 12px 14px;
-  border-radius: 14px; background: var(--lime); color: var(--ink);
+  display: flex; align-items: center; gap: 10px; margin: 12px 0 0; padding: 0;
+  background: none; color: var(--lime);
   font-size: var(--t-body); font-weight: 700; line-height: 1.25;
 }
+.vh .tarjetaAvance.consulta .guardado { color: var(--fg); }
 .vh .guardado svg { flex: 0 0 auto; }
 
 /* La vista previa: todo el mapa es un botón. No se arrastra (adentro de una
