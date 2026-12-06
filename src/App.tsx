@@ -14,7 +14,7 @@ import { LoginPage } from './pages/LoginPage'
 // Sin `lazy` a propósito: esta página lee el permiso del enlace del correo en
 // la dirección al cargar el módulo, antes de que Supabase lo borre. Cargada
 // en diferido llegaría tarde.
-import { NuevaContrasenaPage } from './pages/NuevaContrasenaPage'
+import { LlegadaDelCorreo, NuevaContrasenaPage } from './pages/NuevaContrasenaPage'
 
 const ConductoresPage = lazy(() =>
   import('./pages/ConductoresPage').then((module) => ({
@@ -71,6 +71,7 @@ function App() {
     // Un error al dibujar cualquier pantalla dejaba la página en blanco, sin
     // nada que tocar. Ahora cae acá: dice qué pasó y ofrece «Volver a cargar».
     <PantallaDeFalla>
+    <LlegadaDelCorreo />
     <AvisoAccesoLento />
     <Routes>
       <Route path="/login" element={<LoginPage />} />

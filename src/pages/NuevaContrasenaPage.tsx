@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { RUTA_NUEVA_CONTRASENA } from '../lib/authRedirect'
 import { supabase } from '../lib/supabase'
 import {
   LARGO_MINIMO_CONTRASENA,
@@ -37,6 +38,30 @@ const MARCA = 'territorios:poniendo-contrasena-nueva'
 const recordar = () => { try { sessionStorage.setItem(MARCA, '1') } catch { /* sin almacenamiento, sin recarga */ } }
 const olvidar = () => { try { sessionStorage.removeItem(MARCA) } catch { /* nada que borrar */ } }
 const recordado = () => { try { return sessionStorage.getItem(MARCA) === '1' } catch { return false } }
+
+/**
+ * Si el enlace del correo cae en otra dirección, lleva igual a esta pantalla.
+ * Pasa cuando /nueva-contrasena no está entre las direcciones permitidas en
+ * Supabase: el correo vuelve al inicio, la sesión se abre, y la persona
+ * quedaba adentro de la app sin haber puesto nunca la contraseña nueva. Va
+ * una sola vez por carga: después de guardar hay que poder salir de acá.
+ */
+let llevada = false
+export function LlegadaDelCorreo() {
+  const navegar = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (LLEGADA !== 'recuperacion' || llevada || !supabase) return
+    llevada = true
+    if (pathname === RUTA_NUEVA_CONTRASENA) return
+    recordar()
+    // Recién después de getSession: cambiar de dirección antes le borraría a
+    // Supabase el permiso que todavía no terminó de leer.
+    const llevar = () => navegar(RUTA_NUEVA_CONTRASENA, { replace: true })
+    supabase.auth.getSession().then(llevar, llevar)
+  }, [navegar, pathname])
+  return null
+}
 
 type Estado = 'comprobando' | 'lista' | 'vencido' | 'guardada'
 

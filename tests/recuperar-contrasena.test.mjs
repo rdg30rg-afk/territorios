@@ -167,9 +167,20 @@ test('la pantalla de la contraseña nueva atiende PASSWORD_RECOVERY y guarda con
   assert.match(pagina, /Pedir otro enlace/)
   assert.match(pagina, /\/login\?olvide=1/)
   // Está fuera del AuthGuard y no se carga en diferido.
-  assert.match(app, /import \{ NuevaContrasenaPage \} from '\.\/pages\/NuevaContrasenaPage'/)
+  assert.match(app, /^import \{ LlegadaDelCorreo, NuevaContrasenaPage \} from '\.\/pages\/NuevaContrasenaPage'$/m)
   assert.ok(
     app.indexOf('path={RUTA_NUEVA_CONTRASENA}') < app.indexOf('<Route element={<AuthGuard />}>'),
     'la ruta tiene que estar antes y fuera del AuthGuard',
   )
+})
+
+test('si el enlace cae en otra dirección, igual se llega a la contraseña nueva', () => {
+  // Supabase vuelve al inicio cuando /nueva-contrasena no está permitida: sin
+  // esto la persona quedaba adentro sin haber cambiado la contraseña.
+  assert.match(app, /<LlegadaDelCorreo \/>/)
+  const llegada = pagina.slice(pagina.indexOf('export function LlegadaDelCorreo'), pagina.indexOf('type Estado'))
+  assert.match(llegada, /LLEGADA !== 'recuperacion' \|\| llevada/)
+  // Primero Supabase termina de leer el permiso; recién después se navega.
+  assert.match(llegada, /auth\.getSession\(\)\.then\(llevar, llevar\)/)
+  assert.doesNotMatch(llegada.replace(/const llevar = .*\n/, ''), /navegar\(/)
 })
