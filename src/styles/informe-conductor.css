@@ -70,6 +70,56 @@
 .vh .recorrido-sin-mapa p { margin: 0; }
 .vh .recorrido-salida .recorrido-sin-mapa .boton { margin: 0; }
 
+/* ------------------------------------- paso del mapa, teléfono: que entre */
+/* Visto en pantalla a 375×740 (6 de diciembre): el mapa medía 385 px y la
+   barra pegada le tapaba la mitad de abajo; quedaban 193 px a la vista y las
+   letras de media manzana escondidas. Ahora la pantalla se reparte en tres:
+   atajos, mapa y barra. El mapa ocupa justo lo que queda entre los otros dos
+   y nada lo tapa. La lista por letra y las referencias quedan debajo de la
+   barra y aparecen al deslizar. */
+@media (max-width: 719px) {
+  /* El detalle («Si no marcás nada…») ya lo dice el renglón de la barra. */
+  .vh .informe-predicacion .informe-mapa-cuerpo .informe-instruccion > span { display: none; }
+  /* Menos aire entre renglones: cada píxel de acá es del mapa. */
+  .vh .informe-predicacion .informe-mapa-cuerpo { gap: 8px; padding-top: 10px; }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-editor { gap: 10px; }
+  /* El editor mide la pantalla más lo que queda debajo de la barra: la
+     lista plegada y las referencias (56 px cada una) y sus dos separaciones. */
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-editor {
+    flex: none;
+    min-height: calc(100% + 2 * var(--tap, 56px) + 20px);
+  }
+  .vh .informe-predicacion .recorrido-pantalla .cajaDeMapa {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 220px;
+  }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-mapa,
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-mapa-cargando {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .recorrido-lista,
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .recorrido-leyenda { order: 2; }
+  /* La barra, de borde a borde, igual que la del mapa del publicador: con
+     el marco y los márgenes «No se pudo» partía en dos renglones. */
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .barraMarcado {
+    margin-inline: calc(-1 * var(--pad));
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+  }
+}
+/* Teléfono bajo (visto a 375×667: el mapa quedaba en 246 px y las letras se
+   tocaban): el título del paso y la cuenta de lo elegido le ceden su renglón
+   al mapa. Lo que se está marcando lo sigue diciendo la barra. */
+@media (max-width: 719px) and (max-height: 700px) {
+  .vh .informe-predicacion .informe-mapa-cuerpo .informe-instruccion { display: none; }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .barraMarcado .barraContador { display: none; }
+}
+
 /* ------------------------------------------------------- pantalla mediana */
 /* Entre 720 y 900 px: una columna de unos 640 px, centrada. Los botones ya
    no van de lado a lado de la pantalla. El relleno se calcula sobre el ancho

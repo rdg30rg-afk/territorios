@@ -632,7 +632,8 @@ export function SalidaCoverageForm({
               puedeDeshacer={pila.length > 0}
               onDeshacer={deshacer}
               contador={resumen}
-              nota={onDeferred ? 'Se guarda al final, con el resultado' : 'Se guarda cuando toques Guardar'}
+              // Sin nada elegido no hay qué guardar: la nota aparece con la primera marca.
+              nota={borrador.size === 0 ? undefined : onDeferred ? 'Se guarda al final, con el resultado' : 'Se guarda cuando toques Guardar'}
               avisos={<AvisoDeshacer marca={aviso} onDeshacer={deshacer} />}
               pregunta={pregunta}
               onTerminar={autoOpen ? continuar : undefined}

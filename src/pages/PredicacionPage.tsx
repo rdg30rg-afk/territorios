@@ -1768,6 +1768,15 @@ export function PredicacionPage() {
   const proxima = salidasVisibles.find((s) => s.fecha > hoy)
   const destacada = deHoy.find((s) => !s.tipo && !yaEmpezo(s)) ?? deHoy.find((s) => !s.tipo) ?? proxima
   const otras = deHoy.filter((s) => s !== destacada)
+  // Lo que «Hoy» ya muestra con su tarjeta o su fila. Sirve para no repetir
+  // la misma salida en «Sos el conductor» y en «Tu grupo sale».
+  const yaEnHoy = new Set<Salida>([
+    ...(destacada && destacada.tipo !== 'grupos' ? [destacada] : []),
+    ...otras.filter((s) => s.tipo !== 'grupos'),
+  ])
+  const miProximaConduccion = profile?.driver_id
+    ? salidasVisibles.find((s) => s.driverId === profile.driver_id && s.fecha >= hoy) ?? null
+    : null
   const quedan = deHoy.filter((s) => !s.tipo && !yaEmpezo(s))
   const h = new Date().getHours()
   const manana = mananaISO()
@@ -1961,43 +1970,69 @@ export function PredicacionPage() {
                   <strong>{cuandoDeLaSalida(comoSeLlamaElDia(s.fecha) ?? fechaLarga(s.fecha), s.hora)}</strong>
                   <span>{tituloSalida(s, contexto)}</span>
                 </p>
+                {/* Un solo botón, igual que en la tarjeta de la salida: «solo el
+                    resultado» y «no se realizó» se eligen adentro del informe. */}
                 <button className="boton principal" onClick={() => setInforme({ salida: s, action: sinMapaLaSalida(s) ? 'resultado' : 'recorrido' })}>
-                  <Icono nombre="completo" tamaño={18} />
-                  {sinMapaLaSalida(s) ? 'Informar cómo salió' : 'Informar predicación'}
+                  <Icono nombre="marcar" tamaño={18} />
+                  Informar la salida
                 </button>
-                {!sinMapaLaSalida(s) ? (
-                  <button className="boton secundario" onClick={() => setInforme({ salida: s, action: 'resultado' })}>
-                    Informar solo el resultado
-                  </button>
-                ) : null}
               </div>
             ))}
           </section>
         ) : null}
 
-        {paneles.includes('sosConductor') && salidasVisibles.some((s) => s.driverId === profile?.driver_id && s.fecha >= hoyISO()) ? (
+        {/* La salida de hoy va primero y una sola vez. Antes la misma salida
+            salía hasta tres veces: «Sos el conductor», «Tu grupo sale» y esta
+            tarjeta. Las otras dos quedan solo para una salida distinta. */}
+        {destacada && destacada.tipo !== 'grupos' && (
+          <TarjetaDestacada
+            salida={destacada}
+            contexto={contexto}
+            rotulo={rotuloDeLaSalida(destacada.fecha, hoy, manana)}
+            miDriverId={miDriverId}
+            informe={informeDe(destacada)}
+            onMapa={() => setHoja({ salida: destacada })}
+            onInformar={(action) => setInforme({ salida: destacada, action })}
+            puedeInformar={Boolean(destacada.id) && canReportSalida(profile, destacada.driverId, contexto?.puede_informar_salidas)}
+            puedeMarcarNoRealizada={canMarkSalidaNotHeld(profile, destacada.driverId, contexto?.puede_abrir_panel)}
+          />
+        )}
+
+        {otras.filter((s) => s.tipo !== 'grupos').length > 0 && (
+          <>
+            <p className="salidaDia">También hoy</p>
+            {otras.filter((s) => s.tipo !== 'grupos').map((s, i) => (
+              <FilaSalida
+                key={`${s.fecha}-${s.hora}-${i}`}
+                salida={s}
+                contexto={contexto}
+                miDriverId={miDriverId}
+                informe={informeDe(s)}
+                abierta={abierta === `hoy-${i}`}
+                onAbrir={() => setAbierta(abierta === `hoy-${i}` ? null : `hoy-${i}`)}
+                onMapa={() => setHoja({ salida: s })}
+                onInformar={(action) => setInforme({ salida: s, action })}
+                puedeInformar={Boolean(s.id) && canReportSalida(profile, s.driverId, contexto?.puede_informar_salidas)}
+                puedeMarcarNoRealizada={canMarkSalidaNotHeld(profile, s.driverId, contexto?.puede_abrir_panel)}
+              />
+            ))}
+          </>
+        )}
+
+
+        {paneles.includes('sosConductor') && miProximaConduccion && !yaEnHoy.has(miProximaConduccion) ? (
           <section className="tarjeta lima">
             <p className="rotulo">Sos el conductor</p>
-            {salidasVisibles
-              .filter((s) => s.driverId === profile?.driver_id && s.fecha >= hoyISO())
-              .slice(0, 1)
-              .map((s) => (
+            {[miProximaConduccion].map((s) => (
                 <div key={s.id ?? s.hora}>
                   <p className="numeroGrande">{s.hora} <small>{comoSeLlamaElDia(s.fecha) ?? fechaLarga(s.fecha)}</small></p>
                   <p>{tituloSalida(s, contexto)}</p>
                   <EstadoInforme dato={informeDe(s)} />
                   {yaEmpezo(s) && s.id ? (
-                    <>
-                      <button className="boton principal" onClick={() => setInforme({ salida: s, action: sinMapaLaSalida(s) ? 'resultado' : 'recorrido' })}>
-                        <Icono nombre="completo" tamaño={18} />
-                        {sinMapaLaSalida(s) ? 'Informar cómo salió' : 'Informar predicación'}
-                      </button>
-                      {!sinMapaLaSalida(s) ? (
-                        <button className="boton secundario" onClick={() => setInforme({ salida: s, action: 'resultado' })}>
-                          Informar solo el resultado
-                        </button>
-                      ) : null}
-                    </>
+                    <button className="boton principal" onClick={() => setInforme({ salida: s, action: sinMapaLaSalida(s) ? 'resultado' : 'recorrido' })}>
+                      <Icono nombre="marcar" tamaño={18} />
+                      Informar la salida
+                    </button>
                   ) : null}
                 </div>
               ))}
@@ -2005,7 +2040,7 @@ export function PredicacionPage() {
         ) : null}
 
         {paneles.includes('tuGrupoSale') ? (
-          <TarjetaGrupoSale contexto={contexto} salidas={salidasVisibles} />
+          <TarjetaGrupoSale contexto={contexto} salidas={salidasVisibles} yaMostradas={yaEnHoy} />
         ) : null}
 
         {/* El territorio del grupo: lo ve todo el grupo (y quien conduce su
@@ -2063,41 +2098,6 @@ export function PredicacionPage() {
             </button>
           </section>
         ) : null}
-
-        {destacada && destacada.tipo !== 'grupos' && (
-          <TarjetaDestacada
-            salida={destacada}
-            contexto={contexto}
-            rotulo={rotuloDeLaSalida(destacada.fecha, hoy, manana)}
-            miDriverId={miDriverId}
-            informe={informeDe(destacada)}
-            onMapa={() => setHoja({ salida: destacada })}
-            onInformar={(action) => setInforme({ salida: destacada, action })}
-            puedeInformar={Boolean(destacada.id) && canReportSalida(profile, destacada.driverId, contexto?.puede_informar_salidas)}
-            puedeMarcarNoRealizada={canMarkSalidaNotHeld(profile, destacada.driverId, contexto?.puede_abrir_panel)}
-          />
-        )}
-
-        {otras.filter((s) => s.tipo !== 'grupos').length > 0 && (
-          <>
-            <p className="salidaDia">También hoy</p>
-            {otras.filter((s) => s.tipo !== 'grupos').map((s, i) => (
-              <FilaSalida
-                key={`${s.fecha}-${s.hora}-${i}`}
-                salida={s}
-                contexto={contexto}
-                miDriverId={miDriverId}
-                informe={informeDe(s)}
-                abierta={abierta === `hoy-${i}`}
-                onAbrir={() => setAbierta(abierta === `hoy-${i}` ? null : `hoy-${i}`)}
-                onMapa={() => setHoja({ salida: s })}
-                onInformar={(action) => setInforme({ salida: s, action })}
-                puedeInformar={Boolean(s.id) && canReportSalida(profile, s.driverId, contexto?.puede_informar_salidas)}
-                puedeMarcarNoRealizada={canMarkSalidaNotHeld(profile, s.driverId, contexto?.puede_abrir_panel)}
-              />
-            ))}
-          </>
-        )}
 
         <section className="panel">
           <h2>Tu territorio</h2>
@@ -2706,9 +2706,12 @@ function MapaMini({ salida, onAbrir }: { salida: Salida; onAbrir: () => void }) 
 function TarjetaGrupoSale({
   contexto,
   salidas,
+  yaMostradas,
 }: {
   contexto: ContextoHermano | null
   salidas: Salida[]
+  /** Las salidas que «Hoy» ya muestra en su tarjeta: no se repiten acá. */
+  yaMostradas: ReadonlySet<Salida>
 }) {
   const hoy = hoyISO()
   const salida =
@@ -2731,6 +2734,10 @@ function TarjetaGrupoSale({
   // Sin salida y sin punto de encuentro la tarjeta no le dice nada al hermano:
   // el saludo de arriba ya avisa que falta el programa.
   if (!salida && !punto) return null
+  // La salida del grupo ya está arriba, con su lugar: repetirla es ruido. Si
+  // no trae lugar propio y el grupo tiene punto de encuentro, la tarjeta se
+  // queda, porque es la única que dice dónde.
+  if (salida && yaMostradas.has(salida) && (lugarSalida || !contexto?.punto_grupo_nombre)) return null
   return (
     <section className="tarjeta">
       <p className="rotulo">Tu grupo sale</p>
@@ -2823,6 +2830,9 @@ function TarjetaDestacada({
   puedeMarcarNoRealizada: boolean
 }) {
   const apodo = comoSeLlamaElDia(salida.fecha) ?? fechaLarga(salida.fecha)
+  // Si la conducís vos, lo dice la marca «Conducís vos» de abajo: no dos veces.
+  const conduce = quienConduce(salida, miDriverId)
+  const quienLaConduce = conduce.esMia ? '' : conduce.texto
   return (
     <section className="tarjeta">
       <p className="rotulo">{yaEmpezo(salida) ? `${rotulo} · ya pasó` : rotulo}</p>
@@ -2837,9 +2847,9 @@ function TarjetaDestacada({
           <strong>{tituloSalida(salida, contexto)}</strong>
           {/* Sin barrio ni conductor decia "San Juan", que es donde vive todo
               el mundo que abre esto: un renglon que no informa nada. */}
-          {(salida.barrio || quienConduce(salida, miDriverId).texto) && (
+          {(salida.barrio || quienLaConduce) && (
             <small>
-              {[salida.barrio, quienConduce(salida, miDriverId).texto]
+              {[salida.barrio, quienLaConduce]
                 .filter(Boolean)
                 .join(' · ')}
             </small>
