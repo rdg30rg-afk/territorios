@@ -89,11 +89,14 @@
     flex: none;
     min-height: calc(100% + 2 * var(--tap, 56px) + 20px);
   }
+  /* El piso del mapa crece con la letra: con «Muy grande» la barra ocupa
+     más y un mapa de 220 px dejaba las letras apiladas. Si no entran los
+     dos, la pantalla se desliza: primero el mapa, después la barra. */
   .vh .informe-predicacion .recorrido-pantalla .cajaDeMapa {
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
-    min-height: 220px;
+    min-height: calc(260px * var(--step, 1));
   }
   .vh .informe-predicacion .recorrido-pantalla .recorrido-mapa,
   .vh .informe-predicacion .recorrido-pantalla .recorrido-mapa-cargando {
@@ -105,7 +108,11 @@
   .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .recorrido-leyenda { order: 2; }
   /* La barra, de borde a borde, igual que la del mapa del publicador: con
      el marco y los márgenes «No se pudo» partía en dos renglones. */
+  /* Ya no va pegada: cuando todo entra queda justo al pie, y cuando no
+     entra (letra grande, teléfono bajo) pegada tapaba el mapa. «Continuar»
+     está en su primer renglón, que es el que queda a la vista. */
   .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .barraMarcado {
+    position: static;
     margin-inline: calc(-1 * var(--pad));
     border-inline: 0;
     border-bottom: 0;

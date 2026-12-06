@@ -484,7 +484,24 @@ export function SalidaCoverageForm({
     cuidado.current.encuadrar()
     alTocarElMapa(map, (event: L.LeafletMouseEvent) => tocarRef.current(map, event.containerPoint))
     setMapa(map)
+    // Con letra «Muy grande» o en un teléfono bajo no entran el mapa y la
+    // barra (visto a 375×667 con «Muy grande»: «Continuar» quedaba fuera de
+    // la pantalla). Al abrir se desliza lo justo para que «Continuar» se
+    // vea, sin sacar de la vista el borde de arriba del mapa: la persona no
+    // tiene que adivinar que hay que deslizar.
+    const subirSiQuedaTapado = () => {
+      const caja = mapElement.current
+      const hoja = caja?.closest?.('.informe-mapa-cuerpo')
+      const continuar = hoja?.querySelector('.barraTerminar')
+      if (!caja || !hoja || !continuar) return
+      const marco = hoja.getBoundingClientRect()
+      const falta = continuar.getBoundingClientRect().bottom + 8 - marco.bottom
+      const margen = caja.getBoundingClientRect().top - marco.top
+      if (falta > 0 && margen > 0) hoja.scrollTop += Math.min(falta, margen)
+    }
+    const cuadro = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(subirSiQuedaTapado) : null
     return () => {
+      if (cuadro !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(cuadro)
       capa.current = null
       cuidado.current = null
       setMapa(null)
