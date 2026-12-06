@@ -60,7 +60,7 @@ export function CoverageHeatmapPanel({initialTerritoryId=null}:{initialTerritory
 
   useEffect(()=>{
     if(!box.current) return
-    const m=L.map(box.current,{scrollWheelZoom:false}).setView([-31.5375,-68.5364],12)
+    const m=L.map(box.current,{scrollWheelZoom:false}).setView([-31.531,-68.578],14) // el centro de los territorios, no el de la ciudad
     ponerFondo(L,m)
     map.current=m;layer.current=L.featureGroup().addTo(m)
     const observer=new ResizeObserver(()=>m.invalidateSize())
