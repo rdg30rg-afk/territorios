@@ -15,7 +15,12 @@
  *   />
  *
  * Las reglas de la vista del hermano valen acá: nada por debajo de 16 px, todo
- * lo que se toca mide 56 px y el color nunca va solo (ícono + palabra).
+ * lo que se toca mide 56 px y el color nunca va solo (ícono + palabra). Los
+ * botones del bloque son secundarios (la acción principal es de la pantalla);
+ * sólo el paso de confirmar tiene una principal, y es una a la vez.
+ *
+ * Si la base todavía no tiene las funciones del grupo (llegan con la versión
+ * 2), o si no hay nada que le cambie una decisión a quien mira, no se muestra.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { comoErrorDeLaBase, decirElError } from '../lib/decirElError'
@@ -59,6 +64,9 @@ export function TerritorioDelGrupo({
 }: TerritorioDelGrupoProps) {
   const [territorios, setTerritorios] = useState<TerritorioDeGrupoConAvance[] | null>(null)
   const [falloCarga, setFalloCarga] = useState(false)
+  // La base todavía no tiene las funciones del grupo (llegan con la versión 2):
+  // el bloque no se muestra, sin cartel y sin volver a preguntar.
+  const [noDisponible, setNoDisponible] = useState(false)
   const [vuelta, setVuelta] = useState(0)
   const [aviso, setAviso] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
@@ -70,12 +78,16 @@ export function TerritorioDelGrupo({
   const recargar = useCallback(() => setVuelta((n) => n + 1), [])
 
   useEffect(() => {
-    if (!supabase) return
+    // Sin conexión no se pregunta (ni se muestra un cartel): se deja lo último
+    // que se supo y se vuelve a preguntar cuando vuelve la red.
+    if (!supabase || sinConexion) return
     let vivo = true
     setFalloCarga(false)
     cargarTerritoriosDeGrupo(supabase, soloEsteGrupo ? groupId : null)
       .then((filas) => {
-        if (vivo) setTerritorios(filas)
+        if (!vivo) return
+        if (filas === 'no_disponible') setNoDisponible(true)
+        else setTerritorios(filas)
       })
       .catch(() => {
         if (vivo) setFalloCarga(true)
@@ -83,10 +95,12 @@ export function TerritorioDelGrupo({
     return () => {
       vivo = false
     }
-  }, [groupId, soloEsteGrupo, vuelta])
+  }, [groupId, soloEsteGrupo, vuelta, sinConexion])
 
   const abrirEleccion = async () => {
     if (!supabase || !groupId) return
+    // Un paso de confirmar por vez: una sola acción principal a la vista.
+    setPorDevolver(null)
     setEligiendo(true)
     setElegido(null)
     setAviso(null)
@@ -132,7 +146,7 @@ export function TerritorioDelGrupo({
     }
   }
 
-  if (!supabase) return null
+  if (!supabase || noDisponible) return null
   const gestiona = puedeGestionar && Boolean(groupId)
 
   if (falloCarga) {
@@ -152,18 +166,13 @@ export function TerritorioDelGrupo({
     )
   }
 
-  if (territorios === null) {
-    if (!groupId) return null
-    return (
-      <section className="panel territorio-grupo" aria-busy="true" aria-label="El territorio de tu grupo">
-        <h2>El territorio de tu grupo</h2>
-        <p className="sub">Buscando…</p>
-      </section>
-    )
-  }
+  // Mientras no se sabe, nada: un «Buscando…» que aparece y se va en cada
+  // entrada no le cambia ninguna decisión a nadie.
+  if (territorios === null) return null
 
-  // Sin grupo y sin salida que conduzca: no hay nada que mostrar.
-  if (territorios.length === 0 && !groupId) return null
+  // Sin territorio, sólo le sirve a quien lo puede asignar: al resto no le
+  // cambia nada saber que todavía no hay uno.
+  if (territorios.length === 0 && !gestiona) return null
 
   return (
     <section className="panel territorio-grupo" aria-label="El territorio de tu grupo">
@@ -171,9 +180,7 @@ export function TerritorioDelGrupo({
         <>
           <h2>El territorio de tu grupo</h2>
           <p className="sub">
-            {gestiona
-              ? 'Tu grupo todavía no tiene un territorio. Elegí cuál van a trabajar y les aparece a todos los del grupo.'
-              : 'Tu grupo todavía no tiene un territorio. Lo asigna el superintendente o un ayudante del grupo.'}
+            Tu grupo todavía no tiene un territorio. Elegí cuál van a trabajar y les aparece a todos los del grupo.
           </p>
         </>
       ) : null}
@@ -199,12 +206,15 @@ export function TerritorioDelGrupo({
               </span>
             </p>
 
-            <p className="territorio-grupo-dato">
-              <Icono nombre="marcar" tamaño={20} />
-              <span>{quienMarca(territorio)}</span>
-            </p>
+            {/* A quien marca se lo dice el botón; al publicador, esta frase. */}
+            {!territorio.puedo_marcar ? (
+              <p className="territorio-grupo-dato">
+                <Icono nombre="conductor" tamaño={20} />
+                <span>{quienMarca(territorio)}</span>
+              </p>
+            ) : null}
 
-            {cuando || territorio.asignado_por || territorio.nota ? (
+            {territorio.puedo_gestionar && (cuando || territorio.asignado_por || territorio.nota) ? (
               <p className="territorio-grupo-dato">
                 <Icono nombre="historial" tamaño={20} />
                 <span>
@@ -216,7 +226,7 @@ export function TerritorioDelGrupo({
             ) : null}
 
             {alAbrir ? (
-              <button type="button" className="boton principal" onClick={() => alAbrir(territorio)}>
+              <button type="button" className="boton secundario" onClick={() => alAbrir(territorio)}>
                 <Icono nombre={territorio.puedo_marcar ? 'marcar' : 'territorios'} tamaño={20} />
                 {territorio.puedo_marcar ? 'Marcar lo que se hizo' : 'Ver el mapa'}
               </button>
@@ -229,6 +239,8 @@ export function TerritorioDelGrupo({
                 disabled={ocupado || sinConexion}
                 onClick={() => {
                   setAviso(null)
+                  setEligiendo(false)
+                  setElegido(null)
                   setPorDevolver(territorio.asignacion_id)
                 }}
               >
@@ -277,7 +289,7 @@ export function TerritorioDelGrupo({
       {gestiona && !eligiendo ? (
         <button
           type="button"
-          className={territorios.length === 0 ? 'boton principal' : 'boton secundario'}
+          className="boton secundario"
           disabled={ocupado || sinConexion}
           onClick={() => void abrirEleccion()}
         >

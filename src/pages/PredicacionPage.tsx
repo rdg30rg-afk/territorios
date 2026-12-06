@@ -66,6 +66,8 @@ import {
 import { ElegirDeLista } from '../components/ElegirDeLista'
 import { ElegirTerritorio } from '../components/ElegirTerritorio'
 import { CampoCodigoGrupo } from '../components/CampoCodigoGrupo'
+import { EsperaAprobacionGrupo } from '../components/EsperaAprobacionGrupo'
+import { TerritorioDelGrupo } from '../components/TerritorioDelGrupo'
 import { HojaMiGrupo } from '../components/HojaMiGrupo'
 import { Icono } from '../components/Icono'
 import { Modal } from '../components/Modal'
@@ -833,7 +835,14 @@ export function PredicacionPage() {
     [],
   )
   const comoAdmin = marcaComoAdmin({ perfil: profile, territorioPedido, territorioAbierto: miTerritorio?.id, esPropio: asignado })
-  const puedeTrabajar = asignado || comoAdmin
+  // El territorio del grupo, abierto desde «Hoy». Lo ve todo el grupo; lo marcan
+  // el superintendente, un ayudante o quien conduce la salida (lo decide la
+  // base: `puedo_marcar`). Deja de valer en cuanto se abre otro territorio.
+  const [deGrupo, setDeGrupo] = useState<{ territoryId: string; puedeMarcar: boolean } | null>(null)
+  const grupoAbierto = deGrupo && deGrupo.territoryId === miTerritorio?.id && !asignado ? deGrupo : null
+  const marcaDeGrupo = Boolean(grupoAbierto?.puedeMarcar)
+  const [pedidosDeGrupo, setPedidosDeGrupo] = useState(0)
+  const puedeTrabajar = asignado || comoAdmin || marcaDeGrupo
   // Lo que los efectos de carga leen al terminar sin tener que volver a correr
   // cada vez que cambia: si cambiara `asignado`, se volvería a pedir el mapa.
   const asignadoRef = useRef(false)
@@ -929,7 +938,7 @@ export function PredicacionPage() {
 
   // Recuperar una asignación o cambiar de territorio nunca reactiva por sí
   // solo el modo de escritura que se abrió sobre otro contexto.
-  useEffect(() => { setMarcando(false); setGuardado(null) }, [miTerritorio?.id, asignado, comoAdmin, profile?.id])
+  useEffect(() => { setMarcando(false); setGuardado(null) }, [miTerritorio?.id, asignado, comoAdmin, marcaDeGrupo, profile?.id])
 
   // La pantalla no se apaga mientras el mapa propio está a la vista en modo
   // marcar. (El mapa grande solo se abre desde esta misma pestaña.)
@@ -1817,11 +1826,11 @@ export function PredicacionPage() {
   const tituloTerritorio = (
     <>
       <h1 className="saludo">
-        {asignado ? 'Mi territorio' : comoAdmin ? 'Marcar como administrador' : 'Pedir un territorio'}
+        {asignado ? 'Mi territorio' : comoAdmin ? 'Marcar como administrador' : grupoAbierto ? 'El territorio de tu grupo' : 'Pedir un territorio'}
         <span className="sub">
           {!miTerritorio
             ? 'Todavía no tenés uno. Elegí cuál querés y pedilo.'
-            : !dibujoListo ? (mapaFallo === miTerritorio.id ? 'No pudimos cargar el mapa.' : 'Cargando el mapa…') : !puedeTrabajar ? `Estás mirando el territorio ${miTerritorio.name}. Todavía no es tuyo.` : sinDibujo
+            : !dibujoListo ? (mapaFallo === miTerritorio.id ? 'No pudimos cargar el mapa.' : 'Cargando el mapa…') : !puedeTrabajar ? (grupoAbierto ? `Estás mirando el territorio ${miTerritorio.name}, el de tu grupo.` : `Estás mirando el territorio ${miTerritorio.name}. Todavía no es tuyo.`) : sinDibujo
               ? `El territorio ${miTerritorio.name} todavía no está dibujado.`
               : avance.faltan === 0
                 ? `Terminaste el territorio ${miTerritorio.name}.`
@@ -1997,10 +2006,30 @@ export function PredicacionPage() {
           <TarjetaGrupoSale contexto={contexto} salidas={salidasVisibles} />
         ) : null}
 
+        {/* El territorio del grupo: lo ve todo el grupo (y quien conduce su
+            salida); se abre en el mismo mapa que el personal. */}
+        <TerritorioDelGrupo
+          groupId={contexto?.group_id ?? null}
+          puedeGestionar={Boolean(contexto?.es_super_de_grupo)}
+          sinConexion={!online}
+          // Asignado o devuelto: lo que se sabía del que estaba abierto ya no vale.
+          alCambiar={() => setDeGrupo(null)}
+          alAbrir={(t) => {
+            const territorio = territorios.find((x) => x.id === t.territory_id)
+            if (!territorio) return
+            setMarcando(false)
+            setDeGrupo({ territoryId: t.territory_id, puedeMarcar: t.puedo_marcar })
+            setMiTerritorio(territorio)
+            setVista('territorio')
+            window.scrollTo(0, 0)
+          }}
+        />
+
         {paneles.includes('sinGrupo') ? (
           <section className="panel">
             <h2>Todavía no estás en un grupo</h2>
             <p className="sub">Pedile el código al superintendente y ponelo acá.</p>
+            <EsperaAprobacionGrupo vuelta={pedidosDeGrupo} alAprobar={retryAuth} />
             <CampoCodigoGrupo
               ocupado={!online}
               alUnir={async (codigo) => {
@@ -2011,6 +2040,7 @@ export function PredicacionPage() {
                     ? 'Ese código no es de ningún grupo. Fijate si lo copiaste bien.'
                     : error.message
                 }
+                setPedidosDeGrupo((n) => n + 1)
                 retryAuth()
                 return null
               }}
@@ -2255,9 +2285,11 @@ export function PredicacionPage() {
           <section className="panel">
             <h2>{miTerritorio ? `Territorio ${miTerritorio.name}` : 'Elegí cuál querés'}</h2>
             <p className="sub">
-              {miTerritorio
-                ? 'Lo podés mirar. Para marcar lo que recorras tiene que ser tuyo: pedilo.'
-                : 'Elegí un territorio de la lista y pedilo.'}
+              {grupoAbierto
+                ? 'Es el territorio de tu grupo. Lo marca quien conduce la salida, el superintendente o un ayudante. Vos lo podés mirar.'
+                : miTerritorio
+                  ? 'Lo podés mirar. Para marcar lo que recorras tiene que ser tuyo: pedilo.'
+                  : 'Elegí un territorio de la lista y pedilo.'}
             </p>
             <ElegirTerritorio
               etiqueta="Territorio"
@@ -2278,7 +2310,7 @@ export function PredicacionPage() {
                 setMiTerritorio(territorios.find((t) => t.id === id) ?? null)
               }}
             />
-            {miTerritorio &&
+            {miTerritorio && !grupoAbierto &&
               (solicitado ? (
                 <p className="nota" style={{ marginTop: 16 }}>
                   <Icono nombre="completo" tamaño={20} />
@@ -2381,7 +2413,7 @@ export function PredicacionPage() {
             </section>
 
             <section className="panel panelManzanas">
-              <h2>{puedeTrabajar ? 'Tus manzanas' : 'Las manzanas'}</h2>
+              <h2>{puedeTrabajar && !grupoAbierto ? 'Tus manzanas' : 'Las manzanas'}</h2>
               <ul className="rejilla soloLectura">
                 {manzanas.map((mz) => {
                   const r = resumenDe(mz)
@@ -2477,6 +2509,11 @@ export function PredicacionPage() {
           <button
             key={id}
             onClick={() => {
+              // «Mi territorio» es el propio: el del grupo se abre desde «Hoy».
+              if (id === 'territorio' && deGrupo) {
+                setDeGrupo(null)
+                setMiTerritorio(territorios.find((t) => reservas.some((r) => r.status === 'activa' && r.assigned_to === profile?.id && r.territory_id === t.id)) ?? null)
+              }
               setVista(id)
               window.scrollTo(0, 0)
             }}

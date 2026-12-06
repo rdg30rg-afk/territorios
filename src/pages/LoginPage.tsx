@@ -94,7 +94,8 @@ export function LoginPage() {
       if (result.error) {
         setError(getFriendlyAuthError(result.error))
       } else if (result.joined) {
-        setMessage('Entraste al grupo. Ya podés ver el programa.')
+        // El código no da acceso solo: deja el pedido esperando al superintendente.
+        setMessage('Cuenta creada. Tu pedido para entrar al grupo quedó anotado: falta que el superintendente de tu grupo lo apruebe.')
         setFullName('')
         setUsername('')
         setEmail('')

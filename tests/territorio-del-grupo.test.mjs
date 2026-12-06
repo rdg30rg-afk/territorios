@@ -8,6 +8,7 @@ import {
   cargarTerritoriosLibresParaGrupo,
   desdeCuando,
   devolverTerritorioDeGrupo,
+  faltaLaFuncion,
   miPedidoDeGrupo,
   nombreDeGrupo,
   quienMarca,
@@ -79,6 +80,35 @@ test('si la base falla se rechaza: una lista vacía tiene que ser verdad', async
   await assert.rejects(() => cargarTerritoriosDeGrupo(cliente), { message: 'sin red' })
 })
 
+test('si la base todavía no tiene las funciones del grupo, no es un error y no se vuelve a preguntar', async () => {
+  // Así contesta PostgREST cuando la migración no está aplicada.
+  const falta = { code: 'PGRST202', message: 'Could not find the function public.territorios_de_grupo(p_group_id) in the schema cache' }
+  assert.equal(faltaLaFuncion(falta), true)
+  assert.equal(faltaLaFuncion({ message: 'Could not find the function public.x in the schema cache' }), true)
+  assert.equal(faltaLaFuncion(null, 404), true)
+  assert.equal(faltaLaFuncion({ code: '42501', message: 'Tu cuenta no tiene acceso activo' }, 403), false)
+  assert.equal(faltaLaFuncion({ message: 'Failed to fetch' }), false)
+  assert.equal(faltaLaFuncion(null), false)
+
+  const cliente = clienteFalso({
+    rpc: {
+      territorios_de_grupo: { data: null, error: falta, status: 404 },
+      mi_pedido_de_grupo: { data: null, error: { message: 'Not Found' }, status: 404 },
+    },
+  })
+  assert.equal(await cargarTerritoriosDeGrupo(cliente), 'no_disponible')
+  assert.equal(await cargarTerritoriosDeGrupo(cliente, 'g1'), 'no_disponible')
+  assert.equal(await miPedidoDeGrupo(cliente), null)
+  assert.equal(await miPedidoDeGrupo(cliente), null)
+  assert.equal(avisoDeEspera(await miPedidoDeGrupo(cliente)), null)
+  // Una pregunta por función en toda la sesión: nada de reintentos en bucle.
+  assert.deepEqual(cliente.llamadas.map((llamada) => llamada[1]), ['territorios_de_grupo', 'mi_pedido_de_grupo'])
+
+  // Otro error cualquiera sí se informa a quien llama.
+  const roto = clienteFalso({ rpc: { mi_pedido_de_grupo: { data: null, error: { code: '57014', message: 'timeout' }, status: 500 } } })
+  await assert.rejects(() => miPedidoDeGrupo(roto), (error) => error.code === '57014')
+})
+
 test('si falla sólo el avance, el territorio se muestra igual', async () => {
   const cliente = clienteFalso({
     rpc: { territorios_de_grupo: { data: [fila()], error: null } },
@@ -130,7 +160,7 @@ test('lo que falta se dice con palabra e ícono, nunca sólo con color', () => {
 })
 
 test('quién marca: el publicador lo ve, los responsables y el conductor marcan', () => {
-  assert.match(quienMarca({ puedo_marcar: false, puedo_gestionar: false }), /Vos podés verlo/)
+  assert.match(quienMarca({ puedo_marcar: false, puedo_gestionar: false }), /Lo marca quien conduce la salida.*Vos lo podés mirar/)
   assert.match(quienMarca({ puedo_marcar: true, puedo_gestionar: false }), /conducís la salida/)
   assert.match(quienMarca({ puedo_marcar: true, puedo_gestionar: true }), /Vos podés marcar/)
 })
@@ -193,6 +223,43 @@ test('las piezas de teléfono respetan las reglas de la vista del hermano', () =
     assert.match(boton, /className=\{?[^>]*boton/, boton)
     assert.ok(/<Icono /.test(boton) || /elegir-territorio-celda/.test(boton), boton)
   }
-  // Pieza suelta: no se enchufa sola ni toca la página de otro.
-  assert.doesNotMatch(readFileSync('src/pages/PredicacionPage.tsx', 'utf8'), /TerritorioDelGrupo/)
+  // Una sola acción principal a la vista: en la lista todo es secundario; la
+  // principal queda para el paso de confirmar (devolver o asignar), uno por vez.
+  const principales = botones.filter((boton) => /boton principal/.test(boton))
+  assert.equal(principales.length, 2)
+  assert.match(principales[0], /Sí, devolver/)
+  assert.match(principales[1], /Asignar el territorio/)
+  // Al publicador no se le ofrece marcar: el botón dice «Ver el mapa» y la frase quién marca.
+  assert.match(componente, /territorio\.puedo_marcar \? 'Marcar lo que se hizo' : 'Ver el mapa'/)
+  assert.match(componente, /!territorio\.puedo_marcar \? \(\s*<p className="territorio-grupo-dato">/)
+  // Sin la función en la base, o sin nada que decidir, el bloque no aparece.
+  assert.match(componente, /if \(!supabase \|\| noDisponible\) return null/)
+  assert.match(componente, /if \(territorios === null\) return null/)
+  assert.match(componente, /if \(territorios\.length === 0 && !gestiona\) return null/)
+})
+
+test('enchufado en la vista del hermano: después de «tu grupo sale» y sobre el campo del código', () => {
+  const pagina = readFileSync('src/pages/PredicacionPage.tsx', 'utf8')
+  assert.equal(pagina.match(/<TerritorioDelGrupo\b/g)?.length, 1)
+  assert.equal(pagina.match(/<EsperaAprobacionGrupo\b/g)?.length, 1)
+  const grupoSale = pagina.indexOf('<TarjetaGrupoSale contexto')
+  const territorio = pagina.indexOf('<TerritorioDelGrupo')
+  const sinGrupo = pagina.indexOf("paneles.includes('sinGrupo')")
+  const espera = pagina.indexOf('<EsperaAprobacionGrupo')
+  const campo = pagina.indexOf('<CampoCodigoGrupo')
+  assert.ok(grupoSale > 0 && grupoSale < territorio && territorio < sinGrupo && sinGrupo < espera && espera < campo)
+  // Abre el mismo mapa que el personal, y marcar depende de lo que dijo la base.
+  const bloque = pagina.slice(territorio, sinGrupo)
+  assert.match(bloque, /setDeGrupo\(\{ territoryId: t\.territory_id, puedeMarcar: t\.puedo_marcar \}\)/)
+  assert.match(bloque, /setMiTerritorio\(territorio\)/)
+  assert.match(bloque, /setVista\('territorio'\)/)
+  assert.match(pagina, /const marcaDeGrupo = Boolean\(grupoAbierto\?\.puedeMarcar\)/)
+  assert.match(pagina, /const puedeTrabajar = asignado \|\| comoAdmin \|\| marcaDeGrupo/)
+  // El publicador que mira el territorio del grupo no ve «Pedir» ni «Marcar»: lee quién lo marca.
+  assert.match(pagina, /Es el territorio de tu grupo\. Lo marca quien conduce la salida/)
+  assert.match(pagina, /miTerritorio && !grupoAbierto &&\s*\(solicitado \?/)
+  // El registro con código ya no dice que entró.
+  const login = readFileSync('src/pages/LoginPage.tsx', 'utf8')
+  assert.doesNotMatch(login, /Entraste al grupo/)
+  assert.match(login, /falta que el superintendente de tu grupo lo apruebe/)
 })

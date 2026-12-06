@@ -15,6 +15,7 @@
  * así las partes puras se prueban sin navegador.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { esFuncionInexistente } from './reportarErrorNucleo.ts'
 
 export type TerritorioDeGrupo = {
   asignacion_id: string
@@ -58,17 +59,45 @@ export type PedidoDeGrupo = {
 type Cliente = Pick<SupabaseClient, 'rpc' | 'from'>
 
 /**
+ * Las migraciones del grupo se aplican junto con la versión 2: hasta entonces
+ * la base no tiene estas funciones y PostgREST contesta 404 / PGRST202
+ * («Could not find the function…»). Eso no es un error para mostrar: la pieza
+ * no aparece y listo.
+ */
+export type NoDisponible = 'no_disponible'
+
+export function faltaLaFuncion(
+  error: { code?: string; message?: string } | null | undefined,
+  status?: number,
+): boolean {
+  return esFuncionInexistente(error, status) || /could not find the function/i.test(error?.message ?? '')
+}
+
+// Una vez que la base dijo que no la tiene, no se le vuelve a preguntar en esta
+// sesión (ni un pedido más por cada vez que se abre la pantalla).
+const sinTerritorioDeGrupo = new WeakSet<object>()
+const sinPedidoDeGrupo = new WeakSet<object>()
+
+/**
  * Los territorios que tiene el grupo, con lo que falta de cada uno.
  * Sin `groupId`: los de mi grupo y los de los grupos cuya salida conduzco.
  * Con `groupId`: los de ese grupo (así los pide el administrador, que no es miembro).
  * Si la base falla se rechaza: una lista vacía tiene que ser verdad.
+ * Si la base todavía no tiene la función, devuelve `'no_disponible'`.
  */
 export async function cargarTerritoriosDeGrupo(
   client: Cliente,
   groupId?: string | null,
-): Promise<TerritorioDeGrupoConAvance[]> {
-  const { data, error } = await client.rpc('territorios_de_grupo', { p_group_id: groupId ?? null })
-  if (error) throw error
+): Promise<TerritorioDeGrupoConAvance[] | NoDisponible> {
+  if (sinTerritorioDeGrupo.has(client)) return 'no_disponible'
+  const { data, error, status } = await client.rpc('territorios_de_grupo', { p_group_id: groupId ?? null })
+  if (error) {
+    if (faltaLaFuncion(error, status)) {
+      sinTerritorioDeGrupo.add(client)
+      return 'no_disponible'
+    }
+    throw error
+  }
   const filas = (data ?? []) as TerritorioDeGrupo[]
   if (filas.length === 0) return []
 
@@ -120,10 +149,21 @@ export async function devolverTerritorioDeGrupo(
   return data as string
 }
 
-/** En qué quedó mi pedido de entrar a un grupo. Lo puede leer una cuenta que todavía no tiene acceso. */
+/**
+ * En qué quedó mi pedido de entrar a un grupo. Lo puede leer una cuenta que
+ * todavía no tiene acceso. Si la base todavía no tiene la función, `null`: no
+ * hay nada que avisar.
+ */
 export async function miPedidoDeGrupo(client: Cliente): Promise<PedidoDeGrupo | null> {
-  const { data, error } = await client.rpc('mi_pedido_de_grupo')
-  if (error) throw error
+  if (sinPedidoDeGrupo.has(client)) return null
+  const { data, error, status } = await client.rpc('mi_pedido_de_grupo')
+  if (error) {
+    if (faltaLaFuncion(error, status)) {
+      sinPedidoDeGrupo.add(client)
+      return null
+    }
+    throw error
+  }
   const fila = (Array.isArray(data) ? data[0] : data) as PedidoDeGrupo | null | undefined
   return fila ?? null
 }
@@ -189,7 +229,7 @@ export function tituloTerritoriosDeGrupo(cantidad: number): string {
 export function quienMarca(territorio: Pick<TerritorioDeGrupo, 'puedo_marcar' | 'puedo_gestionar'>): string {
   if (territorio.puedo_gestionar) return 'Vos podés marcar lo que se hizo, igual que en un territorio personal.'
   if (territorio.puedo_marcar) return 'Como conducís la salida del grupo, podés marcar lo que se hizo.'
-  return 'Lo marcan el superintendente, sus ayudantes o el conductor de la salida. Vos podés verlo.'
+  return 'Lo marca quien conduce la salida, el superintendente o un ayudante. Vos lo podés mirar.'
 }
 
 /** «desde el 3 de diciembre» a partir de AAAA-MM-DD, sin depender de la zona horaria. */
