@@ -44,6 +44,7 @@ import { prepareCoverageCorrection } from '../lib/coverageCorrection'
 import { ponerFondo as ponerTeselas } from '../lib/fondoMapa'
 import { ponerNombresDeCalles } from '../lib/capaNombresCalles'
 import { useDondeEstoy } from '../lib/useDondeEstoy'
+import { cuidarLetras } from '../lib/despejarLetras'
 import { cuidarEncuadre, type CuidadorDeEncuadre } from '../lib/cuidarEncuadre'
 import { alTocarElMapa } from '../lib/blindajeToques'
 import {
@@ -112,7 +113,15 @@ import { useMapaSinSenal } from '../lib/useMapaSinSenal'
 import '../styles/vista-hermano.css'
 import '../styles/vista-hermano-calle.css'
 import '../styles/vista-hermano-marcado.css'
-import { resumirManzana, avanceDeManzanas, textoDeCuadras, type ResumenDeManzana } from '../lib/estadoManzana'
+import {
+  LEYENDA_DE_ESTADOS,
+  avanceDeManzanas,
+  estadosALaVista,
+  resumirManzana,
+  textoDeCuadras,
+  type ClaveDeLeyenda,
+  type ResumenDeManzana,
+} from '../lib/estadoManzana'
 import { elegirManzana } from '../lib/elegirCuadra'
 import { trazoDeLado } from '../lib/trazoCuadra'
 import { bordeDeLado } from '../lib/bordeCuadra'
@@ -157,6 +166,8 @@ const ENCUADRE_MINI: L.FitBoundsOptions = ENCUADRE_SIN_FRANJA
 function ponerZoom(m: L.Map) {
   L.control.zoom({ position: 'bottomright', zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(m)
   m.attributionControl.setPosition('topright')
+  // Dos letras de manzana no se pisan: de lejos, la píldora suelta el signo.
+  cuidarLetras(m)
 }
 
 function ponerFondo(m: L.Map) {
@@ -669,6 +680,24 @@ const etiqueta = (texto: string, fondo: string, signo = '') =>
     html: `<div class="etiquetaMz${signo ? ' conSigno' : ''}" style="background:${fondo}">${texto}${signo ? `<span class="etiquetaSigno">${signo}</span>` : ''}</div>`,
   })
 
+// La leyenda del mapa: una muestra y una palabra por cada estado que se ve
+// (y solo esos). El signo va escrito, igual que en la letra de la manzana: el
+// color nunca viaja solo. La usan el mapa de la pestaña y el mapa grande.
+function LeyendaDeEstados({ claves, className = '' }: { claves: readonly ClaveDeLeyenda[]; className?: string }) {
+  const visibles = LEYENDA_DE_ESTADOS.filter((e) => claves.includes(e.clave))
+  if (!visibles.length) return null
+  return (
+    <div className={`leyenda leyendaDeEstados ${className}`.trim()} role="group" aria-label="Qué significa cada color del mapa">
+      {visibles.map((e) => (
+        <span key={e.clave}>
+          <i className={`punto ${e.clave}`} aria-hidden="true">{e.signo}</i>
+          {e.texto}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 // Dibuja las manzanas con un estado dado. Lo usan el mapa de la pestania y
 // el del historial; el segundo nunca es interactivo.
 function pintarManzanas(
@@ -698,7 +727,9 @@ function pintarManzanas(
     L.marker(centroDe(anillo), {
       interactive: false,
       icon: etiqueta(mz.label, c.color, c.signo),
-    }).addTo(capa)
+      // Con su manzana a mano, `cuidarLetras` corre la letra adentro si pisa a otra.
+      anillo,
+    } as L.MarkerOptions).addTo(capa)
   }
 }
 
@@ -730,8 +761,9 @@ function pintarSalida(
     if (etiquetas === 'todas' || (etiquetas === 'marcadas' && marcada)) {
       L.marker(centroDe(anillo), {
         interactive: false,
+        anillo,
         icon: etiqueta(mz.label, marcada ? '#16191d' : '#8d939b'),
-      }).addTo(capa)
+      } as L.MarkerOptions).addTo(capa)
     }
   }
 }
@@ -963,6 +995,8 @@ export function PredicacionPage() {
     (mz: Manzana) => resumirManzana(ladosDe(mz).map((l) => l.id), estados),
     [ladosDe, estados],
   )
+
+  const estadosEnElMapa = useMemo(() => estadosALaVista(manzanas.map(resumenDe)), [manzanas, resumenDe])
 
   const avance = useMemo(() => {
     const resumen = coverageSummary(lados, estados)
@@ -2330,27 +2364,9 @@ export function PredicacionPage() {
                 {ubicacionPestania.control}
               </div>
               {/* En el mapa el estado lo lleva el color y nada mas. Abajo va
-                  dicho con palabras, que es la regla 3. */}
-              <div className="leyenda">
-                <span>
-                  <i className="punto ok" aria-hidden="true" /> Recorrida (todas sus cuadras)
-                </span>
-                <span>
-                  <i className="punto media" aria-hidden="true" /> Empezada (faltan cuadras)
-                </span>
-                <span>
-                  <i className="punto" aria-hidden="true" /> Te falta
-                </span>
-                <span>
-                  <i className="punto aparteRev" aria-hidden="true" /> <b className="glifo" aria-hidden="true">↻</b> Para revisitar
-                </span>
-                <span>
-                  <i className="punto aparteNo" aria-hidden="true" /> <b className="glifo" aria-hidden="true">✕</b> No accesible
-                </span>
-                <span>
-                  <i className="punto mixta" aria-hidden="true" /> <b className="glifo" aria-hidden="true">↻ ✕</b> Hecha, con alguna cuadra aparte
-                </span>
-              </div>
+                  dicho con palabras, que es la regla 3: una muestra y una
+                  palabra por cada estado que se ve, con las de la barra. */}
+              <LeyendaDeEstados claves={estadosEnElMapa} />
             </section>
 
             <section className="panel">
@@ -2477,6 +2493,7 @@ export function PredicacionPage() {
           puedeDeshacer={hayParaDeshacer}
           onDeshacer={deshacerUltima}
           contador={contadorDeManzanas(manzanas.length - avance.faltan, manzanas.length)}
+          estadosEnElMapa={estadosEnElMapa}
         />
       )}
       {informe && (
@@ -3420,10 +3437,13 @@ function HojaMapa({
   puedeDeshacer = false,
   onDeshacer,
   contador = '',
+  estadosEnElMapa = [],
 }: {
   salida?: Salida
   propio?: boolean
   editable?: boolean
+  /** Los estados que se ven en el mapa propio: lo que explica la leyenda. */
+  estadosEnElMapa?: readonly ClaveDeLeyenda[]
   /** Es el territorio propio y se puede marcar (aunque todavía no se empezó). */
   puedeMarcar?: boolean
   onEmpezar?: () => void
@@ -3555,11 +3575,15 @@ function HojaMapa({
 
   // El pie decia "Tocá una manzana" tambien en modo cuadra, donde tocar la
   // manzana no hace nada. Dice lo que el dedo puede hacer ahora.
+  // Mirando el territorio propio no hay frase: la leyenda dice qué es cada
+  // color que se ve (antes, «En verde, lo que ya se recorrió», y el naranja,
+  // el rojo y el gris quedaban sin explicar).
+  const conLeyenda = Boolean(propio && !editable && estadosEnElMapa.length)
   const leyenda = propio
     ? {
         llave: true,
         texto: !editable
-          ? 'En verde, lo que ya se recorrió.'
+          ? ''
           : modoMarcar === 'manzana'
             ? 'Las verdes ya las recorriste. Tocá una manzana para marcarla entera. Para acercar, usá + y −.'
             : 'Las verdes ya las recorriste. Tocá cerca de una cuadra para marcarla. Para acercar, usá + y −.',
@@ -3570,7 +3594,7 @@ function HojaMapa({
 
   return (
     <div
-      className="sobre"
+      className="sobre sobreMapa"
       role="dialog"
       aria-modal="true"
       aria-label={`Mapa del territorio ${propio ? territorio?.name : salida?.terr}`}
@@ -3581,7 +3605,7 @@ function HojaMapa({
         </button>
         <h2>
           Territorio {propio ? territorio?.name : salida?.terr}
-          {propio ? <small>El tuyo</small> : salida?.lugar ? <small>Se sale de {salida.lugar}</small> : null}
+          {!propio && salida?.lugar ? <small>Se sale de {salida.lugar}</small> : null}
         </h2>
       </div>
       <div className="sobreCuerpo">
@@ -3610,14 +3634,18 @@ function HojaMapa({
       ) : (
         <>
           {propio && puedeMarcar && onEmpezar ? <BarraParaEmpezar onEmpezar={onEmpezar} /> : null}
-          <p className="sobrePie">
-            {leyenda.llave ? (
-              <span className={propio ? 'llave hecha' : 'llave'} aria-hidden="true" />
-            ) : (
-              <Icono nombre="territorios" tamaño={20} />
-            )}
-            <span>{leyenda.texto}</span>
-          </p>
+          {conLeyenda ? (
+            <LeyendaDeEstados claves={estadosEnElMapa} className="sobrePie" />
+          ) : leyenda.texto ? (
+            <p className="sobrePie">
+              {leyenda.llave ? (
+                <span className={propio ? 'llave hecha' : 'llave'} aria-hidden="true" />
+              ) : (
+                <Icono nombre="territorios" tamaño={20} />
+              )}
+              <span>{leyenda.texto}</span>
+            </p>
+          ) : null}
         </>
       )}
     </div>

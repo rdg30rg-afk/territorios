@@ -284,6 +284,21 @@
 .vh .punto.ok { background: #59c48f; border-color: var(--good-fg); }
 .vh .punto.media { background: #f0c987; border-color: var(--warn-fg); }
 
+/* La leyenda de estados (pestaña y mapa grande): la muestra es la manzana en
+   chico —su relleno y su borde— y adentro, el mismo signo que lleva la letra.
+   Solo aparecen los estados que hay en el mapa. */
+.vh .leyendaDeEstados { gap: 6px 16px; align-items: center; color: var(--fg); }
+.vh .leyendaDeEstados span { gap: 6px; white-space: nowrap; }
+.vh .leyendaDeEstados .punto {
+  flex: 0 0 auto; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center;
+  font: 800 14px/1 Urbanist, sans-serif; font-style: normal;
+}
+.vh .punto.recorrida { background: #8fe0b6; border: 2px solid #0f6b47; }
+.vh .punto.empezada { background: #ffd79a; border: 2px solid #955408; }
+.vh .punto.sin_marcar { background: #e4e8ec; border: 1.5px solid #16191d; }
+.vh .punto.no_se_pudo { background: #f1c2c2; border: 2px dotted #8a2b2b; color: #6e2020; }
+.vh .punto.revisitar { background: #b9d4f5; border: 2px dashed #1d4f8f; color: #173f73; }
+
 /* --------------------------------------------------------- salidas */
 .vh .horaGrande { font-size: var(--t-num); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .vh .salidaDia { margin: 26px 0 10px; font-size: var(--t-lead); font-weight: 600; }
@@ -460,6 +475,14 @@
 }
 .vh .etiquetaMz.conSigno { padding: 0 10px; }
 .vh .etiquetaMz .etiquetaSigno { font-size: var(--t-label); font-weight: 800; line-height: 1; }
+/* De lejos, si la píldora pisa a la letra vecina, suelta el signo y vuelve a
+   ser un círculo (src/lib/despejarLetras.ts). Al acercar, el signo vuelve. */
+.vh .etiquetaMz.sinSigno { padding: 0; }
+.vh .etiquetaMz.sinSigno .etiquetaSigno { display: none; }
+/* Con «Letra grande» la letra mide 40 o 48 px y de lejos no entran: vuelven
+   a su piso (32 px, letra de 16) mientras se pisen. Nunca menos. */
+.vh .letrasJuntas .etiquetaMz { min-width: 32px; height: 32px; font-size: 16px; }
+.vh .letrasJuntas .etiquetaMz .etiquetaSigno { font-size: 16px; }
 
 /* -------------------------------------------------------- pestanias */
 .vh .pestanias {
@@ -527,6 +550,37 @@
 .vh .sobrePie .llave { width: 17px; height: 17px; border-radius: 5px; background: var(--lime); border: 2px solid var(--ink); flex: 0 0 auto; margin-top: 3px; }
 .vh .sobrePie .llave.hecha { background: #59c48f; border-color: var(--good-fg); }
 .vh .sobrePie .llave.lado { width: 22px; height: 7px; border-radius: 4px; background: var(--good-fg); border: 0; margin-top: 8px; }
+/* El pie con la leyenda de estados: dos renglones como mucho a 375 px. */
+.vh .sobrePie.leyendaDeEstados {
+  flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 0;
+  padding: 10px var(--pad) calc(12px + env(safe-area-inset-bottom, 0px));
+  color: var(--fg); line-height: 1.25;
+}
+
+/* ---- el mapa grande en pantalla ancha (tableta, notebook) ----
+   La barra de marcado no se estira de punta a punta (botones de 300 px):
+   en una tableta parada queda en la misma columna de 560 px que el resto, y
+   con la pantalla acostada pasa al costado, así el mapa usa todo el alto. */
+@media (min-width: 720px) {
+  .vh .sobreMapa > .barraMarcado,
+  .vh .sobreMapa > .sobrePie { padding-inline: max(var(--pad), calc((100% - 560px) / 2)); }
+}
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .vh .sobreMapa:has(> .barraMarcado) {
+    display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .vh .sobreMapa:has(> .barraMarcado) > .sobreBarra { grid-column: 1 / -1; grid-row: 1; }
+  .vh .sobreMapa:has(> .barraMarcado) > .sobreCuerpo { grid-column: 1; grid-row: 2 / -1; }
+  .vh .sobreMapa:has(> .barraMarcado) > .barraMarcado {
+    grid-column: 2; grid-row: 2; align-content: start; padding: 16px;
+    border-top: 0; border-left: 1px solid var(--line);
+  }
+  .vh .sobreMapa:has(> .barraMarcado) > .barraMarcado:last-child { grid-row: 2 / -1; }
+  .vh .sobreMapa:has(> .barraMarcado) > .sobrePie {
+    grid-column: 2; grid-row: 3; align-self: start; padding: 0 16px 16px;
+    border-top: 0; border-left: 1px solid var(--line); height: 100%; align-content: flex-start;
+  }
+}
 
 /* Dos maneras de marcar, dichas con palabras enteras. La activa lleva
    tilde ademas del color: el color nunca viaja solo. */

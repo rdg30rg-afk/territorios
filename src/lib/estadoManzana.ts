@@ -72,3 +72,35 @@ export function textoDeCuadras(r: Pick<ResumenDeManzana, 'total' | 'recorridas' 
   if (r.sinDato > 0) partes.push(`${r.sinDato} sin marcar`)
   return partes.join(' · ')
 }
+
+/**
+ * La leyenda del mapa: una muestra y una palabra por cada estado que se ve.
+ * Las palabras son las de la barra de marcado («No se pudo», «Revisitar»): la
+ * misma cosa no puede llamarse de dos maneras en la misma pantalla.
+ */
+export type ClaveDeLeyenda = 'recorrida' | 'empezada' | 'sin_marcar' | 'no_se_pudo' | 'revisitar'
+
+export const LEYENDA_DE_ESTADOS: ReadonlyArray<{ clave: ClaveDeLeyenda; texto: string; signo: string }> = [
+  { clave: 'recorrida', texto: 'Recorrida', signo: '' },
+  { clave: 'empezada', texto: 'Empezada', signo: '' },
+  { clave: 'sin_marcar', texto: 'Sin marcar', signo: '' },
+  { clave: 'no_se_pudo', texto: 'No se pudo', signo: '✕' },
+  { clave: 'revisitar', texto: 'Revisitar', signo: '↻' },
+]
+
+/**
+ * Qué estados hay en el mapa, en el orden de la leyenda. Solo los que se ven:
+ * explicar un color que no está es ruido. Una cuadra «no se pudo» o «para
+ * revisitar» cuenta aunque su manzana esté apenas empezada: su trazo se ve.
+ */
+export function estadosALaVista(resumenes: readonly ResumenDeManzana[]): ClaveDeLeyenda[] {
+  const hay = new Set<ClaveDeLeyenda>()
+  for (const r of resumenes) {
+    if (r.tipo === 'completa') hay.add('recorrida')
+    else if (r.tipo === 'media') hay.add('empezada')
+    else if (r.tipo === 'falta') hay.add('sin_marcar')
+    if (r.noAccesibles > 0) hay.add('no_se_pudo')
+    if (r.revisitar > 0) hay.add('revisitar')
+  }
+  return LEYENDA_DE_ESTADOS.map((e) => e.clave).filter((clave) => hay.has(clave))
+}
