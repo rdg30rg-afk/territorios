@@ -11,6 +11,7 @@ import * as marcadoFacil from '../src/lib/marcadoFacil.ts'
 import * as trazoCuadra from '../src/lib/trazoCuadra.ts'
 import * as toqueCuadra from '../src/lib/toqueCuadra.ts'
 import * as estiloTrazo from '../src/lib/estiloTrazo.ts'
+import * as blindajeToques from '../src/lib/blindajeToques.ts'
 
 // Ejecuta el componente TSX real transpilado con hooks y transporte
 // controlados. Leaflet queda reducido a un mapa que proyecta lat/lng a
@@ -273,6 +274,7 @@ function harness({
       if (name.endsWith('trazoCuadra')) return trazoCuadra
       if (name.endsWith('toqueCuadra')) return toqueCuadra
       if (name.endsWith('estiloTrazo')) return estiloTrazo
+      if (name.endsWith('blindajeToques')) return blindajeToques
       if (name.endsWith('fondoMapa')) return { ponerFondo() {} }
       // Ubicación y nombres de calle tienen sus propias pruebas
       // (ubicacion.test.mjs, nombres-calles.test.mjs); acá se prueba el formulario.

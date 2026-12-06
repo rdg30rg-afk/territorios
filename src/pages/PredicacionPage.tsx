@@ -44,6 +44,7 @@ import { prepareCoverageCorrection } from '../lib/coverageCorrection'
 import { ponerFondo as ponerTeselas } from '../lib/fondoMapa'
 import { ponerNombresDeCalles } from '../lib/capaNombresCalles'
 import { useDondeEstoy } from '../lib/useDondeEstoy'
+import { alTocarElMapa } from '../lib/blindajeToques'
 import {
   coordenadasDePuntoCatalogado,
   sePuedeLlegar,
@@ -1517,7 +1518,7 @@ export function PredicacionPage() {
       ponerFondo(m)
       conectarUbicacionPestania(m)
       ponerZoom(m)
-      m.on('click', (e: L.LeafletMouseEvent) => alTocarMapa(m, e.containerPoint))
+      alTocarElMapa(m, (e: L.LeafletMouseEvent) => alTocarMapa(m, e.containerPoint))
       capa.current = L.layerGroup().addTo(m)
       mapa.current = m
       setMapaListo(true)
@@ -3452,7 +3453,7 @@ function HojaMapa({
       ponerFondo(m)
       ponerZoom(m)
       conectarUbicacion(m)
-      m.on('click', (e: L.LeafletMouseEvent) => alTocarRef.current?.(m, e.containerPoint))
+      alTocarElMapa(m, (e: L.LeafletMouseEvent) => alTocarRef.current?.(m, e.containerPoint))
       capa.current = L.layerGroup().addTo(m)
       mapa.current = m
       setMapaVivo(m)

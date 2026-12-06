@@ -127,7 +127,8 @@ test('el mapa conserva mapa + lista de manzanas y permite detectar una manzana e
   assert.match(coverage, /Manzana /)
   assert.match(coverage, /selectedBlockLabels/)
   assert.match(coverage, /const entera = own\.length > 0 && own\.every/)
-  assert.match(coverage, /map\.on\('click'/)
+  // El toque pasa por el blindaje: un control sobre el mapa no marca (ronda «después», C).
+  assert.match(coverage, /alTocarElMapa\(map, /)
   assert.match(coverage, /alternarEnBorrador\(/)
   assert.doesNotMatch(coverage, /dragging: false|touchZoom: false|scrollWheelZoom: false/)
   assert.match(coverage, /L\.control\.zoom\(/)

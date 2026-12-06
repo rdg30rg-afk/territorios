@@ -9,6 +9,7 @@ import type { CoverageState } from '../lib/coverageSummary'
 import { ponerFondo } from '../lib/fondoMapa'
 import { ponerNombresDeCalles } from '../lib/capaNombresCalles'
 import { useDondeEstoy } from '../lib/useDondeEstoy'
+import { alTocarElMapa } from '../lib/blindajeToques'
 import type { useCoverageOutbox } from '../lib/useCoverageOutbox'
 import { elegirManzana } from '../lib/elegirCuadra'
 import { trazoCuadra } from '../lib/trazoCuadra'
@@ -393,7 +394,7 @@ export function SalidaCoverageForm({
     L.control.zoom({ position: 'topleft', zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(map)
     capa.current = L.layerGroup().addTo(map)
     map.fitBounds(L.latLngBounds(allPoints).pad(0.08), { animate: false })
-    map.on('click', (event: L.LeafletMouseEvent) => tocarRef.current(map, event.containerPoint))
+    alTocarElMapa(map, (event: L.LeafletMouseEvent) => tocarRef.current(map, event.containerPoint))
     setMapa(map)
     return () => {
       capa.current = null
