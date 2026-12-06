@@ -1,9 +1,11 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
+import { SalirAparte } from './ConfirmarCerrarSesion'
 import { Icono } from './Icono'
+import '../styles/ingreso.css'
 
 export function AuthGuard() {
-  const { isApproved, isConfigured, isLoading, isAuthenticated, profile, signOut, authError, retryAuth } = useAuth()
+  const { isApproved, isConfigured, isLoading, isAuthenticated, profile, authError, retryAuth } = useAuth()
   const location = useLocation()
 
   if (!isConfigured) {
@@ -18,12 +20,20 @@ export function AuthGuard() {
     )
   }
 
+  // Una sola acción: volver a intentar. «Cerrar sesión» estaba pegado al
+  // lado, del mismo tamaño, y tocarlo sin querer deja afuera a quien no se
+  // acuerda de la contraseña. Queda como enlace aparte y pide confirmación:
+  // sacarlo del todo dejaría sin salida a una sesión que no se recupera.
   if (authError) return (
-    <div className="auth-layout"><section className="auth-card">
-      <h2>No pudimos comprobar tu acceso</h2>
-      <p role="alert">{authError}</p>
-      <button className="primary-button" onClick={retryAuth}><Icono nombre="reintentar" tamaño={18} />Volver a intentar</button>
-      <button className="secondary-button" onClick={() => void signOut()}><Icono nombre="cerrar" tamaño={18} />Cerrar sesión</button>
+    <div className="auth-layout"><section className="auth-card ingreso-simple">
+      <div className="auth-copy">
+        <h2>No pudimos comprobar tu acceso</h2>
+      </div>
+      <div className="auth-form ingreso-paso">
+        <p className="ingreso-texto" role="alert">{authError}</p>
+        <button type="button" className="primary-button" onClick={retryAuth}><Icono nombre="reintentar" tamaño={18} />Volver a intentar</button>
+        <SalirAparte />
+      </div>
     </section></div>
   )
 
@@ -40,7 +50,7 @@ export function AuthGuard() {
     }
     return (
       <div className="auth-layout">
-        <section className="auth-card">
+        <section className="auth-card ingreso-simple">
           <div className="auth-copy">
             <p className="eyebrow">{profile?.access_status === 'inactive' ? 'Acceso suspendido' : 'Acceso pendiente'}</p>
             <h2>{profile?.access_status === 'inactive' ? 'Tu cuenta está inactiva' : 'Tu usuario espera autorización'}</h2>
@@ -51,11 +61,10 @@ export function AuthGuard() {
                 : 'Tu perfil se está preparando. Si el mensaje persiste, avisá al administrador.'}
             </p>
           </div>
-          <button type="button" className="primary-button" onClick={retryAuth}><Icono nombre="reintentar" tamaño={18} />Comprobar de nuevo</button>
-          <button type="button" className="secondary-button" onClick={() => void signOut()}>
-            <Icono nombre="cerrar" tamaño={18} />
-            Cerrar sesión
-          </button>
+          <div className="auth-form ingreso-paso">
+            <button type="button" className="primary-button" onClick={retryAuth}><Icono nombre="reintentar" tamaño={18} />Comprobar de nuevo</button>
+            <SalirAparte />
+          </div>
         </section>
       </div>
     )
