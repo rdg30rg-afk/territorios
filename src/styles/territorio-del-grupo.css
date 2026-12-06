@@ -1,0 +1,139 @@
+/* El territorio del grupo (src/components/TerritorioDelGrupo.tsx) y el aviso de
+   espera del código de grupo (EsperaAprobacionGrupo.tsx).
+
+   Vive dentro de .vh y usa sus variables y sus clases (.panel, .boton, .sub,
+   .elegir-territorio-grilla). Acá sólo va lo propio. Mismas tres reglas:
+   nada por debajo de 16px, todo lo que se toca mide 56px, y el color nunca va
+   solo (cada estado trae su ícono y su palabra). */
+
+.vh .territorio-grupo-item + .territorio-grupo-item {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line, #e5e0d4);
+}
+
+.vh .territorio-grupo .territorio-grupo-titulo {
+  margin: 0 0 14px;
+  font-size: var(--t-lead, 21px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--fg-2, #4b4f57);
+}
+.vh .territorio-grupo .territorio-grupo-titulo strong {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t-big, 56px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--fg, #16191d);
+  overflow-wrap: anywhere;
+}
+
+.vh .territorio-grupo-estado,
+.vh .territorio-grupo-dato,
+.vh .territorio-grupo-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: var(--t-body, 18px);
+  line-height: 1.4;
+  color: var(--fg-2, #4b4f57);
+}
+.vh .territorio-grupo-estado svg,
+.vh .territorio-grupo-dato svg,
+.vh .territorio-grupo-aviso svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.vh .territorio-grupo-estado {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line, #e5e0d4);
+  background: var(--canvas, #f6f4ee);
+  color: var(--fg, #16191d);
+}
+.vh .territorio-grupo-estado.completo {
+  background: var(--good-bg, #e3f2e9);
+  border-color: var(--good-line, #aed6c1);
+  color: var(--good-fg, #0f6b47);
+}
+.vh .territorio-grupo-estado.en_marcha,
+.vh .territorio-grupo-estado.sin_marcas {
+  background: var(--warn-bg, #fbeed7);
+  border-color: var(--warn-line, #ebd2a3);
+  color: var(--warn-fg, #955408);
+}
+
+.vh .territorio-grupo-aviso {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2px solid var(--warn-fg, #955408);
+  background: var(--warn-bg, #fbeed7);
+  color: var(--fg, #16191d);
+}
+
+.vh .territorio-grupo .boton {
+  min-height: var(--tap, 56px);
+}
+
+.vh .territorio-grupo-confirmar,
+.vh .territorio-grupo-elegir {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px solid var(--ink, #16191d);
+  background: var(--surface, #fff);
+}
+.vh .territorio-grupo-confirmar p {
+  margin: 0;
+  font-size: var(--t-body, 18px);
+  line-height: 1.4;
+  color: var(--fg, #16191d);
+}
+.vh .territorio-grupo-elegir h3 {
+  margin: 0 0 6px;
+  font-size: var(--t-lead, 21px);
+  font-weight: 600;
+}
+.vh .territorio-grupo-elegir .elegir-territorio-grilla {
+  margin-bottom: 4px;
+}
+.vh .territorio-grupo-elegir .elegir-territorio-celda small {
+  font-size: var(--t-label, 16px);
+}
+
+/* ------------------------------------------------ espera de aprobación */
+.vh .espera-aprobacion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 18px 16px;
+  border-radius: 16px;
+  border: 2px solid var(--olive, #5f7d0a);
+  background: var(--olive-bg, #f0f6dd);
+  color: var(--fg, #16191d);
+  font-size: var(--t-body, 18px);
+  line-height: 1.45;
+}
+.vh .espera-aprobacion.rechazo {
+  border-color: var(--warn-fg, #955408);
+  background: var(--warn-bg, #fbeed7);
+}
+.vh .espera-aprobacion svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+.vh .espera-aprobacion strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--t-lead, 21px);
+}
+.vh .espera-aprobacion .boton {
+  min-height: var(--tap, 56px);
+}
