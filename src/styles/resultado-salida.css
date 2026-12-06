@@ -258,3 +258,10 @@
   margin-top: 8px;
   font-size: max(1rem, var(--t-label));
 }
+
+/* En un informe nuevo el único botón del último paso es «Guardar resultado»
+   («Cancelar» queda para corregir): ocupa el ancho de la columna, a mano del
+   pulgar. */
+.vh .informe-predicacion .resultado-form .module-table-actions > .primary-button:only-child {
+  flex: 1 1 100%;
+}

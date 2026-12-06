@@ -470,7 +470,9 @@ export function SalidaResultadoForm({
         {canReport && typeof navigator !== 'undefined' && navigator.onLine === false && !modoEdicion ? <p>El informe queda guardado en el teléfono y se envía solo cuando vuelva la señal.</p> : null}
       </div> : null}
 
-      {hasLoaded ? (
+      {/* En el informe del conductor (autoEdit) no va la tarjeta vacía «Sin
+          resultado informado»: el formulario ya está abierto y lo dice solo. */}
+      {hasLoaded && (resultado || !autoEdit) ? (
         /* La tarjeta se pinta con el estado en el nombre de la clase: la barra
            de color de la izquierda sale de ahi. */
         <div
@@ -622,7 +624,9 @@ export function SalidaResultadoForm({
           </label>}
 
           <div className="module-table-actions">
-            <button
+            {/* En un informe nuevo del conductor se sale con «Cerrar», que
+                avisa si hay algo escrito. «Cancelar» queda para corregir. */}
+            {autoEdit && !resultado ? null : <button
               type="button"
               className="secondary-button"
               onClick={cancelEditor}
@@ -630,7 +634,7 @@ export function SalidaResultadoForm({
             >
               <Icono nombre="cerrar" tamaño={18} />
               Cancelar
-            </button>
+            </button>}
             <button type="submit" className="primary-button" disabled={isSaving}>
               <Icono nombre="guardar" tamaño={18} />
               {isSaving ? 'Guardando...' : unconfirmed ? 'Reintentar el mismo envío' : resultado ? 'Guardar corrección' : 'Guardar resultado'}
