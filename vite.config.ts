@@ -140,9 +140,11 @@ export default defineConfig({
         // Se compara por host, no por la forma del path: la precarga de teselas
         // pide exactamente la URL que arma Leaflet (con el subdominio {s} de
         // OSM, a/b/c.tile.openstreetmap.org, y el @2x de MapTiler), y esa URL
-        // tiene que caer acá sin importar cómo se arme. Hoy la app no pide a
-        // api.maptiler.com nada que no sea una tesela; si algún día pide
-        // estilos, glifos o búsquedas, acotar el path para que no queden 30
+        // tiene que caer acá sin importar cómo se arme. Hoy la app pide a
+        // api.maptiler.com teselas raster, teselas vectoriales y letras (los
+        // nombres de calle, src/lib/nombresCalles.ts): todo estático, que
+        // sirve 30 días sin señal. Si algún día pide estilos que cambian o
+        // búsquedas, acotar el path para que no queden 30
         // días en un CacheFirst.
         // Supabase NO se cachea acá: la sesión y los datos tienen que ser
         // siempre los del servidor.

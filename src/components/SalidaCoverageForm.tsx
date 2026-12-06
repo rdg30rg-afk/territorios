@@ -8,6 +8,8 @@ import { linePoints } from '../lib/heatmapGeometry'
 import { nearestPath } from '../lib/recorridoGesture'
 import type { CoverageState } from '../lib/coverageSummary'
 import { ponerFondo } from '../lib/fondoMapa'
+import { ponerNombresDeCalles } from '../lib/capaNombresCalles'
+import { useDondeEstoy } from '../lib/useDondeEstoy'
 import type { useCoverageOutbox } from '../lib/useCoverageOutbox'
 import { Icono } from './Icono'
 
@@ -174,6 +176,10 @@ export function SalidaCoverageForm({
     })
   }, [pendingState, state])
 
+  // El mapa no se arrastra: «Dónde estoy» encuadra en vez de centrar.
+  const ubicacion = useDondeEstoy({ activo: editing, formas: blocks, fijo: true })
+  const conectarUbicacion = ubicacion.conectar
+
   useEffect(() => {
     if (!editing || !mapElement.current || loading || !blocks.length) return
     const allPoints = blocks.flatMap((block) => polygonPoints(block.geometry_geojson) ?? [])
@@ -191,6 +197,8 @@ export function SalidaCoverageForm({
     map.attributionControl.setPrefix(false)
     ponerFondo(L, map)
     map.getPane('overlayPane')!.style.mixBlendMode = 'multiply'
+    ponerNombresDeCalles(L, map)
+    conectarUbicacion(map)
     const layer = L.layerGroup().addTo(map)
     for (const block of blocks) {
       const points = polygonPoints(block.geometry_geojson)
@@ -286,7 +294,7 @@ export function SalidaCoverageForm({
       element?.removeEventListener('pointercancel', stopDrawing)
       map.remove()
     }
-  }, [blocks, current, editing, loading, mode, pendingState, selected, sides, sidesByBlock, state, toggleSides])
+  }, [blocks, conectarUbicacion, current, editing, loading, mode, pendingState, selected, sides, sidesByBlock, state, toggleSides])
 
   if (!allowed) return null
 
@@ -327,6 +335,7 @@ export function SalidaCoverageForm({
       {loading ? <div className="recorrido-mapa-cargando" role="status">Cargando el mapa…</div> : !sides.length || !blocks.length ?
         <p>No hay un dibujo disponible para informar el recorrido.</p> : <>
           <div ref={mapElement} className={`recorrido-mapa${mode === 'lado' ? ' dibujando' : ''}`} aria-label="Mapa para marcar el recorrido de la salida" />
+          {ubicacion.control}
           <div className="recorrido-leyenda" aria-label="Referencias del mapa">
             <span><i className="actual" />Ya informada</span>
             <span><i className="elegida" />Elegida ahora</span>

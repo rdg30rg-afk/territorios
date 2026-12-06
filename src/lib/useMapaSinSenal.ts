@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FONDO_MAPA, HAY_CLAVE_DE_MAPAS } from './fondoMapa'
+import { FONDO_MAPA, HAY_CLAVE_DE_MAPAS, NOMBRES_DE_CALLES } from './fondoMapa'
+import { repartirTope, urlsNombresSinSenal } from './nombresCalles'
 import {
   almacenDelTelefono,
   guardarRegistroDePrecarga,
@@ -55,7 +56,9 @@ async function traerTesela(url: string, senal?: AbortSignal) {
 
 /**
  * Guarda en el teléfono las teselas del territorio (zooms 15 a 18) para que el
- * fondo del mapa se vea sin señal. Corre una vez por territorio y por sesión; si
+ * fondo del mapa se vea sin señal. Con clave de MapTiler, antes que el fondo
+ * van los nombres de calle (unas pocas teselas vectoriales y las letras), dentro
+ * del mismo tope. Corre una vez por territorio y por sesión; si
  * ya se bajó hace poco y siguen en la caché, no vuelve a pedir nada.
  */
 export function useMapaSinSenal(args: {
@@ -72,7 +75,8 @@ export function useMapaSinSenal(args: {
 
   const retina = typeof window !== 'undefined' && window.devicePixelRatio > 1
   const tope = HAY_CLAVE_DE_MAPAS ? TOPE_TESELAS : TOPE_TESELAS_OSM
-  const proveedor = HAY_CLAVE_DE_MAPAS ? 'maptiler' : 'osm'
+  // Los nombres de calle van aparte y cuentan dentro del mismo tope.
+  const proveedor = HAY_CLAVE_DE_MAPAS ? (NOMBRES_DE_CALLES ? 'maptiler+nombres' : 'maptiler') : 'osm'
   const recuadro = useMemo(() => recuadroDeManzanas(manzanas), [manzanas])
   const clave = recuadro && territorioId
     ? clavePrecarga({
@@ -102,9 +106,13 @@ export function useMapaSinSenal(args: {
 
     const control = new AbortController()
     const almacen = almacenDelTelefono()
-    const urls = planificarTeselas(dibujo, {
-      zoomMin: ZOOM_PRECARGA_MIN, zoomMax: ZOOM_PRECARGA_MAX, tope,
-    }).teselas.map((t) => urlDeTesela(FONDO_MAPA.url, t, { retina }))
+    const reparto = repartirTope(tope, NOMBRES_DE_CALLES ? urlsNombresSinSenal(NOMBRES_DE_CALLES, dibujo) : [])
+    const urls = [
+      ...reparto.nombres,
+      ...planificarTeselas(dibujo, {
+        zoomMin: ZOOM_PRECARGA_MIN, zoomMax: ZOOM_PRECARGA_MAX, tope: reparto.topeFondo,
+      }).teselas.map((t) => urlDeTesela(FONDO_MAPA.url, t, { retina })),
+    ]
 
     ejecutarPrecarga({
       urls,
