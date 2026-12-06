@@ -16,7 +16,11 @@
   box-shadow: none;
 }
 
-:root[data-theme='hermano'] .salidas-page-v2 .page-header { margin-bottom: 0; }
+:root[data-theme='hermano'] .salidas-page-v2 .page-header { margin-bottom: 0; padding-bottom: 0; }
+
+/* El título es un renglón y la barra del programa va pegada debajo: lo que
+   importa en esta pantalla es que la tabla entre sin bajar. */
+:root[data-theme='hermano'] .salidas-page-v2 { gap: .6rem; }
 
 .prog-panel {
   display: flex;
@@ -30,31 +34,36 @@
   container: programa / inline-size;
 }
 
-.prog-cabecera {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: .6rem 1rem;
-  flex-wrap: wrap;
-  padding: 1rem 1.1rem;
-  border-bottom: 1px solid var(--panel-border);
+/* ---------- la barra: período a la izquierda, acciones a la derecha ----------
+   Un solo renglón de controles y, debajo, el renglón de estado, que tiene su
+   lugar reservado: si apareciera recién al tildar, la tabla saltaría bajo el
+   puntero. El período cede ancho antes que los botones. */
+.prog-barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "periodo acciones"
+    "estado estado";
+  align-items: center;
+  gap: .1rem 1rem;
 }
 
-.prog-cabecera-titulo { flex: 1 1 18rem; min-width: 0; }
-
-.prog-cabecera h3 { margin: .1rem 0 0; }
-
-/* El texto cede ancho antes que los botones. Sin esto, al angostarse la
-   pantalla la acción se iba sola a un renglón, pegada al borde izquierdo y
-   con medio ancho vacío al lado. */
 .prog-acciones {
+  grid-area: acciones;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: .5rem;
   flex-wrap: wrap;
-  flex: 0 1 auto;
-  margin-left: auto;
+  min-width: 0;
+}
+
+/* El estado habla del guardado: va alineado con ese botón. */
+.prog-barra > .prog-estado {
+  grid-area: estado;
+  justify-content: flex-end;
+  min-height: 1.25rem;
+  text-align: right;
 }
 
 /* ---------- pastillas ---------- */
@@ -99,29 +108,31 @@
 }
 
 /* ---------- período ----------
-   Pegado al encabezado y separado por una línea, como en el prototipo. La
-   caja gris adentro de la tarjeta blanca se leía como una tarjeta dentro de
-   otra y dejaba el botón de guardar sobre la costura. */
+   Es la franja de arriba de la tarjeta: contiene la barra y, cuando se abre,
+   las opciones del período. Separada de la tabla por una línea. */
 .prog-periodo {
   display: flex;
   flex-direction: column;
-  gap: .8rem;
-  padding: 1rem 1.1rem;
+  gap: 0;
+  padding: .45rem 1.1rem;
   border-bottom: 1px solid var(--panel-border);
 }
 
-.prog-periodo .eyebrow { display: none; }
 /* El período vive plegado en una línea; las opciones se abren al tocarla. */
-.prog-periodo { padding-block: .55rem; }
 .prog-periodo-opciones { display: none; }
-.prog-periodo-opciones.abierto { display: flex; flex-direction: column; gap: .8rem; padding-block: .45rem .35rem; }
+.prog-periodo-opciones.abierto { display: flex; flex-direction: column; gap: .8rem; padding-block: .6rem .35rem; }
+/* En la barra ocupa lo que mide su texto, con la flecha pegada: estirado a
+   todo el ancho la flecha quedaba lejos, contra los botones. Si el período
+   no entra («… (desde hoy)») parte en dos renglones, que caben en el alto
+   de los botones: cortado con puntos escondía justo las fechas. */
 .prog-m-periodo-toggle {
-  display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 38px; padding: 0;
+  grid-area: periodo; justify-self: start;
+  display: flex; align-items: center; gap: .55rem; max-width: 100%; min-height: 38px; padding: 0;
   border: 0; background: transparent; color: var(--text-main); font: inherit; text-align: left; cursor: pointer;
 }
 .prog-m-periodo-toggle > span:first-child { flex: 0 0 auto; color: var(--text-soft); font-size: 13px; font-weight: 600; }
-.prog-m-periodo-toggle strong { flex: 1 1 auto; min-width: 0; font-size: 14px; }
-.prog-m-periodo-toggle > span:last-child { color: var(--text-soft); }
+.prog-m-periodo-toggle strong { flex: 0 1 auto; min-width: 0; font-size: 14px; line-height: 1.25; text-wrap: balance; }
+.prog-m-periodo-toggle > span:last-child { flex: 0 0 auto; color: var(--text-soft); }
 .prog-movil { display: none; }
 
 .prog-presets { display: flex; flex-wrap: wrap; gap: .45rem; }
@@ -207,22 +218,8 @@
 
 .prog-strip > .prog-enlace { margin-left: auto; }
 
-/* ---------- invitación y resumen de la propuesta ---------- */
-.prog-invitacion {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 1rem 1.1rem;
-  border-radius: 0;
-  background: var(--panel-bg);
-  border-bottom: 1px solid var(--panel-border);
-}
-
-.prog-invitacion strong { display: block; margin-bottom: .2rem; }
-.prog-invitacion p { margin: 0; max-width: 62ch; color: var(--text-soft); font-size: .85rem; }
-
+/* ---------- proponer ----------
+   Secundario, en la barra: el único botón lleno es Guardar. */
 .prog-boton-propuesta {
   min-height: 38px;
   padding: .45rem .9rem;
@@ -237,6 +234,8 @@
 }
 
 .prog-boton-propuesta:hover:not(:disabled) { background: var(--h-olive-bg, #f0f6dd); }
+/* Mientras se lee la rotación no propone: que se note que no responde. */
+.prog-boton-propuesta:disabled { opacity: .55; cursor: not-allowed; }
 
 .prog-resumen-propuesta {
   display: flex;
@@ -689,10 +688,6 @@
 }
 
 @container programa (max-width: 520px) {
-  /* En teléfono el orden es título, explicación y recién ahí la acción. */
-  .prog-cabecera-titulo { order: 1; }
-  .prog-acciones { order: 2; width: 100%; margin-left: 0; }
-  .prog-acciones .primary-button { flex: 1 1 auto; justify-content: center; }
   .prog-fila {
     grid-template-columns: 28px minmax(0, 1fr);
     grid-template-areas:
@@ -707,15 +702,33 @@
   .prog-celda-tilde { padding-top: 1.55rem; }
 }
 
+/* Cuando la barra no entra en un renglón (la columna mide menos que el
+   período más los tres botones) apila ordenada: el período arriba y las
+   acciones abajo, las dos cosas contra su borde. Sin esto los botones se
+   partían de a uno. Va antes de la regla de la lista táctil, que la pisa. */
+@container programa (max-width: 860px) {
+  .prog-barra {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "periodo"
+      "acciones"
+      "estado";
+    row-gap: .25rem;
+  }
+}
+
 /* Lista táctil de la demo: una salida ocupa dos renglones. Los campos y las
    excepciones se editan en una hoja; la grilla de formularios queda para PC.
    Solo en ancho de teléfono: una notebook de 1280 px ve la grilla (en versión
    compacta hasta 1080 px), no la lista. */
 @container programa (max-width: 760px) {
-  .prog-cabecera,
-  .prog-invitacion,
+  /* De la barra queda solo el período: proponer y guardar están en la barra
+     de abajo de la lista, con su propio renglón de estado. */
+  .prog-barra > .prog-acciones,
+  .prog-barra > .prog-estado,
   .prog-resumen-propuesta,
   .prog-grilla { display: none; }
+  .prog-barra { display: block; }
   .prog-panel { background: var(--h-canvas, #f6f4ee); }
   .prog-periodo { gap: 0; padding: 0; background: var(--panel-bg); }
   .prog-m-periodo-toggle {

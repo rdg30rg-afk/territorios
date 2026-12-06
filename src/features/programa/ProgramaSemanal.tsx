@@ -27,6 +27,7 @@ import { periodoAlAbrir } from './periodoAlAbrir'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Desplegable } from '../../components/Desplegable'
+import { Modal } from '../../components/Modal'
 import { Icono } from '../../components/Icono'
 import { decirElError } from '../../lib/decirElError'
 import {
@@ -67,6 +68,7 @@ import {
   type SalidaParaRotacion,
 } from '../../lib/rotacion.ts'
 import { FaltaLaMigracion, cargarConfigSemana, guardarConfigSemana } from './configSemana'
+import { dejarAlFinal, ordenarPorLoQueToca } from '../../lib/ordenarTerritorios.ts'
 import { readAllRows } from '../../lib/readAllRows'
 import { supabase } from '../../lib/supabase'
 import '../../styles/programa.css'
@@ -275,6 +277,15 @@ export function ProgramaSemanal({
   const [periodoMovilAbierto, setPeriodoMovilAbierto] = useState(false)
   const [indiceFalta, setIndiceFalta] = useState(0)
   const [hojaMovil, setHojaMovil] = useState<HojaMovil | null>(null)
+  /* Las confirmaciones van en la ventana del panel, igual que en el resto de
+     Salidas: el cartel nativo del navegador a veces no se ve y no dice qué
+     hace cada botón. */
+  const [confirmacion, setConfirmacion] = useState<{
+    titulo: string
+    texto: string
+    boton: string
+    alConfirmar: () => void
+  } | null>(null)
   const focoAnterior = useRef<HTMLElement | null>(null)
   const hojaRef = useRef<HTMLDivElement | null>(null)
 
@@ -628,6 +639,15 @@ export function ProgramaSemanal({
       ? []
       : semanasDelRango(deClaveFecha(desdeEfectivo), deClaveFecha(periodo.hasta)),
     [desdeEfectivo, periodo.hasta],
+  )
+
+  /* El selector de territorio muestra primero lo que toca: los que nunca se
+     programaron y los de más días. La base los manda en orden de texto
+     (1, 10, 11…) y así no se encuentra ni el que toca ni el 2. Es solo el
+     orden de la lista: la propuesta automática no pasa por acá. */
+  const territoriosPorLoQueToca = useMemo(
+    () => ordenarPorLoQueToca(territorios, (id) => rotacion.get(id)?.diasSinTrabajar),
+    [territorios, rotacion],
   )
 
   const puntosDe = (territorioId: string) =>
@@ -1227,14 +1247,21 @@ export function ProgramaSemanal({
     }
   }
 
-  const cerrarConfig = () => {
-    if (configEditada && !window.confirm('Hay cambios de la semana sin guardar. Si cerrás, se pierden.')) return
+  const cerrarConfigYa = () => {
     setConfigEditada(null)
     setConfigAbierta(false)
   }
+  const cerrarConfig = () => {
+    if (!configEditada) return cerrarConfigYa()
+    setConfirmacion({
+      titulo: 'Hay cambios sin guardar',
+      texto: 'Hay cambios de la semana sin guardar. Si cerrás, se pierden.',
+      boton: 'Cerrar sin guardar',
+      alConfirmar: cerrarConfigYa,
+    })
+  }
 
-  const descartar = () => {
-    if (!window.confirm('Se descarta todo lo armado en este período. La agenda no se toca.')) return
+  const descartarYa = () => {
     setBorrador((actual) => {
       const enPeriodo = (fecha: string) => fecha >= periodo.desde && fecha <= periodo.hasta
       const filasRestantes = Object.fromEntries(Object.entries(actual.filas).filter(([clave]) => !enPeriodo(clave.slice(0, 10))))
@@ -1248,6 +1275,12 @@ export function ProgramaSemanal({
     setPropuestaHecha(false)
     setMensaje('Borrador descartado.')
   }
+  const descartar = () => setConfirmacion({
+    titulo: 'Descartar borrador',
+    texto: 'Se descarta todo lo armado en este período. La agenda no se toca.',
+    boton: 'Descartar borrador',
+    alConfirmar: descartarYa,
+  })
 
   const deshacerPropuesta = () => {
     const siguientes = { ...filasBorrador }
@@ -1451,45 +1484,65 @@ export function ProgramaSemanal({
         <strong>{errorBorrador.texto}</strong>
         <button type="button" className="prog-enlace" onClick={() => {
           if (errorBorrador.conflicto) {
-            if (!window.confirm('Se cargarán los cambios de la otra sesión y se descartarán los cambios de esta pestaña.')) return
-            setBorradorCargado(false)
-            setRecargarBorrador((n) => n + 1)
+            setConfirmacion({
+              titulo: 'Cargar versión compartida',
+              texto: 'Se cargarán los cambios de la otra sesión y se descartarán los cambios de esta pestaña.',
+              boton: 'Cargar y descartar los míos',
+              alConfirmar: () => {
+                setBorradorCargado(false)
+                setRecargarBorrador((n) => n + 1)
+              },
+            })
           } else setErrorBorrador(null)
         }}>{errorBorrador.conflicto ? 'Cargar versión compartida' : 'Reintentar guardado'}</button>
       </div> : null}
-      <div className="prog-cabecera">
-        <div className="prog-cabecera-titulo">
-          <p className="eyebrow">Armar programa</p>
-          <h3>Salidas por día y horario</h3>
-        </div>
-        <div className="prog-acciones">
-          {lineaDeEstado}
-          {menuMas}
+      {/* Una sola barra: a la izquierda el período, a la derecha las acciones
+          (una sola principal) y, debajo, el renglón de estado. Antes eran
+          tres bloques apilados —«Armar programa / Salidas por día y
+          horario», el período y la invitación a proponer— y la tabla, que
+          es el trabajo, empezaba pasada la mitad de la pantalla. El título
+          ya lo da la página: acá no se repite. */}
+      <div className="prog-periodo">
+        <div className="prog-barra">
           <button
             type="button"
-            className="primary-button"
-            onClick={() => void guardar()}
-            disabled={!puedeGuardar}
+            className="prog-m-periodo-toggle"
+            aria-expanded={periodoMovilAbierto}
+            onClick={() => setPeriodoMovilAbierto((abierto) => !abierto)}
           >
-            <Icono nombre="guardar" tamaño={18} />
-            {textoBotonGuardar}
+            <span>Período</span>
+            <strong title={hayDiasPasadosEnElPeriodo ? 'Los días que ya pasaron no se programan: se arma desde hoy.' : undefined}>{PRESETS_PROGRAMA.find((p) => p.id === periodo.preset)?.etiqueta ?? 'Personalizado'} · {fechaCorta(desdeEfectivo)} – {fechaCorta(periodo.hasta)}{hayDiasPasadosEnElPeriodo ? ' (desde hoy)' : ''}</strong>
+            <span aria-hidden="true">{periodoMovilAbierto ? '⌃' : '⌄'}</span>
           </button>
+          <div className="prog-acciones">
+            {/* Mientras no haya nada tildado. Después de proponer, «Volver a
+                proponer» y «Deshacer» están en «Más». Lo que antes decía el
+                bloque «Este período se puede armar solo» va en el `title`. */}
+            {tildadas.length === 0 && !propuestaHecha ? (
+              <button
+                type="button"
+                className="prog-boton-propuesta"
+                onClick={() => proponer()}
+                disabled={!puedeProponer}
+                title="Este período se puede armar solo: propone por rotación y respeta los titulares. Nada se guarda hasta que apretés Guardar."
+              >
+                ✦ Proponer el programa
+              </button>
+            ) : null}
+            {menuMas}
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => void guardar()}
+              disabled={!puedeGuardar}
+            >
+              <Icono nombre="guardar" tamaño={18} />
+              {textoBotonGuardar}
+            </button>
+          </div>
+          {lineaDeEstado}
         </div>
-      </div>
-
-      <div className="prog-periodo">
-        <button
-          type="button"
-          className="prog-m-periodo-toggle"
-          aria-expanded={periodoMovilAbierto}
-          onClick={() => setPeriodoMovilAbierto((abierto) => !abierto)}
-        >
-          <span>Período</span>
-          <strong title={hayDiasPasadosEnElPeriodo ? 'Los días que ya pasaron no se programan: se arma desde hoy.' : undefined}>{PRESETS_PROGRAMA.find((p) => p.id === periodo.preset)?.etiqueta ?? 'Personalizado'} · {fechaCorta(desdeEfectivo)} – {fechaCorta(periodo.hasta)}{hayDiasPasadosEnElPeriodo ? ' (desde hoy)' : ''}</strong>
-          <span aria-hidden="true">{periodoMovilAbierto ? '⌃' : '⌄'}</span>
-        </button>
         <div className={periodoMovilAbierto ? 'prog-periodo-opciones abierto' : 'prog-periodo-opciones'}>
-        <p className="eyebrow">Período</p>
         <div className="prog-presets" role="group" aria-label="Período del programa">
           {PRESETS_PROGRAMA.map((opcion) => (
             <button
@@ -1553,23 +1606,6 @@ export function ProgramaSemanal({
         </div>
       ) : null}
       {mensaje ? <div className="form-feedback success">{mensaje}</div> : null}
-
-      {tildadas.length === 0 && !propuestaHecha ? (
-        <div className="prog-invitacion">
-          <div>
-            <strong>Este período se puede armar solo</strong>
-            <p>Propone por rotación y respeta los titulares. Nada se guarda hasta que apretés Guardar.</p>
-          </div>
-          <button
-            type="button"
-            className="prog-boton-propuesta"
-            onClick={() => proponer()}
-            disabled={!puedeProponer}
-          >
-            ✦ Proponer el programa
-          </button>
-        </div>
-      ) : null}
 
       <div className="prog-movil">
         <div className="prog-m-semanas" role="tablist" aria-label="Semana del programa">
@@ -1857,7 +1893,12 @@ export function ProgramaSemanal({
                                   }}
                                   opciones={[
                                     { valor: '', texto: 'Elegir territorio' },
-                                    ...territorios.map((t) => ({
+                                    /* Los que no se pueden elegir van abajo:
+                                       arriba queda, primero, el que toca. */
+                                    ...dejarAlFinal(
+                                      territoriosPorLoQueToca,
+                                      (t) => t.id !== fila.territorioId && territorioUsadoEn(t.id, filaDelPrograma),
+                                    ).map((t) => ({
                                       valor: t.id,
                                       texto: t.name,
                                       detalle: territorioUsadoEn(t.id, filaDelPrograma)
@@ -2144,9 +2185,9 @@ export function ProgramaSemanal({
                   <div className="prog-m-hoja-cuerpo">
                     {hojaMovil.paso === 'territorio' ? (
                       <div className="prog-m-hoja-lista">
-                        {[...territorios].sort((a, b) =>
-                          (rotacion.get(b.id)?.diasSinTrabajar ?? 99_999) - (rotacion.get(a.id)?.diasSinTrabajar ?? 99_999)
-                          || a.name.localeCompare(b.name, 'es', { numeric: true }),
+                        {dejarAlFinal(
+                          territoriosPorLoQueToca,
+                          (t) => t.id !== datoAbierto.territorioId && territorioUsadoEn(t.id, filaAbierta),
                         ).map((territorio) => {
                           const rotada = rotacion.get(territorio.id)
                           const usado = territorioUsadoEn(territorio.id, filaAbierta)
@@ -2376,6 +2417,30 @@ export function ProgramaSemanal({
           </div>
         </div>
       ) : null}
+
+      <Modal
+        abierto={confirmacion !== null}
+        alCerrar={() => setConfirmacion(null)}
+        titulo={confirmacion?.titulo ?? 'Confirmar'}
+      >
+        <p>{confirmacion?.texto}</p>
+        <div className="form-actions">
+          <button type="button" className="secondary-button" onClick={() => setConfirmacion(null)}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="danger-button"
+            onClick={() => {
+              const hacer = confirmacion?.alConfirmar
+              setConfirmacion(null)
+              hacer?.()
+            }}
+          >
+            {confirmacion?.boton ?? 'Aceptar'}
+          </button>
+        </div>
+      </Modal>
     </section>
   )
 }
