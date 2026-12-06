@@ -42,6 +42,8 @@ import { MiCuenta } from '../components/MiCuenta'
 import { CoverageCorrectionForm } from '../components/CoverageCorrectionForm'
 import { prepareCoverageCorrection } from '../lib/coverageCorrection'
 import { ponerFondo as ponerTeselas } from '../lib/fondoMapa'
+import { ponerNombresDeCalles } from '../lib/capaNombresCalles'
+import { useDondeEstoy } from '../lib/useDondeEstoy'
 import {
   coordenadasDePuntoCatalogado,
   sePuedeLlegar,
@@ -146,6 +148,8 @@ function ponerFondo(m: L.Map) {
   // Las cuadras van en su propio panel, sin multiply: si no, el halo blanco
   // no se ve.
   prepararTrazos(m)
+  // Los nombres de calle, legibles y encima de las cuadras (no toman toques).
+  ponerNombresDeCalles(L, m)
 }
 
 // Se piden las proximas, no todas. Sesenta son mas de un mes de programa:
@@ -1388,6 +1392,10 @@ export function PredicacionPage() {
   // El efecto que pinta corre antes que el que crea el mapa, asi que sin
   // esta bandera la capa quedaba vacia hasta el siguiente cambio de estado.
   const [mapaListo, setMapaListo] = useState(false)
+  // «Dónde estoy»: el GPS corre solo con esta pestaña a la vista y sin el
+  // mapa grande encima.
+  const ubicacionPestania = useDondeEstoy({ activo: vista === 'territorio' && !hoja && !informe, formas: manzanas })
+  const conectarUbicacionPestania = ubicacionPestania.conectar
 
   useEffect(() => {
     if (vista !== 'territorio' || !cajaMapa.current || !encuadre) return
@@ -1395,6 +1403,7 @@ export function PredicacionPage() {
       const m = L.map(cajaMapa.current, { ...OPCIONES_MAPA, scrollWheelZoom: false })
       m.fitBounds(encuadre, ENCUADRE)
       ponerFondo(m)
+      conectarUbicacionPestania(m)
       ponerZoom(m)
       m.on('click', (e: L.LeafletMouseEvent) => alTocarMapa(m, e.containerPoint))
       capa.current = L.layerGroup().addTo(m)
@@ -1408,7 +1417,7 @@ export function PredicacionPage() {
       m.invalidateSize({ animate: false, pan: false })
       m.fitBounds(encuadre, ENCUADRE)
     }, 60)
-  }, [vista, encuadre, alTocarMapa])
+  }, [vista, encuadre, alTocarMapa, conectarUbicacionPestania])
 
   // Al cerrar el mapa grande (o volver a esta pestaña) el mapa chico se
   // rehace: sin esto quedaba sin fondo y con las letras amontonadas hasta
@@ -2186,6 +2195,7 @@ export function PredicacionPage() {
                 <EstadoMapaSinSenal estado={mapaSinSenal.estado} onReintentar={mapaSinSenal.reintentar} />
               )}
               <div id="mapa" ref={cajaMapa} />
+              {ubicacionPestania.control}
               {/* En el mapa el estado lo lleva el color y nada mas. Abajo va
                   dicho con palabras, que es la regla 3. */}
               <div className="leyenda">
@@ -3260,6 +3270,8 @@ function HojaMapa({
   const mapa = useRef<L.Map | null>(null)
   const capa = useRef<L.LayerGroup | null>(null)
   const [formas, setFormas] = useState<Manzana[]>(propio ? manzanas : [])
+  const ubicacion = useDondeEstoy({ activo: true, formas })
+  const conectarUbicacion = ubicacion.conectar
 
   // Para una salida, las manzanas son las de ESE territorio, que puede no
   // ser el propio.
@@ -3298,6 +3310,7 @@ function HojaMapa({
       m.fitBounds(b, ENCUADRE)
       ponerFondo(m)
       ponerZoom(m)
+      conectarUbicacion(m)
       m.on('click', (e: L.LeafletMouseEvent) => alTocarRef.current?.(m, e.containerPoint))
       capa.current = L.layerGroup().addTo(m)
       mapa.current = m
@@ -3314,7 +3327,7 @@ function HojaMapa({
       return
     }
     pintarSalida(c, formas, salida?.priorizar)
-  }, [formas, propio, salida?.priorizar, dibujarPropio])
+  }, [formas, propio, salida?.priorizar, dibujarPropio, conectarUbicacion])
 
   // La caja puede no tener su tamaño final cuando se crea el mapa. Mientras
   // la persona no lo tocó (el primer segundo), cada cambio de tamaño vuelve a
@@ -3442,6 +3455,7 @@ function HojaMapa({
       )}
       <div className="sobreCuerpo">
         <div className="mapaGrande" ref={caja} />
+        {ubicacion.control}
         {propio && avisos && <div className="avisosCalle enMapa">{avisos}</div>}
       </div>
       <p className="sobrePie">

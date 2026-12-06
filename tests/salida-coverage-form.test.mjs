@@ -251,6 +251,9 @@ function harness({
     return { type, props: nextProps }
   }
   const exports = {}
+  // Estable entre renders, como el de verdad: `conectar` está en las
+  // dependencias del efecto que arma el mapa.
+  const ubicacionQuieta = { conectar() {}, control: null }
   vm.runInNewContext(code, {
     exports,
     require(name) {
@@ -273,6 +276,10 @@ function harness({
       if (name.endsWith('toqueCuadra')) return toqueCuadra
       if (name.endsWith('estiloTrazo')) return estiloTrazo
       if (name.endsWith('fondoMapa')) return { ponerFondo() {} }
+      // Ubicación y nombres de calle tienen sus propias pruebas
+      // (ubicacion.test.mjs, nombres-calles.test.mjs); acá se prueba el formulario.
+      if (name.endsWith('capaNombresCalles')) return { ponerNombresDeCalles() { return () => {} } }
+      if (name.endsWith('useDondeEstoy')) return { useDondeEstoy: () => ubicacionQuieta }
       if (name.endsWith('Icono')) return { Icono: () => null }
       throw Error(`Dependencia inesperada: ${name}`)
     },

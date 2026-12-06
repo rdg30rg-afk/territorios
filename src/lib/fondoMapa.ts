@@ -16,6 +16,7 @@
  */
 
 import { crearCargadorDeTeselas } from './teselasExportacion.ts'
+import { plantillasNombresDeCalles } from './nombresCalles.ts'
 
 const clave = import.meta.env.VITE_MAPTILER_KEY as string | undefined
 
@@ -44,6 +45,13 @@ export const FONDO_MAPA = clave
     }
 
 export const HAY_CLAVE_DE_MAPAS = Boolean(clave)
+
+/**
+ * Las teselas vectoriales y las letras para dibujar los nombres de calle
+ * encima de las manzanas (`capaNombresCalles.ts`), con la misma clave. Sin
+ * clave no hay capa: el fondo de OpenStreetMap ya trae nombres oscuros.
+ */
+export const NOMBRES_DE_CALLES = clave ? plantillasNombresDeCalles(clave) : null
 
 /** Teselas para MapLibre, que no entiende {s} ni {r} de Leaflet. */
 export function teselasMapLibre() {

@@ -274,7 +274,10 @@ test('las cuadras se pintan y se tocan con la misma paralela hacia adentro', () 
   // ningún grosor clavado para las cuadras en la página.
   assert.match(pintar, /dibujarTrazo\(L, capa, /)
   assert.doesNotMatch(pintar, /weight:/)
-  assert.match(pagina, /function ponerFondo\(m: L\.Map\) \{[\s\S]*?prepararTrazos\(m\)\n\}/)
+  // ponerFondo prepara el panel de las cuadras (y además pone los nombres de
+  // calle, que van encima): se mira el cuerpo entero, no qué línea va última.
+  const fondo = pagina.match(/function ponerFondo\(m: L\.Map\) \{([^}]*)\n\}/)?.[1] ?? ''
+  assert.match(fondo, /prepararTrazos\(m\)/)
   // T8: el conductor dibuja con las mismas piezas.
   const formulario = leer('src/components/SalidaCoverageForm.tsx')
   for (const modulo of ['trazoCuadra', 'toqueCuadra', 'estiloTrazo']) assert.match(formulario, new RegExp(`from '\\.\\./lib/${modulo}'`))
