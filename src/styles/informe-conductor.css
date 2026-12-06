@@ -119,6 +119,16 @@
     border-radius: 18px 18px 0 0;
   }
 }
+/* En el teléfono el círculo de la letra es más justo (28 px en vez de 34):
+   la letra sigue en 16 px, y en un mapa de 260 px las manzanas vecinas dejan
+   de pisarse la letra. El círculo no se toca: se toca la manzana. */
+@media (max-width: 719px) {
+  .vh .informe-predicacion .recorrido-mapa .recorrido-mapa-etiqueta {
+    min-width: 28px;
+    padding: 4px 6px;
+    border-width: 1.5px;
+  }
+}
 /* Teléfono bajo (visto a 375×667: el mapa quedaba en 246 px y las letras se
    tocaban): el título del paso y la cuenta de lo elegido le ceden su renglón
    al mapa. Lo que se está marcando lo sigue diciendo la barra. */
