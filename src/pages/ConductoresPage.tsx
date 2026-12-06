@@ -8,6 +8,7 @@ import { useAuth } from '../context/useAuth'
 import { decirElError } from '../lib/decirElError'
 import { supabase } from '../lib/supabase'
 import { Icono } from '../components/Icono'
+import '../styles/panel-personas.css'
 
 type DriverStatus = 'activo' | 'pendiente' | 'inactivo'
 type DriverAvailabilityTurn = 'manana' | 'tarde' | 'telefonica'
@@ -31,7 +32,7 @@ type DriverRecord = {
 const statusLabels: Record<DriverStatus, string> = {
   activo: 'Activo',
   pendiente: 'Pendiente',
-  inactivo: 'Inactivo',
+  inactivo: 'Desactivado',
 }
 
 const weekDays = [
@@ -169,12 +170,16 @@ export function ConductoresPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   // El error del formulario vive dentro de la ventana. El de la pantalla
-  // (la carga, eliminar) se ve afuera: la ventana puede estar cerrada.
+  // (la carga, reactivar) se ve afuera: la ventana puede estar cerrada.
   const [formError, setFormError] = useState<string | null>(null)
   const [pageError, setPageError] = useState<string | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
+  // Desactivar se confirma en una hoja propia, con lo que pasa escrito.
+  const [aDesactivar, setADesactivar] = useState<{ driver: DriverRecord; efectos: string[] } | null>(null)
+  const [desactivando, setDesactivando] = useState(false)
+  const [desactivarError, setDesactivarError] = useState<string | null>(null)
 
   const canManageDrivers = profile?.role === 'admin'
   // Solo se cuenta lo que hay que hacer. Activos e inactivos se veian en
@@ -329,70 +334,108 @@ export function ConductoresPage() {
     })
   }
 
-  const handleDelete = async (driver: DriverRecord) => {
+  // DESACTIVAR, NO ELIMINAR
+  //
+  // Eliminar borraba la ficha y, con ella, su historia: la base lo sacaba de
+  // todas sus salidas, del programa semanal y soltaba su cuenta. Desactivar
+  // solo cambia el estado: deja de ofrecerse para salidas nuevas y todo lo
+  // que ya hizo queda como estaba. Se puede reactivar cuando haga falta.
+  const pedirDesactivar = async (driver: DriverRecord) => {
     if (!client || !canManageDrivers) {
       return
     }
 
     setPageError(null)
     setMessage(null)
+    setDesactivarError(null)
 
-    // Eliminar no es solo borrar la ficha: la base lo saca de las salidas y
-    // del programa semanal y suelta su cuenta. Se cuenta antes de preguntar.
-    const [salidas, turnos, cuentas] = await Promise.all([
-      client.from('salidas').select('id', { count: 'exact', head: true }).eq('driver_id', driver.id),
+    // Lo que ya tiene programado no se toca: se cuenta para decirlo.
+    const [salidas, turnos] = await Promise.all([
+      client
+        .from('salidas')
+        .select('id', { count: 'exact', head: true })
+        .eq('driver_id', driver.id)
+        .gte('scheduled_for', new Date().toISOString()),
       client.from('programa_titulares').select('conductor_id', { count: 'exact', head: true }).eq('conductor_id', driver.id),
-      client.from('profiles').select('id', { count: 'exact', head: true }).eq('driver_id', driver.id),
     ])
     const nSalidas = salidas.error ? null : salidas.count ?? 0
     const nTurnos = turnos.error ? null : turnos.count ?? 0
-    const nCuentas = cuentas.error ? null : cuentas.count ?? 0
 
-    const efectos: string[] = []
-    efectos.push(
-      nSalidas === null
-        ? 'Deja de figurar en todas las salidas en las que está (no se pudo contar cuántas).'
-        : nSalidas === 0
-          ? 'No figura en ninguna salida.'
-          : `Deja de figurar en ${nSalidas} ${nSalidas === 1 ? 'salida, que queda' : 'salidas, que quedan'} sin conductor.`,
-    )
-    efectos.push(
-      nTurnos === null
-        ? 'Deja de figurar en el programa semanal.'
-        : nTurnos === 0
-          ? 'No está en el programa semanal.'
-          : `Deja de figurar en ${nTurnos} ${nTurnos === 1 ? 'turno' : 'turnos'} del programa semanal.`,
-    )
-    if (nCuentas === null || nCuentas > 0) {
-      efectos.push('Se desvincula de su cuenta de usuario (la cuenta sigue existiendo).')
+    const efectos = [
+      'Deja de ofrecerse para salidas nuevas.',
+      'Conserva su ficha y toda su historia: las salidas que ya hizo no cambian.',
+    ]
+    if (nSalidas === null) {
+      efectos.push('Si tiene salidas programadas, sigue figurando en ellas: cambiales el conductor desde Salidas.')
+    } else if (nSalidas > 0) {
+      efectos.push(
+        `Sigue figurando en ${nSalidas} ${nSalidas === 1 ? 'salida que ya tiene programada' : 'salidas que ya tiene programadas'}: cambiales el conductor desde Salidas.`,
+      )
+    }
+    if (nTurnos === null) {
+      efectos.push('Si está en el programa semanal, hay que reemplazarlo ahí.')
+    } else if (nTurnos > 0) {
+      efectos.push(
+        `Está en ${nTurnos} ${nTurnos === 1 ? 'turno' : 'turnos'} del programa semanal: hay que reemplazarlo ahí.`,
+      )
     }
 
-    const confirmed = window.confirm(
-      `¿Eliminar a "${driver.full_name}"?\n\n${efectos.join('\n')}\n\nSe pierde su ficha (teléfono, disponibilidad y observaciones) y no se puede deshacer.`,
-    )
+    setADesactivar({ driver, efectos })
+  }
 
-    if (!confirmed) {
-      return
+  const cambiarEstado = async (driver: DriverRecord, nuevo: DriverStatus) => {
+    if (!client || !canManageDrivers) {
+      return { error: 'No tenés permiso para cambiar conductores.' }
     }
 
-    const { error: deleteError } = await client
+    const { data, error: updateError } = await client
       .from('conductores')
-      .delete()
+      .update({ status: nuevo })
       .eq('id', driver.id)
+      .select('id')
 
-    if (deleteError) {
-      setPageError(decirElError(deleteError, 'No se pudo eliminar el conductor.'))
+    if (updateError) {
+      return { error: decirElError(updateError, 'No se pudo cambiar el estado del conductor.') }
+    }
+    // Sin filas devueltas la base no cambió nada: no se dice «Listo».
+    if (!data || data.length === 0) {
+      return { error: 'No se pudo cambiar el estado: la base no encontró a ese conductor.' }
+    }
+
+    setDrivers((current) =>
+      current.map((item) => (item.id === driver.id ? { ...item, status: nuevo } : item)),
+    )
+    return { error: null }
+  }
+
+  const confirmarDesactivar = async () => {
+    if (!aDesactivar) return
+    const { driver } = aDesactivar
+    setDesactivando(true)
+    setDesactivarError(null)
+
+    const resultado = await cambiarEstado(driver, 'inactivo')
+
+    setDesactivando(false)
+    if (resultado.error) {
+      setDesactivarError(resultado.error)
       return
     }
+    setADesactivar(null)
+    setMessage(`Listo, ${driver.full_name} quedó desactivado. Su historia se conserva.`)
+  }
 
-    setDrivers((current) => current.filter((item) => item.id !== driver.id))
-    if (selectedDriverId === driver.id) {
-      setSelectedDriverId(null)
+  const reactivar = async (driver: DriverRecord) => {
+    setPageError(null)
+    setMessage(null)
+
+    const resultado = await cambiarEstado(driver, 'activo')
+
+    if (resultado.error) {
+      setPageError(resultado.error)
+      return
     }
-    if (editingDriverId === driver.id) {
-      resetForm()
-    }
-    setMessage('Conductor eliminado correctamente.')
+    setMessage(`Listo, ${driver.full_name} vuelve a ofrecerse para las salidas.`)
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -494,8 +537,8 @@ export function ConductoresPage() {
 
         <Falta
           cuantos={pendingCount}
-          uno="Un conductor esta sin confirmar"
-          varios="{n} conductores estan sin confirmar"
+          uno="Un conductor está sin confirmar"
+          varios="{n} conductores están sin confirmar"
         />
 
         <section className="panel module-registry-panel">
@@ -527,7 +570,7 @@ export function ConductoresPage() {
                     { valor: 'todos', texto: 'Todos' },
                     { valor: 'activo', texto: 'Activos' },
                     { valor: 'pendiente', texto: 'Pendientes' },
-                    { valor: 'inactivo', texto: 'Inactivos' },
+                    { valor: 'inactivo', texto: 'Desactivados' },
                   ]}
                 />
               </label>
@@ -556,7 +599,7 @@ export function ConductoresPage() {
               <div className="module-table-body">
                 {filteredDrivers.map((driver) => (
                   /* La fila es un div, no un boton: adentro viven "Editar" y
-                     "Eliminar", y un boton dentro de otro es HTML invalido.
+                     "Desactivar", y un boton dentro de otro es HTML invalido.
                      El click en cualquier parte sigue seleccionando -- con el
                      mouse no cambia nada-- y el control que recibe el foco de
                      teclado es el nombre, que si es un boton de verdad. */
@@ -603,17 +646,29 @@ export function ConductoresPage() {
                           <details className="menu-mas" onClick={(event) => event.stopPropagation()}>
                             <summary>Más</summary>
                             <div className="menu-mas-caja">
-                              <button
-                                type="button"
-                                className="danger-button"
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  void handleDelete(driver)
-                                }}
-                              >
-                                <Icono nombre="eliminar" tamaño={17} />
-                                Eliminar
-                              </button>
+                              {driver.status === 'inactivo' ? (
+                                <button
+                                  type="button"
+                                  className="secondary-button"
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    void reactivar(driver)
+                                  }}
+                                >
+                                  Reactivar
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="secondary-button"
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    void pedirDesactivar(driver)
+                                  }}
+                                >
+                                  Desactivar
+                                </button>
+                              )}
                             </div>
                           </details>
                         </>
@@ -787,6 +842,46 @@ export function ConductoresPage() {
                 </div>
               </div>
             ) : null}
+        </Modal>
+
+        <Modal
+          abierto={Boolean(aDesactivar)}
+          alCerrar={() => {
+            if (!desactivando) setADesactivar(null)
+          }}
+          titulo={aDesactivar ? `¿Desactivar a ${aDesactivar.driver.full_name}?` : 'Desactivar conductor'}
+          bajada="Se puede reactivar cuando haga falta."
+        >
+          {aDesactivar ? (
+            <>
+              <ul className="pp-efectos">
+                {aDesactivar.efectos.map((efecto) => (
+                  <li key={efecto}>{efecto}</li>
+                ))}
+              </ul>
+              {desactivarError ? (
+                <div className="form-feedback error" role="alert">{desactivarError}</div>
+              ) : null}
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setADesactivar(null)}
+                  disabled={desactivando}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => void confirmarDesactivar()}
+                  disabled={desactivando}
+                >
+                  {desactivando ? 'Desactivando...' : 'Desactivar'}
+                </button>
+              </div>
+            </>
+          ) : null}
         </Modal>
       </div>
     </div>

@@ -219,3 +219,16 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* ------------------------------------------------------------------ */
+/* Hojas de confirmación (Conductores, Grupos)                         */
+/* ------------------------------------------------------------------ */
+
+/* Lo que pasa si se confirma, un renglón por efecto. */
+.pp-efectos {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  line-height: 1.4;
+}
