@@ -49,7 +49,22 @@
 >   (24 filas, incluido el territorio «QA DEV» y 3 salidas «PRUEBA…»). Quedan
 >   además 2 informes de error de prueba (ids 8 y 9 de `errores_cliente`).
 > - **En la simulación** (`VITE_SIMULACION=1`) los errores ya no se informan a
->   la base real.
+>   la base real. Con `&salidas=prueba` en la dirección aparecen salidas
+>   inventadas (hoy, mañana y una de ayer sin informar) que no existen en la
+>   base: sirven para mirar «Hoy», «Salidas» y el informe del conductor. Se
+>   apagan con `&salidas=no`.
+> - **Visto en pantalla con esas salidas (6/12, 3 de la mañana) y corregido:**
+>   «Hoy» repetía la misma salida dos y tres veces (queda una tarjeta); el
+>   informe del conductor tenía el mapa tapado por la barra a 375×740 (ahora
+>   291 px de mapa libres); «Todo el territorio» pintaba una reja negra. La
+>   pantalla Salidas del panel sube la tabla (una sola barra arriba) y el
+>   selector de territorio ordena por número.
+> - **Sabido y sin arreglar:** en el informe del conductor, en un teléfono de
+>   360×640, las letras de las manzanas todavía se tocan (el mapa mide 258 px).
+>   El envío final del informe no se probó: en la simulación está bloqueado y
+>   en producción no había una salida de prueba para usar. Quedan dos
+>   ventanas nativas del navegador en la vista del hermano («Descartar
+>   todas» y «cambiar el código del grupo»).
 
 Estado del proyecto y lista de pendientes. **Leer esto al empezar una sesión**
 y al volver de una compactación, antes de tocar nada.
