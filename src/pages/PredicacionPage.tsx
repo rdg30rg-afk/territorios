@@ -2534,6 +2534,7 @@ export function PredicacionPage() {
           queue={cola}
           canCorrect={Boolean(contexto?.puede_abrir_panel)}
           yaInformada={Boolean(informe.salida.id && informadas.has(informe.salida.id))}
+          puedeNoRealizada={canMarkSalidaNotHeld(profile, informe.salida.driverId, contexto?.puede_abrir_panel)}
           onClose={() => setInforme(null)}
         />
       )}
@@ -2714,41 +2715,20 @@ function sinMapaLaSalida(s: Salida) {
   return !s.terrId || s.tipo === 'telefonica'
 }
 
+// Un solo botón para informar. «Todo el territorio», «No se realizó» y
+// «solo el resultado» se eligen adentro del informe (InformePredicacionFlow).
 function AccionesConduccion({
   onInformar,
-  puedeMarcarNoRealizada,
   sinMapa,
 }: {
   onInformar: (action: InformePredicacionAction) => void
-  puedeMarcarNoRealizada: boolean
   sinMapa: boolean
 }) {
   return <section className="acciones-conduccion" aria-label="Conducción">
     <h3>Conducción</h3>
-    {sinMapa ? (
-      <button type="button" className="boton principal" onClick={() => onInformar('resultado')}>
-        <Icono nombre="marcar" tamaño={20} />Informar cómo salió
-      </button>
-    ) : (
-      <>
-        <button type="button" className="boton principal" onClick={() => onInformar('recorrido')}>
-          <Icono nombre="marcar" tamaño={20} />Informar predicación
-        </button>
-        <div className="acciones-conduccion-rapidas">
-          <button type="button" className="boton secundario" onClick={() => onInformar('completo')}>
-            <Icono nombre="completo" tamaño={18} />Territorio completo
-          </button>
-          <button type="button" className="boton secundario" onClick={() => onInformar('resultado')}>
-            <Icono nombre="marcar" tamaño={18} />Informar solo el resultado
-          </button>
-        </div>
-      </>
-    )}
-    {puedeMarcarNoRealizada ? <div className="acciones-conduccion-rapidas">
-      <button type="button" className="boton secundario" onClick={() => onInformar('no_realizada')}>
-        <Icono nombre="cerrar" tamaño={18} />No se realizó
-      </button>
-    </div> : null}
+    <button type="button" className="boton principal" onClick={() => onInformar(sinMapa ? 'resultado' : 'recorrido')}>
+      <Icono nombre="marcar" tamaño={20} />Informar la salida
+    </button>
   </section>
 }
 
@@ -2834,9 +2814,11 @@ function TarjetaDestacada({
           Ver el mapa del territorio
         </button>
       )}
-      <BotonPdfSalida salida={salida} contexto={contexto} />
+      {/* El PDF es de quien conduce esta salida o de un responsable: la misma
+          regla que `puedeMarcarNoRealizada`. */}
+      {puedeMarcarNoRealizada ? <BotonPdfSalida salida={salida} contexto={contexto} /> : null}
       {sePuedeInformarAhora(salida) && puedeInformar ? (
-        <AccionesConduccion onInformar={onInformar} puedeMarcarNoRealizada={puedeMarcarNoRealizada} sinMapa={sinMapaLaSalida(salida)} />
+        <AccionesConduccion onInformar={onInformar} sinMapa={sinMapaLaSalida(salida)} />
       ) : null}
     </section>
   )
@@ -2905,9 +2887,9 @@ function FilaSalida({
               Ver el mapa del territorio
             </button>
           )}
-          <BotonPdfSalida salida={salida} contexto={contexto} />
+          {puedeMarcarNoRealizada ? <BotonPdfSalida salida={salida} contexto={contexto} /> : null}
           {sePuedeInformarAhora(salida) && puedeInformar ? (
-            <AccionesConduccion onInformar={onInformar} puedeMarcarNoRealizada={puedeMarcarNoRealizada} sinMapa={sinMapaLaSalida(salida)} />
+            <AccionesConduccion onInformar={onInformar} sinMapa={sinMapaLaSalida(salida)} />
           ) : null}
         </div>
       )}

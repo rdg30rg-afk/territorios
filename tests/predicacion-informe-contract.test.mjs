@@ -59,44 +59,52 @@ function domText(node) {
   return domText(node.props?.children)
 }
 
-test('una salida expandida autorizada ofrece la conducción y sus tres acciones', () => {
+// Diciembre de 2026: la tarjeta tenía siete botones, tres de ellos variantes
+// de informar. Queda uno; las variantes se eligen adentro del informe.
+test('una salida expandida autorizada ofrece la conducción con un solo botón: Informar la salida', () => {
   assert.match(fila, /onInformar/)
   assert.match(expanded, /<AccionesConduccion/)
   assert.match(expandedSurface, /Conducción/)
-  assert.match(expandedSurface, /Informar predicación/)
-  assert.match(expandedSurface, /Territorio completo/)
-  assert.match(expandedSurface, /No se realizó/)
+  assert.match(expandedSurface, /Informar la salida/)
+  assert.doesNotMatch(expandedSurface, /Informar predicación|Territorio completo|Informar solo el resultado|No se realizó/)
   assert.match(rowWiring, /puedeInformar|canReport/)
 })
 
-test('el DOM oculta No se realizó a otro conductor y lo muestra al autorizado', () => {
-  const render = (canMarkNoRealizada) => {
+test('el DOM de la tarjeta tiene un único botón de informar, con mapa o sin mapa', () => {
+  const render = (sinMapa) => {
     const calls = []
-    const tree = accionesExports.renderAcciones({
-      onInformar: (action) => calls.push(action),
-      puedeMarcarNoRealizada: canMarkNoRealizada,
-    })
+    const tree = accionesExports.renderAcciones({ onInformar: (action) => calls.push(action), sinMapa })
     const buttons = domNodes(tree).filter((node) => node.type === 'button')
-    return { buttons, calls, text: domText(tree) }
+    buttons.forEach((button) => button.props.onClick())
+    return { textos: buttons.map(domText), calls }
   }
+  assert.deepEqual(render(false), { textos: ['Informar la salida'], calls: ['recorrido'] })
+  // Por teléfono o sin territorio no hay mapa: va directo al resultado.
+  assert.deepEqual(render(true), { textos: ['Informar la salida'], calls: ['resultado'] })
+})
 
-  const assigned = render(true)
-  assert.deepEqual(assigned.buttons.map(domText), [
-    'Informar predicación', 'Territorio completo', 'Informar solo el resultado', 'No se realizó',
-  ])
-  assigned.buttons.forEach((button) => button.props.onClick())
-  assert.deepEqual(assigned.calls, ['recorrido', 'completo', 'resultado', 'no_realizada'])
+test('las variantes de informar viven adentro del informe, en el paso del mapa', () => {
+  assert.match(coverage, /Todo el territorio/)
+  assert.match(coverage, /onNoRealizada && <button[\s\S]{0,200}No se realizó/)
+  assert.match(coverage, /onSinMarcas\?\.\(\)/)
+  assert.match(integratedFlow, /onSinMarcas=\{irAlResultado\}/)
+  // El conductor lee «cuadras», no «lados».
+  assert.doesNotMatch(integratedFlow, /[Tt]odos los lados|'lado' : 'lados'|\blados? (de|está|seleccionad)/)
+  assert.match(integratedFlow, /'cuadra' : 'cuadras'/)
+})
 
-  const otherConductor = render(false)
-  assert.deepEqual(otherConductor.buttons.map(domText), [
-    'Informar predicación', 'Territorio completo', 'Informar solo el resultado',
-  ])
-  assert.doesNotMatch(otherConductor.text, /No se realizó/)
+test('el PDF de la salida es solo para quien la conduce o es responsable', () => {
+  const pdfs = [...page.matchAll(/^.*<BotonPdfSalida .*$/gm)].map((match) => match[0])
+  assert.equal(pdfs.length, 2, 'Se esperaba el PDF en la tarjeta destacada y en la fila')
+  for (const linea of pdfs) assert.match(linea, /puedeMarcarNoRealizada \? <BotonPdfSalida/)
 })
 
 test('No se realizó queda condicionado al conductor asignado o a un administrador', () => {
   assert.match(expandedSurface, /puedeNoRealizada|puedeMarcarNoRealizada|canNoRealizada|esConductorAsignado|esAdmin/)
 
+  // La regla llega al informe desde la página y ahí decide si se ofrece.
+  assert.match(page, /puedeNoRealizada=\{canMarkSalidaNotHeld\(profile, informe\.salida\.driverId/)
+  assert.match(integratedFlow, /onNoRealizada=\{puedeNoRealizada \? pedirNoRealizada : undefined\}/)
   assert.match(expanded, /puedeMarcarNoRealizada/)
   assert.match(permissions, /role\s*===\s*['"]admin['"]/)
   assert.match(permissions, /profile\.driver_id[\s\S]{0,180}driverId/)

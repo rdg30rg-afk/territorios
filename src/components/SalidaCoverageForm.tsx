@@ -36,6 +36,7 @@ import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
 import { Icono } from './Icono'
 import { AvisoDeshacer } from './AvisoDeshacer'
 import { BarraDeMarcado, type PreguntaDeLaBarra } from './BarraDeMarcado'
+import '../styles/informe-conductor.css'
 
 type Side = {
   id: string
@@ -60,8 +61,15 @@ type SalidaCoverageFormProps = {
   /** Si viene, «Continuar» no guarda nada todavía: entrega una función que
    *  guarda todas las marcas y la cantidad marcada. Así el informe se guarda
    *  entero al final, junto con el resultado. */
-  onDeferred?: (commit: () => Promise<void>, resumen: { lados: number; manzanas: number; texto: string }) => void
-  onCancel?: () => void
+  onDeferred?: (commit: () => Promise<void>, resumen: { lados: number; manzanas: number; texto: string; elegido: Map<string, CoverageState> }) => void
+  /** Lo que ya estaba elegido, al volver del último paso («Cambiar lo marcado
+   *  en el mapa»): se vuelve a mostrar en vez de empezar de cero. */
+  borradorInicial?: ReadonlyMap<string, CoverageState>
+  /** En el informe: «Continuar» sin nada marcado sigue al resultado (no se
+   *  traba ni hace falta otro botón para «solo el resultado»). */
+  onSinMarcas?: () => void
+  /** En el informe: «No se realizó», si quien informa puede decirlo. */
+  onNoRealizada?: () => void
   onDirtyChange?: (dirty: boolean) => void
 }
 
@@ -113,6 +121,11 @@ const centroDe = (puntos: readonly LatLngTuple[]): LatLngTuple => {
  *   elegida guarda su estado.
  * - Tocar de nuevo una cuadra o manzana elegida la saca (antes solo había
  *   «Descartar selección», que borraba todo).
+ *
+ * En el informe del conductor (`autoOpen`) hay tres salidas y nada más:
+ * «Cerrar» (arriba, avisa si hay algo sin guardar), «Deshacer» y «Continuar»
+ * (los dos en la barra, que queda pegada abajo). La lista por letra va
+ * plegada. Se fueron «Actualizar mapa», «Cancelar» y «Descartar selección».
  */
 export function SalidaCoverageForm({
   outing,
@@ -121,7 +134,9 @@ export function SalidaCoverageForm({
   autoSelectAll = false,
   onSaved,
   onDeferred,
-  onCancel,
+  borradorInicial,
+  onSinMarcas,
+  onNoRealizada,
   onDirtyChange,
 }: SalidaCoverageFormProps) {
   const { profile, contexto } = useAuth()
@@ -138,6 +153,7 @@ export function SalidaCoverageForm({
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [revision, setRevision] = useState(0)
+  const [falloCarga, setFalloCarga] = useState(false)
   const [busy, setBusy] = useState(false)
   const [lastSent, setLastSent] = useState<string | null>(null)
   const [confirmed, setConfirmed] = useState(false)
@@ -228,7 +244,7 @@ export function SalidaCoverageForm({
     return () => clearTimeout(timer)
   }, [aviso])
 
-  // El dibujo y lo informado se cargan al abrir y con «Actualizar mapa».
+  // El dibujo y lo informado se cargan al abrir y con «Reintentar» si falló.
   // NO cuando la cola confirma algo: eso recargaba el mapa y borraba lo
   // elegido a medias, ocho veces en diez minutos durante la prueba.
   useEffect(() => {
@@ -236,6 +252,7 @@ export function SalidaCoverageForm({
     let live = true
     setLoading(true)
     setError(null)
+    setFalloCarga(false)
     setSides([])
     setBlocks([])
     setCurrent({})
@@ -255,7 +272,9 @@ export function SalidaCoverageForm({
       setBlocks(loadedBlocks)
       setCurrent(Object.fromEntries(coverage.map((item) => [item.lado_id, item.estado])))
     }).catch(() => {
-      if (live) setError('No pudimos cargar el mapa y su avance. Tocá Actualizar para volver a intentar.')
+      if (!live) return
+      setError('No pudimos cargar el mapa y su avance.')
+      setFalloCarga(true)
     }).finally(() => {
       if (live) setLoading(false)
     })
@@ -280,6 +299,16 @@ export function SalidaCoverageForm({
   useEffect(() => {
     if (autoSelectAll && sides.length) setBorrador(new Map(sides.map((side) => [side.id, 'recorrido' as CoverageState])))
   }, [autoSelectAll, sides])
+
+  // Al volver del último paso se repone lo que estaba elegido (una sola vez,
+  // cuando el dibujo ya cargó, y solo las cuadras que siguen vigentes).
+  const inicialRepuesto = useRef(false)
+  useEffect(() => {
+    if (inicialRepuesto.current || !borradorInicial?.size || !sides.length) return
+    inicialRepuesto.current = true
+    const vigentes = new Set(sides.map((side) => side.id))
+    setBorrador(new Map([...borradorInicial].filter(([id]) => vigentes.has(id))))
+  }, [borradorInicial, sides])
 
   // Elegir o sacar: un toque con el estado de la barra. Si ya estaba elegido
   // con ese mismo estado, lo saca.
@@ -313,6 +342,22 @@ export function SalidaCoverageForm({
     setPila(resto)
     setAviso({ id: ++numeroDeAviso.current, texto: TEXTO_DESHECHO, cambios: [], fase: 'deshecha' })
   }, [])
+
+  // «Todo el territorio»: un toque elige todas las cuadras como recorridas.
+  // Se ve en el mapa y se deshace con «Deshacer», como cualquier otra marca.
+  const elegirTodo = useCallback(() => {
+    const antes = borradorRef.current
+    const despues = new Map(antes)
+    for (const side of sides) if (pendingState[side.id] !== 'recorrido') despues.set(side.id, 'recorrido')
+    if (despues.size === antes.size && [...despues].every(([id, estado]) => antes.get(id) === estado)) return
+    borradorRef.current = despues
+    setBorrador(despues)
+    const nuevaPila = apilar(pilaRef.current, new Map(antes))
+    pilaRef.current = nuevaPila
+    setPila(nuevaPila)
+    setError(null)
+    setAviso({ id: ++numeroDeAviso.current, texto: 'Marcaste todo el territorio.', cambios: [], fase: 'reciente' })
+  }, [pendingState, sides])
 
   const elegirManzanaEntera = useCallback((block: Block, conSenal: boolean) => {
     const own = sidesByBlock.get(block.id) ?? []
@@ -493,16 +538,6 @@ export function SalidaCoverageForm({
 
   if (!allowed) return null
 
-  const closeEditor = () => {
-    if (borrador.size) {
-      setError('Tenés cambios sin guardar. Guardalos o tocá “Descartar selección”.')
-      return
-    }
-    setInternalEditing(false)
-    setError(null)
-    onCancel?.()
-  }
-
   const guardar = async () => {
     if (!selectedSides.length || running.current) return
     const elegidas = selectedSides.map((side) => ({ side, estado: borrador.get(side.id) ?? 'recorrido' }))
@@ -511,7 +546,7 @@ export function SalidaCoverageForm({
       onDeferred(async () => {
         await queueRef.current.enqueueAll(elegidas.map(({ side, estado }) => prepareSalidaCoverage(chosenActor, outing, side, estado)))
         void queueRef.current.sync()
-      }, { lados: elegidas.length, manzanas: selectedBlockLabels.length, texto: resumen })
+      }, { lados: elegidas.length, manzanas: selectedBlockLabels.length, texto: resumen, elegido: new Map(borrador) })
       return
     }
     running.current = true
@@ -534,6 +569,13 @@ export function SalidaCoverageForm({
     }
   }
 
+  // «Continuar» vive en la barra, que queda pegada abajo: siempre a la vista.
+  // Sin nada marcado no se traba: sigue al resultado, que lo dice con palabras.
+  const continuar = () => {
+    if (!selectedSides.length) { onSinMarcas?.(); return }
+    void guardar()
+  }
+
   return <section className={`module-detail-list recorrido-salida${autoOpen ? ' recorrido-pantalla' : ''}`}>
     {!autoOpen && <div className="cierre-paso-encabezado">
       <span className="cierre-paso-numero" aria-hidden="true">2</span>
@@ -551,69 +593,85 @@ export function SalidaCoverageForm({
       <Icono nombre="marcar" tamaño={18} />Marcar en el mapa
     </button> : <div className="recorrido-editor">
       {loading ? <div className="recorrido-mapa-cargando" role="status">Cargando el mapa…</div> : !sides.length || !blocks.length ?
-        <p>No hay un dibujo disponible para informar el recorrido.</p> : <>
+        /* Sin dibujo no hay barra: las salidas se ofrecen acá, para que nadie
+           quede encerrado. */
+        <div className="recorrido-sin-mapa">
+          {/* Si falló la carga ya lo dice el aviso de arriba: no es que no haya dibujo. */}
+          {!falloCarga && <p>No hay un dibujo disponible para informar el recorrido.</p>}
+          {falloCarga && <button type="button" className="boton secundario" onClick={() => setRevision((value) => value + 1)}>
+            <Icono nombre="reintentar" tamaño={18} />Reintentar
+          </button>}
+          {autoOpen && onNoRealizada && <button type="button" className="boton secundario" onClick={onNoRealizada}>
+            <Icono nombre="cerrar" tamaño={18} />No se realizó
+          </button>}
+          {autoOpen && onSinMarcas && <button type="button" className="boton principal" onClick={onSinMarcas}>
+            <Icono nombre="siguiente" tamaño={18} />Informar solo el resultado
+          </button>}
+        </div> : <>
           <div className="cajaDeMapa">
             <div ref={mapElement} className="recorrido-mapa" aria-label="Mapa para marcar el recorrido de la salida" />
             {ubicacion.control}
           </div>
-          <div className="recorrido-leyenda" aria-label="Referencias del mapa">
-            <span><i className="actual" />Ya informada</span>
-            <span><i className="elegida" />Elegida ahora</span>
-            <span><i className="enviando" />Esperando envío</span>
-            <span><i className="pendiente" />Sin marcar</span>
-          </div>
-          <BarraDeMarcado
-            estado={state}
-            alElegirEstado={(valor) => { setState(valor); setError(null) }}
-            modo={mode}
-            alElegirModo={setMode}
-            puedeDeshacer={pila.length > 0}
-            onDeshacer={deshacer}
-            contador={resumen}
-            nota={onDeferred ? 'Se guarda cuando confirmes la salida' : 'Se guarda cuando toques Guardar'}
-            avisos={<AvisoDeshacer marca={aviso} onDeshacer={deshacer} />}
-            pregunta={pregunta}
-          />
-          {!autoSelectAll && <div className="recorrido-lista">
-            <p className="recorrido-lista-titulo">O elegí las manzanas por letra:</p>
-            <div>
-              {blocks.map((block) => {
-                const own = sidesByBlock.get(block.id) ?? []
-                const chosen = own.length > 0 && own.every((side) => borrador.get(side.id) === state)
-                return <button type="button" key={block.id} aria-pressed={chosen}
-                  disabled={!own.length || own.every((side) => pendingState[side.id] === state)}
-                  onClick={() => elegirManzanaEntera(block, false)}>
-                  <Icono nombre={chosen ? 'tilde' : 'territorios'} tamaño={18} />
-                  Manzana {String(block.label).toUpperCase()}
-                </button>
-              })}
+          {/* En el teléfono esta caja no existe (display: contents) y la barra
+              queda última, pegada abajo. En pantalla grande es la columna de
+              la derecha. */}
+          <div className="recorrido-lado">
+            {autoOpen && <div className="recorrido-atajos">
+              <button type="button" className="boton secundario" onClick={elegirTodo}>
+                <Icono nombre="completo" tamaño={18} />Todo el territorio
+              </button>
+              {onNoRealizada && <button type="button" className="boton secundario" onClick={onNoRealizada}>
+                <Icono nombre="cerrar" tamaño={18} />No se realizó
+              </button>}
+            </div>}
+            <BarraDeMarcado
+              estado={state}
+              alElegirEstado={(valor) => { setState(valor); setError(null) }}
+              modo={mode}
+              alElegirModo={setMode}
+              puedeDeshacer={pila.length > 0}
+              onDeshacer={deshacer}
+              contador={resumen}
+              nota={onDeferred ? 'Se guarda al final, con el resultado' : 'Se guarda cuando toques Guardar'}
+              avisos={<AvisoDeshacer marca={aviso} onDeshacer={deshacer} />}
+              pregunta={pregunta}
+              onTerminar={autoOpen ? continuar : undefined}
+              textoTerminar="Continuar"
+            />
+            <details className="recorrido-lista">
+              <summary><Icono nombre="chevron-abajo" tamaño={20} />Ver la lista de manzanas</summary>
+              <div>
+                {blocks.map((block) => {
+                  const own = sidesByBlock.get(block.id) ?? []
+                  const chosen = own.length > 0 && own.every((side) => borrador.get(side.id) === state)
+                  return <button type="button" key={block.id} aria-pressed={chosen}
+                    disabled={!own.length || own.every((side) => pendingState[side.id] === state)}
+                    onClick={() => elegirManzanaEntera(block, false)}>
+                    <Icono nombre={chosen ? 'tilde' : 'territorios'} tamaño={18} />
+                    Manzana {String(block.label).toUpperCase()}
+                  </button>
+                })}
+              </div>
+            </details>
+            <div className="recorrido-leyenda" aria-label="Referencias del mapa">
+              <span><i className="actual" />Ya informada</span>
+              <span><i className="elegida" />Elegida ahora</span>
+              <span><i className="enviando" />Esperando envío</span>
+              <span><i className="pendiente" />Sin marcar</span>
             </div>
-          </div>}
-          <p className="recorrido-resumen" aria-live="polite">
+          </div>
+          {!autoOpen && <p className="recorrido-resumen" aria-live="polite">
             {selectedSides.length
               ? `${resumen} · ${selectedSides.length} ${selectedSides.length === 1 ? 'cuadra elegida' : 'cuadras elegidas'}`
               : mode === 'manzana' ? 'Tocá las manzanas en el mapa o elegilas por letra.' : 'Tocá las cuadras que recorrieron.'}
-          </p>
+          </p>}
         </>}
-      <div className="recorrido-acciones">
-        <button type="button" className="boton secundario" disabled={!borrador.size || busy} onClick={() => {
-          setPila(apilar(pila, new Map(borrador)))
-          setBorrador(new Map())
-          setError(null)
-        }}>
-          <Icono nombre="cerrar" tamaño={18} />Descartar selección
-        </button>
+      {/* Fuera del informe no hay «Continuar»: se guarda acá mismo. */}
+      {!autoOpen && <div className="recorrido-acciones">
         <button type="button" className="boton principal" disabled={busy || !selectedSides.length} onClick={() => void guardar()}>
-          <Icono nombre="guardar" tamaño={18} />{busy ? 'Guardando…' : autoOpen ? 'Continuar' : `Guardar ${selectedSides.length || ''} ${selectedSides.length === 1 ? 'cuadra' : 'cuadras'}`}
+          <Icono nombre="guardar" tamaño={18} />{busy ? 'Guardando…' : `Guardar ${selectedSides.length || ''} ${selectedSides.length === 1 ? 'cuadra' : 'cuadras'}`}
         </button>
-      </div>
-      <div className="recorrido-editor-pie">
-        <button type="button" className="boton texto" disabled={loading || busy} onClick={() => {
-          if (borrador.size && !window.confirm('¿Actualizar el mapa? Se pierde lo que elegiste y todavía no guardaste.')) return
-          setRevision((value) => value + 1)
-        }}><Icono nombre="reintentar" tamaño={18} />Actualizar mapa</button>
-        <button type="button" className="boton texto" disabled={busy} onClick={closeEditor}><Icono nombre="cerrar" tamaño={18} />Cancelar</button>
-      </div>
+      </div>}
     </div>}
   </section>
 }
