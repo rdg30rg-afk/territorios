@@ -106,3 +106,25 @@ test('los tres mapas del hermano tienen «Dónde estoy» y nombres de calle', ()
   assert.match(conductor, /\{ubicacion\.control\}/)
   assert.match(conductor, /ponerNombresDeCalles\(L, map\)/)
 })
+
+// Ronda «después»: el cartel nunca más alto que el mapa, y en el mapa grande
+// «Dónde estoy» y + / − abajo a la derecha (al alcance del pulgar).
+test('el cartel se acota al alto del mapa y se desliza si no entra', () => {
+  assert.match(gancho, /caja\.style\.maxHeight = alto > 40 \? `\$\{alto - 20\}px` : ''/)
+  assert.match(css, /\.leaflet-control\.dondeEstoy \{[^}]*overflow-y: auto;/)
+})
+
+test('mapa grande: «Dónde estoy» y + / − abajo a la derecha, avisos arriba', () => {
+  assert.match(pagina, /posicion: 'abajo',/)
+  assert.match(pagina, /ponerZoom\(m, 'bottomright'\)/)
+  assert.match(gancho, /position: posicion === 'abajo' \? 'bottomright' : 'topright'/)
+  assert.match(css, /\.leaflet-control\.dondeEstoy\.abajo \{[^}]*flex-direction: column-reverse;/)
+  assert.match(leer('src/styles/vista-hermano-calle.css'), /\.vh \.avisosCalle\.enMapa \{ position: absolute; top: 12px; bottom: auto;/)
+})
+
+test('el punto fuera de la vista y el cartel que lo tapa se miran en el gancho', () => {
+  assert.match(gancho, /mapa\.on\('moveend zoomend resize', mirarElPunto\)/)
+  assert.match(gancho, /corrimientoParaDestapar\(/)
+  assert.match(gancho, /describirUbicacion\(estado, \{ distancia, plataforma, rumboAlTerritorio, rumboAlPunto \}\)/)
+  assert.match(panel, /vista\.signo \?\? SIGNO\[vista\.clase\]/)
+})

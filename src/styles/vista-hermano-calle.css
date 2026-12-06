@@ -21,7 +21,8 @@
   /* El hueco entre avisos no se come los toques del mapa. */
   pointer-events: none;
 }
-.vh .avisosCalle.enMapa { position: absolute; bottom: 12px; z-index: 1100; }
+/* En el mapa grande, arriba: abajo a la derecha están «Dónde estoy» y + / −. */
+.vh .avisosCalle.enMapa { position: absolute; top: 12px; bottom: auto; z-index: 1100; }
 .vh .avisosCalle > * { pointer-events: auto; }
 
 /* ------------------------------------------------------- un aviso */

@@ -42,7 +42,10 @@ export function PanelDondeEstoy({
       <div className="dondeEstoyEstado" role="status" aria-live="polite" data-clase={vista.clase}>
         {vista.titulo ? (
           <p className="dondeEstoyTitulo">
-            {SIGNO[vista.clase] ? <span className="dondeEstoySigno" aria-hidden="true">{SIGNO[vista.clase]}</span> : null}
+            {/* La flecha apunta de verdad (vista.signo); si no hay, el signo del estado. */}
+            {(vista.signo ?? SIGNO[vista.clase]) ? (
+              <span className="dondeEstoySigno" aria-hidden="true">{vista.signo ?? SIGNO[vista.clase]}</span>
+            ) : null}
             {vista.titulo}
           </p>
         ) : null}

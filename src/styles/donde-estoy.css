@@ -17,6 +17,17 @@
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: max(16px, var(--t-label, 16px));
   line-height: 1.3;
+  /* Nunca más alto que el mapa (el alto lo pone useDondeEstoy): si no entra,
+     se desliza adentro en lugar de cortarse. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* En el mapa grande va abajo a la derecha, al alcance del pulgar, con el
+   botón lo más abajo y el cartel encima (ronda «después», B y C). */
+.leaflet-control.dondeEstoy.abajo {
+  flex-direction: column-reverse;
+  margin: 0 10px 10px 0;
 }
 
 .dondeEstoy .dondeEstoyBoton {

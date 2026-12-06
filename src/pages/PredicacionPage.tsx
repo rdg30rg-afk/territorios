@@ -145,8 +145,8 @@ const ENCUADRE: L.FitBoundsOptions = { padding: [10, 10], animate: false }
 // Lo que se puede informar al marcar vive en marcadoFacil (ESTADOS_DE_LA_BARRA):
 // lo usan igual la barra del publicador y la del conductor.
 
-function ponerZoom(m: L.Map) {
-  L.control.zoom({ position: 'topleft', zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(m)
+function ponerZoom(m: L.Map, position: L.ControlPosition = 'topleft') {
+  L.control.zoom({ position, zoomInTitle: 'Acercar el mapa', zoomOutTitle: 'Alejar el mapa' }).addTo(m)
 }
 
 function ponerFondo(m: L.Map) {
@@ -3439,10 +3439,13 @@ function HojaMapa({
     return pts.length ? L.latLngBounds(pts) : null
   }, [formas])
   // «Dónde estoy» y el único «Volver al territorio» del mapa grande.
+  // Abajo a la derecha, al alcance del pulgar: acá la barra va debajo del
+  // mapa, no encima, así que siempre entra (ronda «después», B y C).
   const ubicacion = useDondeEstoy({
     activo: true,
     formas,
     alVolver: () => { if (mapaVivo && limites) mapaVivo.fitBounds(limites, ENCUADRE) },
+    posicion: 'abajo',
   })
   const conectarUbicacion = ubicacion.conectar
 
@@ -3482,7 +3485,9 @@ function HojaMapa({
       const m = L.map(caja.current, OPCIONES_MAPA)
       m.fitBounds(b, ENCUADRE)
       ponerFondo(m)
-      ponerZoom(m)
+      // + y − abajo a la derecha, debajo de «Dónde estoy» (en las esquinas de
+      // abajo, Leaflet apila hacia arriba: el último que se agrega va arriba).
+      ponerZoom(m, 'bottomright')
       conectarUbicacion(m)
       alTocarElMapa(m, (e: L.LeafletMouseEvent) => alTocarRef.current?.(m, e.containerPoint))
       capa.current = L.layerGroup().addTo(m)

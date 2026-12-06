@@ -5,7 +5,12 @@ import {
   ESPERA_MAXIMA_MS,
   PRECISION_DEBIL_M,
   anillosDeFormas,
+  centroDeAnillos,
   claseDeLectura,
+  corrimientoParaDestapar,
+  flechaDeRumbo,
+  puntoALaVista,
+  rumbo,
   crearUbicacion,
   describirUbicacion,
   distanciaAlTerritorio,
@@ -328,4 +333,71 @@ test('un «sin permiso» en el mismo instante suelta el seguimiento que acaba de
   assert.equal(u.estado().fase, 'negada')
   assert.equal(u.vigilando(), false)
   assert.deepEqual(cortados, [9])
+})
+
+// ---------------------------------------------------------------- ronda «después»
+
+test('B y C: la flecha de «fuera» apunta de verdad hacia el territorio, con palabras', () => {
+  // Territorio al sur de la persona (B: «la flecha ↗ no apunta al territorio, que está al sur»).
+  const yo = [-31.540, -68.575]
+  const territorio = [[-31.546, -68.576], [-31.546, -68.574], [-31.548, -68.574], [-31.548, -68.576]]
+  const centro = centroDeAnillos([territorio])
+  const r = rumbo(yo, centro)
+  assert.ok(r > 170 && r < 190, `rumbo ${r}`)
+  assert.deepEqual(flechaDeRumbo(r), { flecha: '↓', hacia: 'el sur' })
+  assert.deepEqual(flechaDeRumbo(45), { flecha: '↗', hacia: 'el noreste' })
+  assert.deepEqual(flechaDeRumbo(-90), { flecha: '←', hacia: 'el oeste' })
+  const v = describirUbicacion(
+    { fase: 'ubicada', lectura: { lat: yo[0], lng: yo[1], precision: 8 } },
+    { distancia: 650, plataforma: 'android', rumboAlTerritorio: r },
+  )
+  assert.equal(v.clase, 'fuera')
+  assert.equal(v.signo, '↓')
+  assert.equal(v.detalle, 'Queda hacia el sur ↓.')
+})
+
+test('C y B: con el punto fuera de la vista se avisa y se señala hacia dónde quedó', () => {
+  const ubicada = { fase: 'ubicada', lectura: { lat: 0, lng: 0, precision: 8 } }
+  const visto = describirUbicacion(ubicada, { distancia: 0, plataforma: 'android', rumboAlPunto: null })
+  assert.equal(visto.signo, undefined)
+  assert.equal(visto.detalle, undefined)
+  const perdido = describirUbicacion(ubicada, { distancia: 0, plataforma: 'android', rumboAlPunto: 135 })
+  assert.equal(perdido.titulo, 'Estás acá (±8 m)')
+  assert.equal(perdido.signo, '↘')
+  assert.equal(perdido.detalle, 'Tu punto quedó fuera de la vista, hacia el sureste ↘. Tocá «Dónde estoy» para verlo.')
+  // Sin lectura no hay punto que buscar.
+  assert.equal(describirUbicacion({ fase: 'buscando', lectura: null }, { distancia: null, plataforma: 'otra', rumboAlPunto: 90 }).signo, undefined)
+})
+
+test('A: «Estás acá» no tapa el punto: el mapa se corre lo justo', () => {
+  // El cartel de A: 257×51 px arriba a la derecha; el punto en y = 207 → adentro.
+  const cartel = { izquierda: 108, arriba: 164, derecha: 365, abajo: 215 }
+  const punto = { x: 300, y: 207 }
+  const mover = corrimientoParaDestapar(punto, cartel)
+  assert.ok(mover)
+  const nuevo = { x: punto.x - mover[0], y: punto.y - mover[1] }
+  assert.equal(corrimientoParaDestapar(nuevo, cartel), null, 'después de correrlo ya no lo tapa')
+  assert.deepEqual(mover, [0, -28], 'abajo del cartel es lo más corto')
+  assert.equal(corrimientoParaDestapar({ x: 40, y: 300 }, cartel), null)
+})
+
+test('C: el punto bajo la barra o fuera de la pantalla no está «a la vista»', () => {
+  const visible = { izquierda: 0, arriba: 0, derecha: 351, abajo: 273 }
+  assert.equal(puntoALaVista({ x: 200, y: 150 }, visible), true)
+  assert.equal(puntoALaVista({ x: 200, y: 315 }, visible), false, 'debajo de la barra')
+  assert.equal(puntoALaVista({ x: -30, y: 150 }, visible), false)
+})
+
+test('A: el cartel de permiso negado entra en el mapa de la pestaña con «Muy grande» (375×812)', () => {
+  // Mapa de 340 px; cartel de ~236 px de texto útil a 20,8 px (≈ 22 letras
+  // por renglón de 27 px), debajo del botón de 56 px. Antes: 8 renglones de
+  // pasos de Android y 135 px cortados.
+  const ALTO_MAPA = 340, RENGLON = 27, LETRAS = 22
+  const alto = (texto) => Math.ceil(texto.length / LETRAS) * RENGLON
+  for (const plataforma of ['iphone', 'android', 'otra']) {
+    const v = describirUbicacion({ fase: 'negada', lectura: null }, { distancia: null, plataforma })
+    assert.ok(v.detalle.length <= 115, `${plataforma}: ${v.detalle.length} letras`)
+    const total = 10 + 56 + 8 + 20 + alto(v.titulo) + 6 + alto(v.detalle) + 10
+    assert.ok(total <= ALTO_MAPA, `${plataforma}: ${total} px`)
+  }
 })

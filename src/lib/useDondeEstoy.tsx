@@ -28,14 +28,19 @@ import { createPortal } from 'react-dom'
 import L from 'leaflet'
 import {
   anillosDeFormas,
+  centroDeAnillos,
   claseDeLectura,
+  corrimientoParaDestapar,
   crearUbicacion,
   describirUbicacion,
   distanciaAlTerritorio,
   encuadreAlUbicar,
   plataformaDe,
+  puntoALaVista,
+  rumbo,
   type Anillo,
   type Lectura,
+  type Rect,
 } from './ubicacion'
 import { seFueDelTerritorio, type Caja } from './encuadreMapa'
 import { PanelDondeEstoy } from '../components/DondeEstoyPanel'
@@ -54,9 +59,9 @@ function entornoDelNavegador() {
   }
 }
 
-function crearCaja() {
+function crearCaja(posicion: 'arriba' | 'abajo') {
   const caja = document.createElement('div')
-  caja.className = 'dondeEstoy'
+  caja.className = posicion === 'abajo' ? 'dondeEstoy abajo' : 'dondeEstoy'
   // Lo que se toca en el control no llega al mapa: ni marca una manzana ni
   // empieza el dibujo con el dedo del conductor.
   L.DomEvent.disableClickPropagation(caja)
@@ -74,11 +79,32 @@ const limitesDe = (anillos: ReadonlyArray<Anillo>) =>
 
 const aCaja = (b: L.LatLngBounds): Caja => ({ sur: b.getSouth(), oeste: b.getWest(), norte: b.getNorth(), este: b.getEast() })
 
+/**
+ * Lo que de verdad se ve del mapa, en sus píxeles: sin lo que queda fuera de
+ * la pantalla ni lo que tapa una barra de marcado fija o pegada abajo (C: con
+ * 1,2 km el punto quedaba debajo de la barra y nada lo decía).
+ */
+function parteVisible(mapa: L.Map): Rect {
+  const caja = mapa.getContainer().getBoundingClientRect()
+  let abajoPantalla = typeof window === 'undefined' ? caja.bottom : window.innerHeight
+  for (const barra of document.querySelectorAll<HTMLElement>('.barraMarcado')) {
+    const r = barra.getBoundingClientRect()
+    if (r.height && r.top > caja.top && r.top < abajoPantalla) abajoPantalla = r.top
+  }
+  return {
+    izquierda: 0,
+    arriba: Math.max(0, -caja.top),
+    derecha: caja.width,
+    abajo: Math.min(caja.height, abajoPantalla - caja.top),
+  }
+}
+
 export function useDondeEstoy({
   activo,
   formas,
   fijo = false,
   alVolver,
+  posicion = 'arriba',
 }: {
   /** El mapa está a la vista. Cuando deja de estarlo se corta el GPS. */
   activo: boolean
@@ -88,10 +114,15 @@ export function useDondeEstoy({
   fijo?: boolean
   /** Qué hace «Volver al territorio» si el mapa tiene su propio encuadre. */
   alVolver?: () => void
+  /**
+   * «abajo»: el botón y el cartel van abajo a la derecha, al alcance del
+   * pulgar (el mapa grande, que tiene la barra debajo y no encima).
+   */
+  posicion?: 'arriba' | 'abajo'
 }) {
   const [ubicacion] = useState(() => crearUbicacion(entornoDelNavegador()))
   const estado = useSyncExternalStore(ubicacion.suscribir, ubicacion.estado, ubicacion.estado)
-  const [caja] = useState(() => (typeof document === 'undefined' ? null : crearCaja()))
+  const [caja] = useState(() => (typeof document === 'undefined' ? null : crearCaja(posicion)))
   const [plataforma] = useState(() =>
     typeof navigator === 'undefined' ? 'otra' : plataformaDe(navigator.userAgent, navigator.maxTouchPoints),
   )
@@ -105,6 +136,22 @@ export function useDondeEstoy({
   const alVolverRef = useRef(alVolver)
   // La vista se fue del territorio (arrastre, «−» o «Dónde estoy» lejos).
   const [lejos, setLejos] = useState(false)
+  // Tu punto quedó fuera de lo que se ve: hacia dónde está (grados), o null.
+  const [rumboAlPunto, setRumboAlPunto] = useState<number | null>(null)
+
+  const mirarElPunto = useCallback(() => {
+    const mapa = mapaRef.current
+    const { fase, lectura } = ubicacion.estado()
+    if (!mapa || !lectura || fase !== 'ubicada') { setRumboAlPunto(null); return }
+    try {
+      const donde = L.latLng(lectura.lat, lectura.lng)
+      if (puntoALaVista(mapa.latLngToContainerPoint(donde), parteVisible(mapa))) { setRumboAlPunto(null); return }
+      const centro = mapa.getCenter()
+      setRumboAlPunto(Math.round(rumbo([centro.lat, centro.lng], [lectura.lat, lectura.lng])))
+    } catch {
+      setRumboAlPunto(null)
+    }
+  }, [ubicacion])
 
   useEffect(() => {
     alVolverRef.current = alVolver
@@ -130,7 +177,32 @@ export function useDondeEstoy({
   const distancia = estado.lectura
     ? distanciaAlTerritorio([estado.lectura.lat, estado.lectura.lng], anillos)
     : null
-  const vista = describirUbicacion(estado, { distancia, plataforma })
+  const centroTerritorio = useMemo(() => centroDeAnillos(anillos), [anillos])
+  const rumboAlTerritorio = estado.lectura && centroTerritorio
+    ? rumbo([estado.lectura.lat, estado.lectura.lng], centroTerritorio)
+    : null
+  const vista = describirUbicacion(estado, { distancia, plataforma, rumboAlTerritorio, rumboAlPunto })
+
+  // «Estás acá» no puede tapar el punto (A): si lo tapa, el mapa se corre lo
+  // justo para que se vea. Un mapa fijo no se mueve.
+  const destapar = useCallback((donde: L.LatLng) => {
+    const mapa = mapaRef.current
+    const cartel = caja?.querySelector<HTMLElement>('.dondeEstoyEstado')
+    if (!mapa || fijo || !cartel || !cartel.textContent) return
+    try {
+      const marco = mapa.getContainer().getBoundingClientRect()
+      const r = cartel.getBoundingClientRect()
+      const mover = corrimientoParaDestapar(mapa.latLngToContainerPoint(donde), {
+        izquierda: r.left - marco.left,
+        arriba: r.top - marco.top,
+        derecha: r.right - marco.left,
+        abajo: r.bottom - marco.top,
+      })
+      if (mover) mapa.panBy(mover, { animate: false })
+    } catch {
+      // Un mapa sin tamaño todavía no tiene vista.
+    }
+  }, [caja, fijo])
 
   const pintar = useCallback(() => {
     const mapa = mapaRef.current
@@ -148,6 +220,7 @@ export function useDondeEstoy({
     if (capasRef.current) {
       capasRef.current.punto.setLatLng(donde)
       capasRef.current.precision.setLatLng(donde).setRadius(lectura.precision)
+      destapar(donde)
       return
     }
     // Radio en metros: a cualquier zoom el círculo dice cuánto puede errar.
@@ -173,7 +246,8 @@ export function useDondeEstoy({
       fillOpacity: 1,
     }).addTo(mapa)
     capasRef.current = { punto, precision }
-  }, [ubicacion])
+    destapar(donde)
+  }, [ubicacion, destapar])
 
   const encuadrar = useCallback(
     (lectura: Lectura) => {
@@ -211,7 +285,8 @@ export function useDondeEstoy({
       encuadrar(estado.lectura)
     }
     pintar()
-  }, [estado, encuadrar, pintar])
+    mirarElPunto()
+  }, [estado, encuadrar, pintar, mirarElPunto])
 
   useEffect(() => {
     if (!activo) ubicacion.detener()
@@ -243,11 +318,23 @@ export function useDondeEstoy({
       }
       if (caja) {
         const Control = L.Control.extend({ onAdd: () => caja, onRemove: () => {} })
-        new Control({ position: 'topright' }).addTo(mapa)
+        new Control({ position: posicion === 'abajo' ? 'bottomright' : 'topright' }).addTo(mapa)
       }
+      // El cartel nunca más alto que el mapa: si no entra, se desliza adentro
+      // (con «Muy grande» el de permiso negado se cortaba 135 px, A).
+      const medir = () => {
+        if (!caja) return
+        const alto = mapa.getSize().y
+        caja.style.maxHeight = alto > 40 ? `${alto - 20}px` : ''
+      }
+      medir()
       mapa.on('moveend zoomend', mirarSiSeFue)
+      mapa.on('moveend zoomend resize', mirarElPunto)
+      mapa.on('resize', medir)
       mapa.once('unload', () => {
         mapa.off('moveend zoomend', mirarSiSeFue)
+        mapa.off('moveend zoomend resize', mirarElPunto)
+        mapa.off('resize', medir)
         if (mapaRef.current !== mapa) return
         mapaRef.current = null
         capasRef.current = null
@@ -255,7 +342,7 @@ export function useDondeEstoy({
       pintar()
       mirarSiSeFue()
     },
-    [caja, pintar, mirarSiSeFue],
+    [caja, pintar, mirarSiSeFue, mirarElPunto, posicion],
   )
 
   const control = caja

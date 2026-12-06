@@ -297,6 +297,61 @@ export function distanciaAlTerritorio(punto: Punto, anillos: ReadonlyArray<Anill
   return mejor
 }
 
+/** El centro del territorio (promedio de los vértices), en `[lat, lng]`. */
+export function centroDeAnillos(anillos: ReadonlyArray<Anillo>): Punto | null {
+  let lat = 0, lng = 0, n = 0
+  for (const anillo of anillos) for (const [la, ln] of anillo) { lat += la; lng += ln; n++ }
+  return n ? [lat / n, lng / n] : null
+}
+
+/** Rumbo de brújula de `desde` a `hacia` (0 = norte, 90 = este), en grados. */
+export function rumbo(desde: Punto, hacia: Punto): number {
+  const [este, norte] = aMetros(hacia, desde)
+  return ((Math.atan2(este, norte) * 180) / Math.PI + 360) % 360
+}
+
+const ROSA = [
+  ['↑', 'el norte'], ['↗', 'el noreste'], ['→', 'el este'], ['↘', 'el sureste'],
+  ['↓', 'el sur'], ['↙', 'el suroeste'], ['←', 'el oeste'], ['↖', 'el noroeste'],
+] as const
+
+/**
+ * La flecha que apunta de verdad, con palabras (el signo solo no alcanza).
+ * Antes la flecha de «fuera» era siempre «↗» (ronda «después», B y C).
+ */
+export function flechaDeRumbo(grados: number): { flecha: string; hacia: string } {
+  const i = Math.round((((grados % 360) + 360) % 360) / 45) % 8
+  return { flecha: ROSA[i][0], hacia: ROSA[i][1] }
+}
+
+/** Un rectángulo en píxeles del mapa. */
+export type Rect = { izquierda: number; arriba: number; derecha: number; abajo: number }
+
+/**
+ * Cuánto mover el mapa (para `panBy`) para que el punto no quede debajo del
+ * cartel de «Dónde estoy» (ronda «después», A: «Estás acá» tapaba el punto).
+ * Lo corre lo menos posible: a la izquierda del cartel o abajo. `null` si no
+ * lo tapa.
+ */
+export function corrimientoParaDestapar(
+  punto: { x: number; y: number },
+  tapa: Rect,
+  margen = 20,
+): [number, number] | null {
+  const dentro = punto.x > tapa.izquierda - margen && punto.x < tapa.derecha + margen &&
+    punto.y > tapa.arriba - margen && punto.y < tapa.abajo + margen
+  if (!dentro) return null
+  const aLaIzquierda = punto.x - (tapa.izquierda - margen)
+  const abajo = punto.y - (tapa.abajo + margen)
+  return Math.abs(aLaIzquierda) <= Math.abs(abajo) ? [aLaIzquierda, 0] : [0, abajo]
+}
+
+/** ¿El punto se ve? (adentro de lo visible del mapa, con un margen). */
+export function puntoALaVista(punto: { x: number; y: number }, visible: Rect, margen = 8): boolean {
+  return punto.x >= visible.izquierda + margen && punto.x <= visible.derecha - margen &&
+    punto.y >= visible.arriba + margen && punto.y <= visible.abajo - margen
+}
+
 /**
  * Los anillos de las manzanas, dados como vienen de la base (GeoJSON, en
  * `[lng, lat]`), pasados a `[lat, lng]`. Acepta Polygon y MultiPolygon y
@@ -362,16 +417,20 @@ export type VistaUbicacion = {
   /** Una línea, siempre con palabras: el color nunca va solo. */
   titulo: string
   detalle?: string
+  /** El signo del cartel cuando depende del lugar (una flecha que apunta). */
+  signo?: string
   /** Ofrecer «Volver al territorio». */
   volver: boolean
 }
 
+// Cortos a propósito: con «Muy grande» en 375×812 el cartel largo se cortaba
+// 135 px dentro del mapa de la pestaña (ronda «después», A).
 const PERMISO: Record<Plataforma, string> = {
   iphone:
-    'En el iPhone: Ajustes > Privacidad y seguridad > Localización. Prendela y, en «Sitios web de Safari», elegí «Al usar la app». Después tocá Reintentar.',
+    'Ajustes > Privacidad y seguridad > Localización: prendela y, en Safari, «Al usar la app». Después, Reintentar.',
   android:
-    'En Android: Ajustes > Ubicación, prendela. Después Ajustes > Aplicaciones > Chrome > Permisos > Ubicación > «Permitir solo con la app en uso». Volvé y tocá Reintentar.',
-  otra: 'Permití la ubicación para esta página en los ajustes del navegador y tocá Reintentar.',
+    'Ajustes > Ubicación: prendela. En Chrome, ⋮ > Configuración > Ubicación: permitila. Después, Reintentar.',
+  otra: 'Permití la ubicación en los ajustes del navegador. Después, Reintentar.',
 }
 
 /** Clasifica una lectura: acá, señal débil o fuera del territorio. */
@@ -383,7 +442,29 @@ export function claseDeLectura(lectura: Lectura, distancia: number | null): 'aca
 
 export function describirUbicacion(
   estado: EstadoUbicacion,
-  contexto: { distancia: number | null; plataforma: Plataforma },
+  contexto: {
+    distancia: number | null
+    plataforma: Plataforma
+    /** Hacia dónde queda el territorio desde vos (grados), para «fuera». */
+    rumboAlTerritorio?: number | null
+    /** Si tu punto quedó fuera de lo que se ve: hacia dónde está (grados). */
+    rumboAlPunto?: number | null
+  },
+): VistaUbicacion {
+  const vista = describirSinPunto(estado, contexto)
+  // El punto se fue de la pantalla (o quedó bajo la barra): se dice y se
+  // señala hacia dónde, en lugar de dejarlo perdido sin aviso (C y B).
+  if (estado.fase === 'ubicada' && contexto.rumboAlPunto != null) {
+    const { flecha, hacia } = flechaDeRumbo(contexto.rumboAlPunto)
+    const aviso = `Tu punto quedó fuera de la vista, hacia ${hacia} ${flecha}. Tocá «Dónde estoy» para verlo.`
+    return { ...vista, signo: flecha, detalle: vista.detalle ? `${vista.detalle} ${aviso}` : aviso }
+  }
+  return vista
+}
+
+function describirSinPunto(
+  estado: EstadoUbicacion,
+  contexto: { distancia: number | null; plataforma: Plataforma; rumboAlTerritorio?: number | null },
 ): VistaUbicacion {
   const base = { boton: 'Dónde estoy' as const, volver: false }
   switch (estado.fase) {
@@ -426,12 +507,17 @@ export function describirUbicacion(
       const clase = claseDeLectura(lectura, contexto.distancia)
       const precision = textoPrecision(lectura.precision)
       if (clase === 'fuera') {
+        const debil = lectura.precision > PRECISION_DEBIL_M ? `Señal de GPS débil (${precision}).` : ''
+        // La flecha apunta de verdad hacia el territorio (antes era «↗» fija).
+        const hacia = contexto.rumboAlTerritorio != null ? flechaDeRumbo(contexto.rumboAlTerritorio) : null
+        const camino = hacia ? `Queda hacia ${hacia.hacia} ${hacia.flecha}.` : ''
         return {
           ...base,
           clase,
           volver: true,
           titulo: `Estás a ${textoDistancia(contexto.distancia!)} del territorio`,
-          detalle: lectura.precision > PRECISION_DEBIL_M ? `Señal de GPS débil (${precision}).` : undefined,
+          signo: hacia?.flecha,
+          detalle: [camino, debil].filter(Boolean).join(' ') || undefined,
         }
       }
       if (clase === 'debil') {
