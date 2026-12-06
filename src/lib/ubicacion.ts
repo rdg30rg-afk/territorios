@@ -93,6 +93,12 @@ export function crearUbicacion(entorno: EntornoUbicacion): Ubicacion {
 
   let actual: EstadoUbicacion = APAGADA
   let idVigilancia: number | null = null
+  // Qué seguimiento es el vigente (0: ninguno). Va aparte del id porque el
+  // navegador puede responder ANTES de que `watchPosition` devuelva el id:
+  // usar `id` adentro del callback daba «Cannot access 'id' before
+  // initialization» (ronda «después», B y C, con reportes en producción).
+  let turno = 0
+  let turnos = 0
   let reloj: unknown = null
   // La persona la prendió y la pantalla se ocultó: al volver se retoma.
   let pausadaPorOcultar = false
@@ -114,18 +120,21 @@ export function crearUbicacion(entorno: EntornoUbicacion): Ubicacion {
     cortarReloj()
     if (idVigilancia !== null && geo) geo.clearWatch(idVigilancia)
     idVigilancia = null
+    turno = 0
   }
 
   const vigilar = () => {
-    if (!geo || idVigilancia !== null || destruida) return
+    if (!geo || turno !== 0 || destruida) return
     cortarReloj()
+    const miTurno = ++turnos
+    turno = miTurno
     reloj = programar(() => {
       reloj = null
-      if (!actual.lectura && idVigilancia !== null) poner({ fase: 'sin-senal', lectura: null })
+      if (!actual.lectura && turno === miTurno) poner({ fase: 'sin-senal', lectura: null })
     }, ESPERA_MAXIMA_MS)
     const id = geo.watchPosition(
       (p) => {
-        if (idVigilancia !== id) return
+        if (turno !== miTurno) return
         cortarReloj()
         const { latitude: lat, longitude: lng, accuracy } = p.coords
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
@@ -135,7 +144,7 @@ export function crearUbicacion(entorno: EntornoUbicacion): Ubicacion {
         })
       },
       (e) => {
-        if (idVigilancia !== id) return
+        if (turno !== miTurno) return
         if (e.code === 1) {
           // Sin permiso no tiene sentido seguir escuchando, y volver a
           // preguntar solo está prohibido: espera otro toque.
@@ -152,13 +161,15 @@ export function crearUbicacion(entorno: EntornoUbicacion): Ubicacion {
       },
       OPCIONES_GPS,
     )
-    idVigilancia = id
+    // Si la respuesta inmediata ya lo cortó («sin permiso»), se suelta acá.
+    if (turno === miTurno) idVigilancia = id
+    else geo.clearWatch(id)
   }
 
   const alCambiarVisibilidad = () => {
     if (destruida || !doc) return
     if (doc.visibilityState !== 'visible') {
-      if (idVigilancia !== null) {
+      if (turno !== 0) {
         pausadaPorOcultar = true
         cortarVigilancia()
       }
@@ -202,7 +213,7 @@ export function crearUbicacion(entorno: EntornoUbicacion): Ubicacion {
       }
       pausadaPorOcultar = false
       escucharPantalla(true)
-      if (idVigilancia !== null) {
+      if (turno !== 0) {
         // Ya está escuchando. Solo «Reintentar» después de no encontrar
         // señal vuelve a empezar; si no, el toque es para centrar y lo
         // resuelve quien dibuja.
@@ -231,7 +242,7 @@ export function crearUbicacion(entorno: EntornoUbicacion): Ubicacion {
       escuchadores.add(escuchador)
       return () => escuchadores.delete(escuchador)
     },
-    vigilando: () => idVigilancia !== null,
+    vigilando: () => turno !== 0,
   }
 }
 

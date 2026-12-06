@@ -293,3 +293,39 @@ test('primer toque: centra en vos; lejos o en el mapa fijo, encuadra territorio 
   assert.equal(encuadreAlUbicar('fuera', false), 'incluir')
   assert.equal(encuadreAlUbicar('aca', true), 'incluir')
 })
+
+// Ronda «después» (B, C): si el navegador responde ADENTRO de watchPosition
+// (antes de devolver el id), el callback usaba `id` sin iniciar: «Cannot
+// access 'id' before initialization», «Buscando…» para siempre y un reporte
+// de error en producción.
+test('una respuesta en el mismo instante que watchPosition no rompe y ubica', () => {
+  let cortes = 0
+  const geo = {
+    watchPosition(ok) {
+      ok({ coords: { latitude: -31.54, longitude: -68.57, accuracy: 8 } })
+      return 7
+    },
+    clearWatch() { cortes++ },
+  }
+  const reloj = relojFalso()
+  const u = crearUbicacion({ geo, programar: reloj.programar, cancelar: reloj.cancelar })
+  assert.doesNotThrow(() => u.pedir())
+  assert.equal(u.estado().fase, 'ubicada')
+  assert.equal(u.vigilando(), true)
+  assert.equal(reloj.pendientes.size, 0, 'el reloj de «sin señal» se cortó')
+  u.detener()
+  assert.equal(cortes, 1, 'al cerrar se corta el seguimiento del id devuelto')
+})
+
+test('un «sin permiso» en el mismo instante suelta el seguimiento que acaba de crearse', () => {
+  const cortados = []
+  const geo = {
+    watchPosition(_ok, mal) { mal({ code: 1 }); return 9 },
+    clearWatch(id) { cortados.push(id) },
+  }
+  const u = crearUbicacion({ geo })
+  assert.doesNotThrow(() => u.pedir())
+  assert.equal(u.estado().fase, 'negada')
+  assert.equal(u.vigilando(), false)
+  assert.deepEqual(cortados, [9])
+})
