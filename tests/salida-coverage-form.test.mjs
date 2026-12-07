@@ -11,6 +11,7 @@ import * as marcadoFacil from '../src/lib/marcadoFacil.ts'
 import * as trazoCuadra from '../src/lib/trazoCuadra.ts'
 import * as bordeCuadra from '../src/lib/bordeCuadra.ts'
 import * as encuadreMapa from '../src/lib/encuadreMapa.ts'
+import * as ubicarLetras from '../src/lib/ubicarLetras.ts'
 import * as toqueCuadra from '../src/lib/toqueCuadra.ts'
 import * as estiloTrazo from '../src/lib/estiloTrazo.ts'
 import * as blindajeToques from '../src/lib/blindajeToques.ts'
@@ -277,6 +278,7 @@ function harness({
       if (name.endsWith('trazoCuadra')) return trazoCuadra
       if (name.endsWith('bordeCuadra')) return bordeCuadra
       if (name.endsWith('encuadreMapa')) return encuadreMapa
+      if (name.endsWith('ubicarLetras')) return ubicarLetras
       // El cuidador de verdad escucha el tamaño de la caja (ResizeObserver):
       // acá alcanza con que encuadre cuando se lo piden.
       if (name.endsWith('cuidarEncuadre')) return {

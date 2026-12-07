@@ -16,6 +16,7 @@ import { elegirManzana } from '../lib/elegirCuadra'
 import { trazoCuadra } from '../lib/trazoCuadra'
 import { ladoSobreElBorde } from '../lib/bordeCuadra'
 import { ENCUADRE_CON_FRANJA } from '../lib/encuadreMapa'
+import { ubicarLetras, type ManzanaEnPantalla } from '../lib/ubicarLetras'
 import { elegirCuadraDelLado, preguntaToqueDudoso } from '../lib/toqueCuadra'
 import { dibujarTrazo, estadoDelTrazo, estiloMarco, prepararTrazos, RELLENO_AL_MARCAR } from '../lib/estiloTrazo'
 import { DURACION_DESHACER_MS, DURACION_DESHECHA_MS, TEXTO_DESHECHO, type Alcance, type MarcaReciente } from '../lib/deshacerMarca'
@@ -81,6 +82,21 @@ const COLOR_ELEGIDA: Record<CoverageState, string> = {
   revisitar: '#1d4f8f',
   no_accesible: '#8a2b2b',
   sin_dato: '#6a6e77',
+}
+
+/** Cuánto mide el círculo de la letra de una manzana: 28 px en el teléfono y
+ *  34 en pantalla ancha (ver `.recorrido-mapa-etiqueta`), y crece con la
+ *  letra «Grande» y «Muy grande». */
+function diametroDeLaLetra(elemento: HTMLElement | null): number {
+  try {
+    const angosto = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 719px)').matches)
+    const paso = elemento && typeof getComputedStyle === 'function'
+      ? Number.parseFloat(getComputedStyle(elemento).getPropertyValue('--step')) || 1
+      : 1
+    return angosto ? Math.max(28, 16 * paso + 11) : Math.max(34, 16 * paso + 16)
+  } catch {
+    return 28
+  }
 }
 
 function polygonPoints(geometry: unknown): LatLngTuple[] | null {
@@ -163,6 +179,9 @@ export function SalidaCoverageForm({
   // «¿La D o la E?»: el toque cayó entre dos manzanas. Se contesta en la barra.
   const [duda, setDuda] = useState<{ etiquetas: string[]; opciones: Array<{ etiqueta: string; side: Side }> } | null>(null)
   const [mapa, setMapa] = useState<L.Map | null>(null)
+  // Al cambiar el zoom se vuelve a pintar: las letras que se pisan se corren
+  // según cuánto lugar hay en pantalla, y eso cambia con cada nivel.
+  const [zoomPintado, setZoomPintado] = useState(0)
   const running = useRef(false)
   const queueRef = useRef(queue)
   queueRef.current = queue
@@ -483,6 +502,7 @@ export function SalidaCoverageForm({
     cuidado.current = cuidarEncuadre(map, () => limites)
     cuidado.current.encuadrar()
     alTocarElMapa(map, (event: L.LeafletMouseEvent) => tocarRef.current(map, event.containerPoint))
+    map.on('zoomend', () => setZoomPintado(map.getZoom()))
     setMapa(map)
     // Con letra «Muy grande» o en un teléfono bajo no entran el mapa y la
     // barra (visto a 375×667 con «Muy grande»: «Continuar» quedaba fuera de
@@ -520,6 +540,15 @@ export function SalidaCoverageForm({
     // reja gruesa (dos rayas por calle). Los otros estados sí llevan su raya:
     // es lo único que dice «revisitar» o «no se pudo».
     const deManzanaEntera = new Set<string>()
+    // En un teléfono las manzanas finas dejaban los círculos de las letras
+    // encimados (7 pares en el territorio 14 a 375 px). Las que se pisan se
+    // corren a lo largo de su manzana; las demás quedan en el centro.
+    const enPantalla: ManzanaEnPantalla[] = []
+    for (const block of blocks) {
+      const points = polygonPoints(block.geometry_geojson)
+      if (points) enPantalla.push({ id: block.id, anillo: points.map(([lat, lng]) => mapa.latLngToContainerPoint(L.latLng(lat, lng))) })
+    }
+    const corrimientos = ubicarLetras(enPantalla, diametroDeLaLetra(mapElement.current))
     for (const block of blocks) {
       const points = polygonPoints(block.geometry_geojson)
       if (!points) continue
@@ -541,6 +570,7 @@ export function SalidaCoverageForm({
         permanent: true,
         direction: 'center',
         className: 'recorrido-mapa-etiqueta',
+        offset: L.point(corrimientos.get(block.id)?.dx ?? 0, corrimientos.get(block.id)?.dy ?? 0),
       })
     }
     // Mismo trazo que el publicador: una sola línea por lado, sobre el borde,
@@ -559,7 +589,7 @@ export function SalidaCoverageForm({
       else if (queued) dibujarTrazo(L, layer, borde, { estado: estadoDelTrazo(queued), color: '#8a5b16', extra: 1 }, zoom, lat)
       else dibujarTrazo(L, layer, borde, { estado: informado }, zoom, lat)
     }
-  }, [mapa, blocks, sides, sidesByBlock, bordes, borrador, pendingState, current, mode])
+  }, [mapa, blocks, sides, sidesByBlock, bordes, borrador, pendingState, current, mode, zoomPintado])
 
   if (!allowed) return null
 
