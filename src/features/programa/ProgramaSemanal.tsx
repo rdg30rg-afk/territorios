@@ -1724,10 +1724,15 @@ export function ProgramaSemanal({
       <div className="prog-grilla">
         {semanas.map((semana) => (
           <div key={semana.clave} className="prog-semana">
-            <div className="prog-semana-rotulo">
-              <strong>{semana.rotulo}</strong>
-              <span>{salidasEnLaSemana(semana)} en la agenda</span>
-            </div>
+            {/* Con una sola semana el rótulo repetía lo que ya dice «Período»
+                justo arriba («Esta semana · 7 dic – 13 dic»). Solo hace falta
+                para separar las semanas cuando el período trae varias. */}
+            {semanas.length > 1 ? (
+              <div className="prog-semana-rotulo">
+                <strong>{semana.rotulo}</strong>
+                <span>{salidasEnLaSemana(semana)} en la agenda</span>
+              </div>
+            ) : null}
             <div className="prog-grilla-cab" aria-hidden="true">
               <span>Tildar</span>
               <span>Territorio</span>
