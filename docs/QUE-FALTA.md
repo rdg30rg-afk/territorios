@@ -228,6 +228,7 @@ los corre juntos sobre las 605 manzanas y falla si se separan.
 
 ## 2. Decisiones ya tomadas — no volver a discutirlas
 
+- **Puntos de encuentro (7/12, preparado y SIN aplicar):** propuesta en `docs/puntos-encuentro-2026-12/` (no va a la rama: trae nombres de familias) y carga en `scripts/puntos-encuentro/`. Medido contra las manzanas vigentes (el contorno guardado de 53 territorios está viejo): 60 puntos se quedan, 94 pasan de territorio, 34 se juntan y quedan inactivos, 11 nuevos sin comprobar en la calle, 2 para revisar. Ensayo en base descartable: pasa, no toca salidas, la segunda corrida no cambia nada. Falta el sí del dueño y la copia completa antes de aplicar. Sabido: las salidas viejas guardan el código viejo en texto y «cómo llegar» busca por código; la agenda de Salidas no filtra puntos inactivos.
 - **El menú de la barra lateral queda como está.** Propuse colapsar de diez
   destinos a cinco (al estilo del panel de Estracom) y Mateo dijo que no: el menú
   está bien, el trabajo es adentro de cada pantalla.

@@ -1,0 +1,1963 @@
+[
+ {
+  "accion": "pasa",
+  "id": "8514ef10-b557-4408-9644-2a6a3a8fdda4",
+  "territory_id": "4301901c-e6a5-46be-9848-618d6aa65cc6",
+  "codigo": "1.1",
+  "orden": 1,
+  "codigo_viejo": "66.1",
+  "orden_viejo": 1,
+  "territory_viejo": "03d953c9-7312-4fbc-a294-358acfc7a2e9"
+ },
+ {
+  "accion": "une",
+  "id": "84e298f4-8e39-41cb-b147-0a9b5d7aae41",
+  "unido_a_codigo": "1.1",
+  "unido_a_id": "8514ef10-b557-4408-9644-2a6a3a8fdda4",
+  "codigo_viejo": "64.2",
+  "orden_viejo": 2,
+  "territory_viejo": "f7b5a333-fc98-40c8-a660-b69f26b6b254"
+ },
+ {
+  "accion": "une",
+  "id": "cfff4ee5-57dc-4fb1-9ed3-c22c454cb9f3",
+  "unido_a_codigo": "1.1",
+  "unido_a_id": "8514ef10-b557-4408-9644-2a6a3a8fdda4",
+  "codigo_viejo": "68.4",
+  "orden_viejo": 4,
+  "territory_viejo": "833bbdc7-6775-49ca-bbf1-22a63bf6c65e"
+ },
+ {
+  "accion": "pasa",
+  "id": "f6704a28-3331-4df3-a1ff-c661e34b0ee1",
+  "territory_id": "4301901c-e6a5-46be-9848-618d6aa65cc6",
+  "codigo": "1.2",
+  "orden": 2,
+  "codigo_viejo": "68.3",
+  "orden_viejo": 3,
+  "territory_viejo": "833bbdc7-6775-49ca-bbf1-22a63bf6c65e"
+ },
+ {
+  "accion": "pasa",
+  "id": "2d1fafd2-18aa-4936-9289-ed339ecf5441",
+  "territory_id": "e4949dad-5226-491b-a97b-9dd2699ca97a",
+  "codigo": "2.1",
+  "orden": 1,
+  "codigo_viejo": "64.1",
+  "orden_viejo": 1,
+  "territory_viejo": "f7b5a333-fc98-40c8-a660-b69f26b6b254"
+ },
+ {
+  "accion": "pasa",
+  "id": "0ae919ac-fb88-4dd7-9c84-d4e9db003967",
+  "territory_id": "e4949dad-5226-491b-a97b-9dd2699ca97a",
+  "codigo": "2.2",
+  "orden": 2,
+  "codigo_viejo": "68.1",
+  "orden_viejo": 1,
+  "territory_viejo": "833bbdc7-6775-49ca-bbf1-22a63bf6c65e"
+ },
+ {
+  "accion": "pasa",
+  "id": "a20afd7f-4f85-4551-821d-67781f7d79e9",
+  "territory_id": "e4949dad-5226-491b-a97b-9dd2699ca97a",
+  "codigo": "2.3",
+  "orden": 3,
+  "codigo_viejo": "64.3",
+  "orden_viejo": 3,
+  "territory_viejo": "f7b5a333-fc98-40c8-a660-b69f26b6b254"
+ },
+ {
+  "accion": "pasa",
+  "id": "1a6dd927-9672-41fb-85ac-745d8192a52d",
+  "territory_id": "dca88eb8-3de9-4ebf-8889-6bcedeb9d02f",
+  "codigo": "3.1",
+  "orden": 1,
+  "codigo_viejo": "66.3",
+  "orden_viejo": 3,
+  "territory_viejo": "03d953c9-7312-4fbc-a294-358acfc7a2e9"
+ },
+ {
+  "accion": "pasa",
+  "id": "1868d33c-fd6a-409c-8446-f3e2dee88ef5",
+  "territory_id": "302b65f0-d767-4b8b-813f-09dd0a932f6c",
+  "codigo": "4.1",
+  "orden": 1,
+  "codigo_viejo": "67.3",
+  "orden_viejo": 3,
+  "territory_viejo": "a2f31b06-fcf6-4e10-836f-7f5a8c21cc6a"
+ },
+ {
+  "accion": "pasa",
+  "id": "503e030c-21d1-44eb-9076-c6ab3f42689c",
+  "territory_id": "302b65f0-d767-4b8b-813f-09dd0a932f6c",
+  "codigo": "4.2",
+  "orden": 2,
+  "codigo_viejo": "67.2",
+  "orden_viejo": 2,
+  "territory_viejo": "a2f31b06-fcf6-4e10-836f-7f5a8c21cc6a"
+ },
+ {
+  "accion": "une",
+  "id": "932b68b2-b3c3-43cd-b3c8-92ddde9bff6f",
+  "unido_a_codigo": "4.2",
+  "unido_a_id": "503e030c-21d1-44eb-9076-c6ab3f42689c",
+  "codigo_viejo": "68.2",
+  "orden_viejo": 2,
+  "territory_viejo": "833bbdc7-6775-49ca-bbf1-22a63bf6c65e"
+ },
+ {
+  "accion": "queda",
+  "id": "7463dec9-7082-49e6-a528-0170c1803a95",
+  "territory_id": "45bf2888-939d-4cc8-b668-108d4e8edcae",
+  "codigo": "5.1",
+  "orden": 1,
+  "codigo_viejo": "9.1",
+  "orden_viejo": 1,
+  "territory_viejo": "45bf2888-939d-4cc8-b668-108d4e8edcae"
+ },
+ {
+  "accion": "queda",
+  "id": "45743ca3-72eb-4785-ae34-9dfb4be5676c",
+  "territory_id": "45bf2888-939d-4cc8-b668-108d4e8edcae",
+  "codigo": "5.2",
+  "orden": 2,
+  "codigo_viejo": "9.2",
+  "orden_viejo": 2,
+  "territory_viejo": "45bf2888-939d-4cc8-b668-108d4e8edcae"
+ },
+ {
+  "accion": "pasa",
+  "id": "ff768bac-2643-4e7f-bf75-45df1a8ca373",
+  "territory_id": "45bf2888-939d-4cc8-b668-108d4e8edcae",
+  "codigo": "5.3",
+  "orden": 3,
+  "codigo_viejo": "67.1",
+  "orden_viejo": 1,
+  "territory_viejo": "a2f31b06-fcf6-4e10-836f-7f5a8c21cc6a"
+ },
+ {
+  "accion": "queda",
+  "id": "07053096-28f2-4166-8058-9d8c0b07c6e5",
+  "territory_id": "a5d5f1ee-96e1-4bdc-a09f-354a54a46889",
+  "codigo": "6.1",
+  "orden": 1,
+  "codigo_viejo": "8.1",
+  "orden_viejo": 1,
+  "territory_viejo": "a5d5f1ee-96e1-4bdc-a09f-354a54a46889"
+ },
+ {
+  "accion": "queda",
+  "id": "77bbcb54-d837-4af6-99d6-3087720e2118",
+  "territory_id": "a5d5f1ee-96e1-4bdc-a09f-354a54a46889",
+  "codigo": "6.2",
+  "orden": 2,
+  "codigo_viejo": "8.2",
+  "orden_viejo": 2,
+  "territory_viejo": "a5d5f1ee-96e1-4bdc-a09f-354a54a46889"
+ },
+ {
+  "accion": "queda",
+  "id": "037c3875-6c83-4516-af81-ef304b02e19c",
+  "territory_id": "a5d5f1ee-96e1-4bdc-a09f-354a54a46889",
+  "codigo": "6.3",
+  "orden": 3,
+  "codigo_viejo": "8.3",
+  "orden_viejo": 3,
+  "territory_viejo": "a5d5f1ee-96e1-4bdc-a09f-354a54a46889"
+ },
+ {
+  "accion": "pasa",
+  "id": "47a30052-eae6-4859-bb0c-f9ef46d165e8",
+  "territory_id": "a5d5f1ee-96e1-4bdc-a09f-354a54a46889",
+  "codigo": "6.4",
+  "orden": 4,
+  "codigo_viejo": "65.2",
+  "orden_viejo": 2,
+  "territory_viejo": "a49c7462-c0ab-4e39-a1e1-dda1355d94f7"
+ },
+ {
+  "accion": "pasa",
+  "id": "95095492-6bf2-4e5e-86df-e852aefad551",
+  "territory_id": "ae3dfdda-a963-4511-b4fe-f34c476a6737",
+  "codigo": "7.1",
+  "orden": 1,
+  "codigo_viejo": "65.1",
+  "orden_viejo": 1,
+  "territory_viejo": "a49c7462-c0ab-4e39-a1e1-dda1355d94f7"
+ },
+ {
+  "accion": "pasa",
+  "id": "88850e80-5b1f-4494-85d5-267f176c664b",
+  "territory_id": "ae3dfdda-a963-4511-b4fe-f34c476a6737",
+  "codigo": "7.2",
+  "orden": 2,
+  "codigo_viejo": "66.2",
+  "orden_viejo": 2,
+  "territory_viejo": "03d953c9-7312-4fbc-a294-358acfc7a2e9"
+ },
+ {
+  "accion": "queda",
+  "id": "18d9ded9-741b-4e21-8345-b32df5bea0aa",
+  "territory_id": "eddca97f-e523-4b8f-adeb-4e24f7b6bad7",
+  "codigo": "8.1",
+  "orden": 1,
+  "codigo_viejo": "7.1",
+  "orden_viejo": 1,
+  "territory_viejo": "eddca97f-e523-4b8f-adeb-4e24f7b6bad7"
+ },
+ {
+  "accion": "une",
+  "id": "340d88b4-6805-42b8-9e25-29535c1b1699",
+  "unido_a_codigo": "8.1",
+  "unido_a_id": "18d9ded9-741b-4e21-8345-b32df5bea0aa",
+  "codigo_viejo": "10.1",
+  "orden_viejo": 1,
+  "territory_viejo": "ef8573ba-f80a-4bd1-9b14-c83d9b2057f4"
+ },
+ {
+  "accion": "queda",
+  "id": "a7c141a3-1f83-4c3a-a21c-c593fb59a573",
+  "territory_id": "eddca97f-e523-4b8f-adeb-4e24f7b6bad7",
+  "codigo": "8.2",
+  "orden": 2,
+  "codigo_viejo": "7.2",
+  "orden_viejo": 2,
+  "territory_viejo": "eddca97f-e523-4b8f-adeb-4e24f7b6bad7"
+ },
+ {
+  "accion": "queda",
+  "id": "32adbe8a-55d4-454a-a9a7-a4aa1e853ceb",
+  "territory_id": "eddca97f-e523-4b8f-adeb-4e24f7b6bad7",
+  "codigo": "8.3",
+  "orden": 3,
+  "codigo_viejo": "7.3",
+  "orden_viejo": 3,
+  "territory_viejo": "eddca97f-e523-4b8f-adeb-4e24f7b6bad7"
+ },
+ {
+  "accion": "queda",
+  "id": "7e16aebf-ec5c-45cc-a98f-0c972404afb1",
+  "territory_id": "7663b05c-b2b3-4250-8166-f5a1a77c2209",
+  "codigo": "9.1",
+  "orden": 1,
+  "codigo_viejo": "12.1",
+  "orden_viejo": 1,
+  "territory_viejo": "7663b05c-b2b3-4250-8166-f5a1a77c2209"
+ },
+ {
+  "accion": "pasa",
+  "id": "f30a28ae-b200-490e-b289-74db913b9d8a",
+  "territory_id": "7663b05c-b2b3-4250-8166-f5a1a77c2209",
+  "codigo": "9.2",
+  "orden": 2,
+  "codigo_viejo": "10.2",
+  "orden_viejo": 2,
+  "territory_viejo": "ef8573ba-f80a-4bd1-9b14-c83d9b2057f4"
+ },
+ {
+  "accion": "queda",
+  "id": "20928e97-f80b-49b2-b87c-f224ab8dafa2",
+  "territory_id": "5ac008ea-410e-4423-aacb-ebb524f96c9d",
+  "codigo": "10.1",
+  "orden": 1,
+  "codigo_viejo": "13.1",
+  "orden_viejo": 1,
+  "territory_viejo": "5ac008ea-410e-4423-aacb-ebb524f96c9d"
+ },
+ {
+  "accion": "queda",
+  "id": "7c12a450-c340-4120-bb8e-adf9559a045c",
+  "territory_id": "5ac008ea-410e-4423-aacb-ebb524f96c9d",
+  "codigo": "10.2",
+  "orden": 2,
+  "codigo_viejo": "13.2",
+  "orden_viejo": 2,
+  "territory_viejo": "5ac008ea-410e-4423-aacb-ebb524f96c9d"
+ },
+ {
+  "accion": "pasa",
+  "id": "759cf1f0-808a-4978-8bf0-6af7009075e7",
+  "territory_id": "ef8573ba-f80a-4bd1-9b14-c83d9b2057f4",
+  "codigo": "11.1",
+  "orden": 1,
+  "codigo_viejo": "12.2",
+  "orden_viejo": 2,
+  "territory_viejo": "7663b05c-b2b3-4250-8166-f5a1a77c2209"
+ },
+ {
+  "accion": "une",
+  "id": "cf8c0d0c-b4e4-4b8c-8fc9-3c92c12952c5",
+  "unido_a_codigo": "11.1",
+  "unido_a_id": "759cf1f0-808a-4978-8bf0-6af7009075e7",
+  "codigo_viejo": "10.3",
+  "orden_viejo": 3,
+  "territory_viejo": "ef8573ba-f80a-4bd1-9b14-c83d9b2057f4"
+ },
+ {
+  "accion": "queda",
+  "id": "234cfcda-01e0-4c37-8d17-c64922692dfd",
+  "territory_id": "d5f02399-61ea-43eb-aadd-2cc53bbb385c",
+  "codigo": "12.1",
+  "orden": 1,
+  "codigo_viejo": "11.1",
+  "orden_viejo": 1,
+  "territory_viejo": "d5f02399-61ea-43eb-aadd-2cc53bbb385c"
+ },
+ {
+  "accion": "queda",
+  "id": "893af634-ca94-43a7-8827-74fde740fd7c",
+  "territory_id": "d5f02399-61ea-43eb-aadd-2cc53bbb385c",
+  "codigo": "12.2",
+  "orden": 2,
+  "codigo_viejo": "11.2",
+  "orden_viejo": 2,
+  "territory_viejo": "d5f02399-61ea-43eb-aadd-2cc53bbb385c"
+ },
+ {
+  "accion": "pasa",
+  "id": "ebe55604-c681-4893-84cb-e0ef9de946fa",
+  "territory_id": "e47804f0-2180-4f51-96a5-8bb01d694ba7",
+  "codigo": "13.1",
+  "orden": 1,
+  "codigo_viejo": "20.1",
+  "orden_viejo": 1,
+  "territory_viejo": "c4aaa20a-21e2-4bf1-9ee5-9b44033076e4"
+ },
+ {
+  "accion": "queda",
+  "id": "d3cf8727-f089-4c51-8d1f-2a67b1c944e3",
+  "territory_id": "98912071-20bc-4459-b71b-fb76ae2c6a14",
+  "codigo": "14.1",
+  "orden": 1,
+  "codigo_viejo": "21.1",
+  "orden_viejo": 1,
+  "territory_viejo": "98912071-20bc-4459-b71b-fb76ae2c6a14"
+ },
+ {
+  "accion": "queda",
+  "id": "e1b00ae6-8887-49e7-9695-9ca4508eda1f",
+  "territory_id": "98912071-20bc-4459-b71b-fb76ae2c6a14",
+  "codigo": "14.2",
+  "orden": 2,
+  "codigo_viejo": "21.3",
+  "orden_viejo": 3,
+  "territory_viejo": "98912071-20bc-4459-b71b-fb76ae2c6a14"
+ },
+ {
+  "accion": "queda",
+  "id": "161c8733-0b7e-4e56-982e-9087f1e228e5",
+  "territory_id": "26e81895-b0e8-487c-9014-b61c1283215d",
+  "codigo": "15.1",
+  "orden": 1,
+  "codigo_viejo": "23.2",
+  "orden_viejo": 2,
+  "territory_viejo": "26e81895-b0e8-487c-9014-b61c1283215d"
+ },
+ {
+  "accion": "queda",
+  "id": "e70f4e97-2a2b-4d2c-9c5f-7d3dd645966c",
+  "territory_id": "26e81895-b0e8-487c-9014-b61c1283215d",
+  "codigo": "15.2",
+  "orden": 2,
+  "codigo_viejo": "23.3",
+  "orden_viejo": 3,
+  "territory_viejo": "26e81895-b0e8-487c-9014-b61c1283215d"
+ },
+ {
+  "accion": "pasa",
+  "id": "d44da630-0050-419f-9a83-358e1f1c2792",
+  "territory_id": "26e81895-b0e8-487c-9014-b61c1283215d",
+  "codigo": "15.3",
+  "orden": 3,
+  "codigo_viejo": "20.2",
+  "orden_viejo": 2,
+  "territory_viejo": "c4aaa20a-21e2-4bf1-9ee5-9b44033076e4"
+ },
+ {
+  "accion": "pasa",
+  "id": "29fc0c9b-6c15-4d3f-9bef-e871fa72e638",
+  "territory_id": "26e81895-b0e8-487c-9014-b61c1283215d",
+  "codigo": "15.4",
+  "orden": 4,
+  "codigo_viejo": "22.1",
+  "orden_viejo": 1,
+  "territory_viejo": "e47804f0-2180-4f51-96a5-8bb01d694ba7"
+ },
+ {
+  "accion": "pasa",
+  "id": "baa439aa-8fd7-4e39-8f50-3048f59fa10f",
+  "territory_id": "f8e66d85-20ee-4740-80d9-e64f1d514154",
+  "codigo": "16.1",
+  "orden": 1,
+  "codigo_viejo": "23.1",
+  "orden_viejo": 1,
+  "territory_viejo": "26e81895-b0e8-487c-9014-b61c1283215d"
+ },
+ {
+  "accion": "queda",
+  "id": "13ddf366-52e7-4e19-9f5d-ee0a756837fa",
+  "territory_id": "7694925a-5676-48a0-aeb8-714472829425",
+  "codigo": "17.1",
+  "orden": 1,
+  "codigo_viejo": "24.1",
+  "orden_viejo": 1,
+  "territory_viejo": "7694925a-5676-48a0-aeb8-714472829425"
+ },
+ {
+  "accion": "une",
+  "id": "f98f780e-156b-487e-8b00-c249ee625af8",
+  "unido_a_codigo": "17.1",
+  "unido_a_id": "13ddf366-52e7-4e19-9f5d-ee0a756837fa",
+  "codigo_viejo": "22.3",
+  "orden_viejo": 3,
+  "territory_viejo": "e47804f0-2180-4f51-96a5-8bb01d694ba7"
+ },
+ {
+  "accion": "pasa",
+  "id": "d42ee6aa-d283-4329-a365-46cbf29dda99",
+  "territory_id": "7694925a-5676-48a0-aeb8-714472829425",
+  "codigo": "17.2",
+  "orden": 2,
+  "codigo_viejo": "22.2",
+  "orden_viejo": 2,
+  "territory_viejo": "e47804f0-2180-4f51-96a5-8bb01d694ba7"
+ },
+ {
+  "accion": "une",
+  "id": "ee4265cf-01c6-4103-928f-9fd0bbcbf19d",
+  "unido_a_codigo": "17.2",
+  "unido_a_id": "d42ee6aa-d283-4329-a365-46cbf29dda99",
+  "codigo_viejo": "21.4",
+  "orden_viejo": 4,
+  "territory_viejo": "98912071-20bc-4459-b71b-fb76ae2c6a14"
+ },
+ {
+  "accion": "queda",
+  "id": "b2416592-63cf-40aa-9800-b01a78a30256",
+  "territory_id": "c4aaa20a-21e2-4bf1-9ee5-9b44033076e4",
+  "codigo": "18.1",
+  "orden": 1,
+  "codigo_viejo": "20.3",
+  "orden_viejo": 3,
+  "territory_viejo": "c4aaa20a-21e2-4bf1-9ee5-9b44033076e4"
+ },
+ {
+  "accion": "pasa",
+  "id": "dfc2796f-9ccb-485c-95bf-4e0452a30771",
+  "territory_id": "c4aaa20a-21e2-4bf1-9ee5-9b44033076e4",
+  "codigo": "18.2",
+  "orden": 2,
+  "codigo_viejo": "21.2",
+  "orden_viejo": 2,
+  "territory_viejo": "98912071-20bc-4459-b71b-fb76ae2c6a14"
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "ab49e1ff-8c2e-426d-8e7d-12b187a3415e",
+  "codigo": "19.1",
+  "orden": 1,
+  "nombre": "Doctor Albert Bruce Sabin y Martín Miguel de Güemes",
+  "lat": -31.547854,
+  "lng": -68.584956
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "ab49e1ff-8c2e-426d-8e7d-12b187a3415e",
+  "codigo": "19.2",
+  "orden": 2,
+  "nombre": "Daniel Rabinovich y Paso de los Andes",
+  "lat": -31.545221,
+  "lng": -68.589045
+ },
+ {
+  "accion": "pasa",
+  "id": "9b013962-f87f-4edf-8ab5-f1df6ac1dbba",
+  "territory_id": "ca49dab1-ae8a-4349-8b3a-857467f94d54",
+  "codigo": "20.1",
+  "orden": 1,
+  "codigo_viejo": "61.1",
+  "orden_viejo": 1,
+  "territory_viejo": "2e3e1d05-c703-4490-827d-fb4c152d18b0"
+ },
+ {
+  "accion": "pasa",
+  "id": "0d48711e-ccc5-41cd-b34f-3841bf2dbe9d",
+  "territory_id": "ca49dab1-ae8a-4349-8b3a-857467f94d54",
+  "codigo": "20.2",
+  "orden": 2,
+  "codigo_viejo": "61.3",
+  "orden_viejo": 3,
+  "territory_viejo": "2e3e1d05-c703-4490-827d-fb4c152d18b0"
+ },
+ {
+  "accion": "pasa",
+  "id": "bfb53346-1271-4fcd-831b-8754e58e3a04",
+  "territory_id": "ca49dab1-ae8a-4349-8b3a-857467f94d54",
+  "codigo": "20.3",
+  "orden": 3,
+  "codigo_viejo": "60.2",
+  "orden_viejo": 2,
+  "territory_viejo": "d56419e3-16b8-43b8-9d53-4a4179d60f87"
+ },
+ {
+  "accion": "une",
+  "id": "19e53111-ebeb-4e80-afcc-b1a2b93b1e89",
+  "unido_a_codigo": "20.3",
+  "unido_a_id": "bfb53346-1271-4fcd-831b-8754e58e3a04",
+  "codigo_viejo": "61.2",
+  "orden_viejo": 2,
+  "territory_viejo": "2e3e1d05-c703-4490-827d-fb4c152d18b0"
+ },
+ {
+  "accion": "pasa",
+  "id": "d3911b1e-7098-40de-b4f5-ecac6153f565",
+  "territory_id": "642b8f63-c1cc-4bc6-8741-86982a6c56d2",
+  "codigo": "21.1",
+  "orden": 1,
+  "codigo_viejo": "60.1",
+  "orden_viejo": 1,
+  "territory_viejo": "d56419e3-16b8-43b8-9d53-4a4179d60f87"
+ },
+ {
+  "accion": "pasa",
+  "id": "d8149018-493c-470d-b39f-dcaf5e6cc3d3",
+  "territory_id": "642b8f63-c1cc-4bc6-8741-86982a6c56d2",
+  "codigo": "21.2",
+  "orden": 2,
+  "codigo_viejo": "60.3",
+  "orden_viejo": 3,
+  "territory_viejo": "d56419e3-16b8-43b8-9d53-4a4179d60f87"
+ },
+ {
+  "accion": "pasa",
+  "id": "1770b3b5-185e-4e32-8599-f05b5d25cb63",
+  "territory_id": "5df0d45d-7b71-486f-9799-7038cdb5ebb5",
+  "codigo": "22.1",
+  "orden": 1,
+  "codigo_viejo": "61.4",
+  "orden_viejo": 4,
+  "territory_viejo": "2e3e1d05-c703-4490-827d-fb4c152d18b0"
+ },
+ {
+  "accion": "queda",
+  "id": "a9f56d2a-f857-4ed6-91d4-b2d2060c2e45",
+  "territory_id": "2e4a634d-1179-4663-a7ac-b278f7674b17",
+  "codigo": "23.1",
+  "orden": 1,
+  "codigo_viejo": "41.1",
+  "orden_viejo": 1,
+  "territory_viejo": "2e4a634d-1179-4663-a7ac-b278f7674b17"
+ },
+ {
+  "accion": "une",
+  "id": "5f6ccc90-1598-4e7e-9267-e4eabe456181",
+  "unido_a_codigo": "23.1",
+  "unido_a_id": "a9f56d2a-f857-4ed6-91d4-b2d2060c2e45",
+  "codigo_viejo": "40.1",
+  "orden_viejo": 1,
+  "territory_viejo": "945135d4-edb0-4b36-af8f-0f7c1e1dab41"
+ },
+ {
+  "accion": "pasa",
+  "id": "33d9f853-47d4-4271-99e0-42cd51571306",
+  "territory_id": "2e4a634d-1179-4663-a7ac-b278f7674b17",
+  "codigo": "23.2",
+  "orden": 2,
+  "codigo_viejo": "33.2",
+  "orden_viejo": 2,
+  "territory_viejo": "3f10f490-ad20-441a-93c7-2e46875feca8"
+ },
+ {
+  "accion": "pasa",
+  "id": "6aa26cef-10b1-4bf8-8e06-be6dd6861bcb",
+  "territory_id": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1",
+  "codigo": "24.1",
+  "orden": 1,
+  "codigo_viejo": "39.1",
+  "orden_viejo": 1,
+  "territory_viejo": "3f47eae2-89c8-4e67-9959-67330f8ffaba"
+ },
+ {
+  "accion": "pasa",
+  "id": "4ff0186a-fcd4-4b93-a5d4-a9c8f2193aed",
+  "territory_id": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1",
+  "codigo": "24.2",
+  "orden": 2,
+  "codigo_viejo": "40.2",
+  "orden_viejo": 2,
+  "territory_viejo": "945135d4-edb0-4b36-af8f-0f7c1e1dab41"
+ },
+ {
+  "accion": "une",
+  "id": "d28f2e8f-5470-45e1-bf28-ef072e28c003",
+  "unido_a_codigo": "24.2",
+  "unido_a_id": "4ff0186a-fcd4-4b93-a5d4-a9c8f2193aed",
+  "codigo_viejo": "38.2",
+  "orden_viejo": 2,
+  "territory_viejo": "569afaf1-d580-4bb0-8eca-e54abca52319"
+ },
+ {
+  "accion": "une",
+  "id": "73a87756-5159-4fa6-8bad-4ae75fa41908",
+  "unido_a_codigo": "24.2",
+  "unido_a_id": "4ff0186a-fcd4-4b93-a5d4-a9c8f2193aed",
+  "codigo_viejo": "39.2",
+  "orden_viejo": 2,
+  "territory_viejo": "3f47eae2-89c8-4e67-9959-67330f8ffaba"
+ },
+ {
+  "accion": "une",
+  "id": "3fedd60b-28b5-40a3-ae26-3968a5584cfb",
+  "unido_a_codigo": "24.2",
+  "unido_a_id": "4ff0186a-fcd4-4b93-a5d4-a9c8f2193aed",
+  "codigo_viejo": "41.2",
+  "orden_viejo": 2,
+  "territory_viejo": "2e4a634d-1179-4663-a7ac-b278f7674b17"
+ },
+ {
+  "accion": "pasa",
+  "id": "9eaa19cf-fa8b-4609-bfe9-121bf1498db5",
+  "territory_id": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1",
+  "codigo": "24.3",
+  "orden": 3,
+  "codigo_viejo": "39.3",
+  "orden_viejo": 3,
+  "territory_viejo": "3f47eae2-89c8-4e67-9959-67330f8ffaba"
+ },
+ {
+  "accion": "revisar",
+  "id": "80bce546-58d2-4eb4-b4ab-782164187420",
+  "motivo": "Punto viejo 44.2. No queda cerca de ningún territorio de hoy (el más cercano es el 72, a 514 m).",
+  "codigo_viejo": "44.2",
+  "orden_viejo": 2,
+  "territory_viejo": "ade1a71b-5940-470a-8af4-9158a2f0fe1f"
+ },
+ {
+  "accion": "pasa",
+  "id": "312c54c0-de69-4b59-8519-496580ee0a05",
+  "territory_id": "ade1a71b-5940-470a-8af4-9158a2f0fe1f",
+  "codigo": "25.1",
+  "orden": 1,
+  "codigo_viejo": "38.3",
+  "orden_viejo": 3,
+  "territory_viejo": "569afaf1-d580-4bb0-8eca-e54abca52319"
+ },
+ {
+  "accion": "pasa",
+  "id": "e49b7276-1ce4-49a2-9a90-4247d902104b",
+  "territory_id": "08ccb375-1068-471f-9c9a-5cd34638d576",
+  "codigo": "26.1",
+  "orden": 1,
+  "codigo_viejo": "42.1",
+  "orden_viejo": 1,
+  "territory_viejo": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1"
+ },
+ {
+  "accion": "une",
+  "id": "9ea030d1-7e19-4ea9-ac86-4685c4f155b4",
+  "unido_a_codigo": "26.1",
+  "unido_a_id": "e49b7276-1ce4-49a2-9a90-4247d902104b",
+  "codigo_viejo": "37.2",
+  "orden_viejo": 2,
+  "territory_viejo": "08ccb375-1068-471f-9c9a-5cd34638d576"
+ },
+ {
+  "accion": "une",
+  "id": "f4d4d841-d7cf-4dc9-aac3-4d9761d42e21",
+  "unido_a_codigo": "26.1",
+  "unido_a_id": "e49b7276-1ce4-49a2-9a90-4247d902104b",
+  "codigo_viejo": "36.2",
+  "orden_viejo": 2,
+  "territory_viejo": "940304c9-face-4f7f-bc15-fcd5c404cc04"
+ },
+ {
+  "accion": "pasa",
+  "id": "a6eb2f30-092a-4c8a-9fe9-2482c7bf3b33",
+  "territory_id": "08ccb375-1068-471f-9c9a-5cd34638d576",
+  "codigo": "26.2",
+  "orden": 2,
+  "codigo_viejo": "42.3",
+  "orden_viejo": 3,
+  "territory_viejo": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1"
+ },
+ {
+  "accion": "pasa",
+  "id": "f3347e73-32d6-4322-b90c-b0d83fdea9b1",
+  "territory_id": "e4e8c9e1-b0ce-4fbe-ac2f-cdd1164bdeab",
+  "codigo": "27.1",
+  "orden": 1,
+  "codigo_viejo": "42.2",
+  "orden_viejo": 2,
+  "territory_viejo": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1"
+ },
+ {
+  "accion": "une",
+  "id": "35270150-9f54-42ca-b337-6ce4e96c8a08",
+  "unido_a_codigo": "27.1",
+  "unido_a_id": "f3347e73-32d6-4322-b90c-b0d83fdea9b1",
+  "codigo_viejo": "41.3",
+  "orden_viejo": 3,
+  "territory_viejo": "2e4a634d-1179-4663-a7ac-b278f7674b17"
+ },
+ {
+  "accion": "pasa",
+  "id": "05f38876-21f8-41ed-a816-45cebec23a95",
+  "territory_id": "f0670291-5520-4adf-a6c7-0a84361ba892",
+  "codigo": "28.1",
+  "orden": 1,
+  "codigo_viejo": "40.3",
+  "orden_viejo": 3,
+  "territory_viejo": "945135d4-edb0-4b36-af8f-0f7c1e1dab41"
+ },
+ {
+  "accion": "pasa",
+  "id": "b9225c52-f593-40c6-a16f-3aedc542cca3",
+  "territory_id": "3f47eae2-89c8-4e67-9959-67330f8ffaba",
+  "codigo": "29.1",
+  "orden": 1,
+  "codigo_viejo": "36.1",
+  "orden_viejo": 1,
+  "territory_viejo": "940304c9-face-4f7f-bc15-fcd5c404cc04"
+ },
+ {
+  "accion": "pasa",
+  "id": "2505c2c7-351b-4bbf-9784-61e7037a42fa",
+  "territory_id": "3f47eae2-89c8-4e67-9959-67330f8ffaba",
+  "codigo": "29.2",
+  "orden": 2,
+  "codigo_viejo": "34.2",
+  "orden_viejo": 2,
+  "territory_viejo": "b4d8b115-59b6-4c64-b33e-ce413fcebab9"
+ },
+ {
+  "accion": "pasa",
+  "id": "ab067df1-73fa-4e78-beac-9e2a377631b9",
+  "territory_id": "945135d4-edb0-4b36-af8f-0f7c1e1dab41",
+  "codigo": "30.1",
+  "orden": 1,
+  "codigo_viejo": "38.1",
+  "orden_viejo": 1,
+  "territory_viejo": "569afaf1-d580-4bb0-8eca-e54abca52319"
+ },
+ {
+  "accion": "une",
+  "id": "38e866b5-4434-4adf-8ab4-90c931336571",
+  "unido_a_codigo": "30.1",
+  "unido_a_id": "ab067df1-73fa-4e78-beac-9e2a377631b9",
+  "codigo_viejo": "37.3",
+  "orden_viejo": 3,
+  "territory_viejo": "08ccb375-1068-471f-9c9a-5cd34638d576"
+ },
+ {
+  "accion": "pasa",
+  "id": "d9ec1921-0029-454b-a3cc-73c6aa9be8fe",
+  "territory_id": "569afaf1-d580-4bb0-8eca-e54abca52319",
+  "codigo": "31.1",
+  "orden": 1,
+  "codigo_viejo": "37.1",
+  "orden_viejo": 1,
+  "territory_viejo": "08ccb375-1068-471f-9c9a-5cd34638d576"
+ },
+ {
+  "accion": "pasa",
+  "id": "895f7829-a219-4de4-ac4e-b77c3bee6f46",
+  "territory_id": "940304c9-face-4f7f-bc15-fcd5c404cc04",
+  "codigo": "32.1",
+  "orden": 1,
+  "codigo_viejo": "34.1",
+  "orden_viejo": 1,
+  "territory_viejo": "b4d8b115-59b6-4c64-b33e-ce413fcebab9"
+ },
+ {
+  "accion": "pasa",
+  "id": "35c41c99-dd8b-434c-ae88-f2f02e4f94ed",
+  "territory_id": "940304c9-face-4f7f-bc15-fcd5c404cc04",
+  "codigo": "32.2",
+  "orden": 2,
+  "codigo_viejo": "34.3",
+  "orden_viejo": 3,
+  "territory_viejo": "b4d8b115-59b6-4c64-b33e-ce413fcebab9"
+ },
+ {
+  "accion": "queda",
+  "id": "05b0bdef-53ba-4339-87fd-cab8aa812ee4",
+  "territory_id": "cb25978c-b2d0-4126-b482-21b000474d98",
+  "codigo": "33.1",
+  "orden": 1,
+  "codigo_viejo": "35.1",
+  "orden_viejo": 1,
+  "territory_viejo": "cb25978c-b2d0-4126-b482-21b000474d98"
+ },
+ {
+  "accion": "pasa",
+  "id": "6ee95bd6-4868-49c0-8734-fff23f0b10be",
+  "territory_id": "cb25978c-b2d0-4126-b482-21b000474d98",
+  "codigo": "33.2",
+  "orden": 2,
+  "codigo_viejo": "32.1",
+  "orden_viejo": 1,
+  "territory_viejo": "3e1a4004-9190-4977-a30d-5daf8f2b11d2"
+ },
+ {
+  "accion": "pasa",
+  "id": "1ce52e4c-6eda-4813-8a2a-f7562b5de8fd",
+  "territory_id": "cb25978c-b2d0-4126-b482-21b000474d98",
+  "codigo": "33.3",
+  "orden": 3,
+  "codigo_viejo": "32.3",
+  "orden_viejo": 3,
+  "territory_viejo": "3e1a4004-9190-4977-a30d-5daf8f2b11d2"
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "b4d8b115-59b6-4c64-b33e-ce413fcebab9",
+  "codigo": "34.1",
+  "orden": 1,
+  "nombre": "Salvador María del Carril y Gendarme La Fuente",
+  "lat": -31.53312,
+  "lng": -68.590494
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "b4d8b115-59b6-4c64-b33e-ce413fcebab9",
+  "codigo": "34.2",
+  "orden": 2,
+  "nombre": "Avenida José Ignacio de la Roza y Malvinas Argentinas",
+  "lat": -31.538716,
+  "lng": -68.58977
+ },
+ {
+  "accion": "queda",
+  "id": "2d3174f2-53ae-4e08-800e-3e2d59112a0f",
+  "territory_id": "3f10f490-ad20-441a-93c7-2e46875feca8",
+  "codigo": "35.1",
+  "orden": 1,
+  "codigo_viejo": "33.1",
+  "orden_viejo": 1,
+  "territory_viejo": "3f10f490-ad20-441a-93c7-2e46875feca8"
+ },
+ {
+  "accion": "pasa",
+  "id": "77b69147-dc73-444f-8df3-9dd7f2679a05",
+  "territory_id": "3f10f490-ad20-441a-93c7-2e46875feca8",
+  "codigo": "35.2",
+  "orden": 2,
+  "codigo_viejo": "31.3",
+  "orden_viejo": 3,
+  "territory_viejo": "6abb3a91-85b3-401b-8d21-c8ec78b407f5"
+ },
+ {
+  "accion": "pasa",
+  "id": "a110a82f-bf52-404c-98e6-39f6f4063db4",
+  "territory_id": "3f10f490-ad20-441a-93c7-2e46875feca8",
+  "codigo": "35.3",
+  "orden": 3,
+  "codigo_viejo": "31.2",
+  "orden_viejo": 2,
+  "territory_viejo": "6abb3a91-85b3-401b-8d21-c8ec78b407f5"
+ },
+ {
+  "accion": "queda",
+  "id": "991242c8-43da-4db2-b3bb-5b7c43799bc0",
+  "territory_id": "ae921bfd-393d-4df9-87df-7efc936a10f9",
+  "codigo": "36.1",
+  "orden": 1,
+  "codigo_viejo": "30.2",
+  "orden_viejo": 2,
+  "territory_viejo": "ae921bfd-393d-4df9-87df-7efc936a10f9"
+ },
+ {
+  "accion": "pasa",
+  "id": "8e15aef2-4ec0-41d2-885b-bd4ed3778354",
+  "territory_id": "ae921bfd-393d-4df9-87df-7efc936a10f9",
+  "codigo": "36.2",
+  "orden": 2,
+  "codigo_viejo": "28.1",
+  "orden_viejo": 1,
+  "territory_viejo": "d89118c6-84f4-4915-b14e-d283104d714f"
+ },
+ {
+  "accion": "pasa",
+  "id": "2158c020-8bde-4d7b-aacc-92c32d5a48db",
+  "territory_id": "ae921bfd-393d-4df9-87df-7efc936a10f9",
+  "codigo": "36.3",
+  "orden": 3,
+  "codigo_viejo": "45.1",
+  "orden_viejo": 1,
+  "territory_viejo": "e4e8c9e1-b0ce-4fbe-ac2f-cdd1164bdeab"
+ },
+ {
+  "accion": "une",
+  "id": "1720513e-04d3-4bfd-8a84-7d88e393a597",
+  "unido_a_codigo": "36.3",
+  "unido_a_id": "2158c020-8bde-4d7b-aacc-92c32d5a48db",
+  "codigo_viejo": "45.3",
+  "orden_viejo": 3,
+  "territory_viejo": "e4e8c9e1-b0ce-4fbe-ac2f-cdd1164bdeab"
+ },
+ {
+  "accion": "pasa",
+  "id": "95bf8e3b-1221-4d46-8652-8f22bf3981ee",
+  "territory_id": "ae921bfd-393d-4df9-87df-7efc936a10f9",
+  "codigo": "36.4",
+  "orden": 4,
+  "codigo_viejo": "28.3",
+  "orden_viejo": 3,
+  "territory_viejo": "d89118c6-84f4-4915-b14e-d283104d714f"
+ },
+ {
+  "accion": "pasa",
+  "id": "07c2e93a-14e2-49b7-9167-0151f5012f79",
+  "territory_id": "6abb3a91-85b3-401b-8d21-c8ec78b407f5",
+  "codigo": "37.1",
+  "orden": 1,
+  "codigo_viejo": "29.1",
+  "orden_viejo": 1,
+  "territory_viejo": "6b34bbc6-e2a8-4f15-9018-335233139b82"
+ },
+ {
+  "accion": "pasa",
+  "id": "41cd30de-fccc-4a23-8563-2800a77e76a9",
+  "territory_id": "6abb3a91-85b3-401b-8d21-c8ec78b407f5",
+  "codigo": "37.2",
+  "orden": 2,
+  "codigo_viejo": "28.2",
+  "orden_viejo": 2,
+  "territory_viejo": "d89118c6-84f4-4915-b14e-d283104d714f"
+ },
+ {
+  "accion": "une",
+  "id": "dd10fe07-176e-4777-a626-ab38f7a366eb",
+  "unido_a_codigo": "37.2",
+  "unido_a_id": "41cd30de-fccc-4a23-8563-2800a77e76a9",
+  "codigo_viejo": "29.2",
+  "orden_viejo": 2,
+  "territory_viejo": "6b34bbc6-e2a8-4f15-9018-335233139b82"
+ },
+ {
+  "accion": "pasa",
+  "id": "07df4c32-fc40-4d47-84cc-128e9298443c",
+  "territory_id": "6b34bbc6-e2a8-4f15-9018-335233139b82",
+  "codigo": "38.1",
+  "orden": 1,
+  "codigo_viejo": "27.1",
+  "orden_viejo": 1,
+  "territory_viejo": "189d37f3-c5fc-4998-99e5-d55df3db2af9"
+ },
+ {
+  "accion": "pasa",
+  "id": "39d27c2d-869c-4aec-b615-2451279b81d4",
+  "territory_id": "6b34bbc6-e2a8-4f15-9018-335233139b82",
+  "codigo": "38.2",
+  "orden": 2,
+  "codigo_viejo": "27.2",
+  "orden_viejo": 2,
+  "territory_viejo": "189d37f3-c5fc-4998-99e5-d55df3db2af9"
+ },
+ {
+  "accion": "pasa",
+  "id": "eeaec723-36cd-43d6-9270-071b4e07ddc7",
+  "territory_id": "d89118c6-84f4-4915-b14e-d283104d714f",
+  "codigo": "39.1",
+  "orden": 1,
+  "codigo_viejo": "26.2",
+  "orden_viejo": 2,
+  "territory_viejo": "819174cf-dd1c-4eb3-b0fb-705b220ffa11"
+ },
+ {
+  "accion": "pasa",
+  "id": "0db21013-15e2-4bdd-840d-9a505c99c946",
+  "territory_id": "d89118c6-84f4-4915-b14e-d283104d714f",
+  "codigo": "39.2",
+  "orden": 2,
+  "codigo_viejo": "26.1",
+  "orden_viejo": 1,
+  "territory_viejo": "819174cf-dd1c-4eb3-b0fb-705b220ffa11"
+ },
+ {
+  "accion": "une",
+  "id": "1379c5a9-ff99-4ff9-8018-a500b94df573",
+  "unido_a_codigo": "39.2",
+  "unido_a_id": "0db21013-15e2-4bdd-840d-9a505c99c946",
+  "codigo_viejo": "25.2",
+  "orden_viejo": 2,
+  "territory_viejo": "f8e66d85-20ee-4740-80d9-e64f1d514154"
+ },
+ {
+  "accion": "pasa",
+  "id": "a821ddca-371f-45c3-ae6c-f7bfee6e160a",
+  "territory_id": "d89118c6-84f4-4915-b14e-d283104d714f",
+  "codigo": "39.3",
+  "orden": 3,
+  "codigo_viejo": "26.3",
+  "orden_viejo": 3,
+  "territory_viejo": "819174cf-dd1c-4eb3-b0fb-705b220ffa11"
+ },
+ {
+  "accion": "pasa",
+  "id": "13886db9-95b3-45ac-94ac-1d545dc68d23",
+  "territory_id": "189d37f3-c5fc-4998-99e5-d55df3db2af9",
+  "codigo": "40.1",
+  "orden": 1,
+  "codigo_viejo": "25.1",
+  "orden_viejo": 1,
+  "territory_viejo": "f8e66d85-20ee-4740-80d9-e64f1d514154"
+ },
+ {
+  "accion": "pasa",
+  "id": "304209a1-c648-41e4-b54a-b06735f23ba1",
+  "territory_id": "819174cf-dd1c-4eb3-b0fb-705b220ffa11",
+  "codigo": "41.1",
+  "orden": 1,
+  "codigo_viejo": "24.2",
+  "orden_viejo": 2,
+  "territory_viejo": "7694925a-5676-48a0-aeb8-714472829425"
+ },
+ {
+  "accion": "pasa",
+  "id": "17a7ae8b-46dd-4422-b5fe-88f8ae85f7e3",
+  "territory_id": "3e1a4004-9190-4977-a30d-5daf8f2b11d2",
+  "codigo": "42.1",
+  "orden": 1,
+  "codigo_viejo": "30.1",
+  "orden_viejo": 1,
+  "territory_viejo": "ae921bfd-393d-4df9-87df-7efc936a10f9"
+ },
+ {
+  "accion": "une",
+  "id": "b24c80af-ba25-497f-b5ed-2d3af82ed124",
+  "unido_a_codigo": "42.1",
+  "unido_a_id": "17a7ae8b-46dd-4422-b5fe-88f8ae85f7e3",
+  "codigo_viejo": "31.1",
+  "orden_viejo": 1,
+  "territory_viejo": "6abb3a91-85b3-401b-8d21-c8ec78b407f5"
+ },
+ {
+  "accion": "queda",
+  "id": "15ea1580-9207-4c2d-8e75-2fce542acdd8",
+  "territory_id": "c9e800ec-72de-41b2-b6b1-c7ce4b0f0317",
+  "codigo": "43.1",
+  "orden": 1,
+  "codigo_viejo": "19.1",
+  "orden_viejo": 1,
+  "territory_viejo": "c9e800ec-72de-41b2-b6b1-c7ce4b0f0317"
+ },
+ {
+  "accion": "queda",
+  "id": "fd0c4879-b0eb-4547-83e4-c3baea997918",
+  "territory_id": "c9e800ec-72de-41b2-b6b1-c7ce4b0f0317",
+  "codigo": "43.2",
+  "orden": 2,
+  "codigo_viejo": "19.2",
+  "orden_viejo": 2,
+  "territory_viejo": "c9e800ec-72de-41b2-b6b1-c7ce4b0f0317"
+ },
+ {
+  "accion": "queda",
+  "id": "faa8602a-1793-4f71-bbff-6a04b580e167",
+  "territory_id": "c9e800ec-72de-41b2-b6b1-c7ce4b0f0317",
+  "codigo": "43.3",
+  "orden": 3,
+  "codigo_viejo": "19.3",
+  "orden_viejo": 3,
+  "territory_viejo": "c9e800ec-72de-41b2-b6b1-c7ce4b0f0317"
+ },
+ {
+  "accion": "queda",
+  "id": "9907552b-8b00-4aca-92da-0b96cdebfba7",
+  "territory_id": "479089a0-9c6e-4cc6-b47a-72930ef6b19e",
+  "codigo": "44.1",
+  "orden": 1,
+  "codigo_viejo": "18.1",
+  "orden_viejo": 1,
+  "territory_viejo": "479089a0-9c6e-4cc6-b47a-72930ef6b19e"
+ },
+ {
+  "accion": "queda",
+  "id": "dfa712f6-b42f-42ae-bd52-f9cd9befc0bc",
+  "territory_id": "479089a0-9c6e-4cc6-b47a-72930ef6b19e",
+  "codigo": "44.2",
+  "orden": 2,
+  "codigo_viejo": "18.2",
+  "orden_viejo": 2,
+  "territory_viejo": "479089a0-9c6e-4cc6-b47a-72930ef6b19e"
+ },
+ {
+  "accion": "queda",
+  "id": "c8f59b2a-005a-4563-ad9d-e4ae5900ecac",
+  "territory_id": "479089a0-9c6e-4cc6-b47a-72930ef6b19e",
+  "codigo": "44.3",
+  "orden": 3,
+  "codigo_viejo": "18.3",
+  "orden_viejo": 3,
+  "territory_viejo": "479089a0-9c6e-4cc6-b47a-72930ef6b19e"
+ },
+ {
+  "accion": "queda",
+  "id": "4f5c0f74-c0f9-4bed-b5ab-adddf7fd5ce0",
+  "territory_id": "479089a0-9c6e-4cc6-b47a-72930ef6b19e",
+  "codigo": "44.4",
+  "orden": 4,
+  "codigo_viejo": "18.4",
+  "orden_viejo": 4,
+  "territory_viejo": "479089a0-9c6e-4cc6-b47a-72930ef6b19e"
+ },
+ {
+  "accion": "queda",
+  "id": "80257ec6-6756-4f9d-a920-2d5eac8cdcb0",
+  "territory_id": "c97e6776-931d-4220-a233-8d0878f4faec",
+  "codigo": "45.1",
+  "orden": 1,
+  "codigo_viejo": "17.1",
+  "orden_viejo": 1,
+  "territory_viejo": "c97e6776-931d-4220-a233-8d0878f4faec"
+ },
+ {
+  "accion": "queda",
+  "id": "1d237ef7-522e-4dfb-a60d-fecf6111c9f4",
+  "territory_id": "c97e6776-931d-4220-a233-8d0878f4faec",
+  "codigo": "45.2",
+  "orden": 2,
+  "codigo_viejo": "17.2",
+  "orden_viejo": 2,
+  "territory_viejo": "c97e6776-931d-4220-a233-8d0878f4faec"
+ },
+ {
+  "accion": "queda",
+  "id": "9f2103cb-eb03-4b3d-9b1d-358e4544a6f6",
+  "territory_id": "c97e6776-931d-4220-a233-8d0878f4faec",
+  "codigo": "45.3",
+  "orden": 3,
+  "codigo_viejo": "17.3",
+  "orden_viejo": 3,
+  "territory_viejo": "c97e6776-931d-4220-a233-8d0878f4faec"
+ },
+ {
+  "accion": "queda",
+  "id": "79c0bb2e-1570-4af0-b7ba-c7a1debaab07",
+  "territory_id": "49d008c6-e48d-4c9d-a493-9ee303f32808",
+  "codigo": "46.1",
+  "orden": 1,
+  "codigo_viejo": "16.1",
+  "orden_viejo": 1,
+  "territory_viejo": "49d008c6-e48d-4c9d-a493-9ee303f32808"
+ },
+ {
+  "accion": "queda",
+  "id": "d194c9e6-206b-4d6e-86a8-f33df23a6fce",
+  "territory_id": "49d008c6-e48d-4c9d-a493-9ee303f32808",
+  "codigo": "46.2",
+  "orden": 2,
+  "codigo_viejo": "16.2",
+  "orden_viejo": 2,
+  "territory_viejo": "49d008c6-e48d-4c9d-a493-9ee303f32808"
+ },
+ {
+  "accion": "queda",
+  "id": "d6c5d49a-ad70-4f42-8742-76514e131e84",
+  "territory_id": "49d008c6-e48d-4c9d-a493-9ee303f32808",
+  "codigo": "46.3",
+  "orden": 3,
+  "codigo_viejo": "16.3",
+  "orden_viejo": 3,
+  "territory_viejo": "49d008c6-e48d-4c9d-a493-9ee303f32808"
+ },
+ {
+  "accion": "queda",
+  "id": "ea314174-7388-4094-858e-fdf61e5e3591",
+  "territory_id": "49d008c6-e48d-4c9d-a493-9ee303f32808",
+  "codigo": "46.4",
+  "orden": 4,
+  "codigo_viejo": "16.4",
+  "orden_viejo": 4,
+  "territory_viejo": "49d008c6-e48d-4c9d-a493-9ee303f32808"
+ },
+ {
+  "accion": "queda",
+  "id": "f2393d06-3b21-419a-a2a2-752fad0a8781",
+  "territory_id": "411987e0-90d9-460d-825a-6ea971be442c",
+  "codigo": "47.1",
+  "orden": 1,
+  "codigo_viejo": "15.1",
+  "orden_viejo": 1,
+  "territory_viejo": "411987e0-90d9-460d-825a-6ea971be442c"
+ },
+ {
+  "accion": "queda",
+  "id": "8bc02ab1-789b-4ace-85d9-57b76fd0e2ab",
+  "territory_id": "411987e0-90d9-460d-825a-6ea971be442c",
+  "codigo": "47.2",
+  "orden": 2,
+  "codigo_viejo": "15.2",
+  "orden_viejo": 2,
+  "territory_viejo": "411987e0-90d9-460d-825a-6ea971be442c"
+ },
+ {
+  "accion": "queda",
+  "id": "954ea0c1-458e-4f9a-8c2c-aa8569730c8f",
+  "territory_id": "411987e0-90d9-460d-825a-6ea971be442c",
+  "codigo": "47.3",
+  "orden": 3,
+  "codigo_viejo": "15.3",
+  "orden_viejo": 3,
+  "territory_viejo": "411987e0-90d9-460d-825a-6ea971be442c"
+ },
+ {
+  "accion": "queda",
+  "id": "02bfc253-77d6-431d-aade-85d7eaa9fe74",
+  "territory_id": "ae283d61-7b5e-45bc-8d1c-b965d202540d",
+  "codigo": "48.1",
+  "orden": 1,
+  "codigo_viejo": "14.1",
+  "orden_viejo": 1,
+  "territory_viejo": "ae283d61-7b5e-45bc-8d1c-b965d202540d"
+ },
+ {
+  "accion": "queda",
+  "id": "9a6faf3a-1a6f-4342-ad98-089ca2585667",
+  "territory_id": "ae283d61-7b5e-45bc-8d1c-b965d202540d",
+  "codigo": "48.2",
+  "orden": 2,
+  "codigo_viejo": "14.2",
+  "orden_viejo": 2,
+  "territory_viejo": "ae283d61-7b5e-45bc-8d1c-b965d202540d"
+ },
+ {
+  "accion": "queda",
+  "id": "341496bb-f9c1-4c5f-8c33-a99a46f07879",
+  "territory_id": "7ab5e747-9934-4a79-aaa0-8ba8d2a3d4ec",
+  "codigo": "49.1",
+  "orden": 1,
+  "codigo_viejo": "6.1",
+  "orden_viejo": 1,
+  "territory_viejo": "7ab5e747-9934-4a79-aaa0-8ba8d2a3d4ec"
+ },
+ {
+  "accion": "queda",
+  "id": "71e53441-3200-4ba8-83e7-21af36487020",
+  "territory_id": "7ab5e747-9934-4a79-aaa0-8ba8d2a3d4ec",
+  "codigo": "49.2",
+  "orden": 2,
+  "codigo_viejo": "6.3",
+  "orden_viejo": 3,
+  "territory_viejo": "7ab5e747-9934-4a79-aaa0-8ba8d2a3d4ec"
+ },
+ {
+  "accion": "queda",
+  "id": "45cb9909-289a-4c65-bb13-47cc45cbfe2e",
+  "territory_id": "7ab5e747-9934-4a79-aaa0-8ba8d2a3d4ec",
+  "codigo": "49.3",
+  "orden": 3,
+  "codigo_viejo": "6.4",
+  "orden_viejo": 4,
+  "territory_viejo": "7ab5e747-9934-4a79-aaa0-8ba8d2a3d4ec"
+ },
+ {
+  "accion": "queda",
+  "id": "52eb13a6-7dcc-4b0b-ac13-81e54df07b9a",
+  "territory_id": "3b3b4b50-a3dd-428d-9c58-acd082ec99e6",
+  "codigo": "50.1",
+  "orden": 1,
+  "codigo_viejo": "5.1",
+  "orden_viejo": 1,
+  "territory_viejo": "3b3b4b50-a3dd-428d-9c58-acd082ec99e6"
+ },
+ {
+  "accion": "queda",
+  "id": "501517e9-8246-46f8-81d8-1c4e6c3f04ce",
+  "territory_id": "3b3b4b50-a3dd-428d-9c58-acd082ec99e6",
+  "codigo": "50.2",
+  "orden": 2,
+  "codigo_viejo": "5.2",
+  "orden_viejo": 2,
+  "territory_viejo": "3b3b4b50-a3dd-428d-9c58-acd082ec99e6"
+ },
+ {
+  "accion": "revisar",
+  "id": "49babd8c-82a4-4f80-998b-9bbd75626ac5",
+  "motivo": "Punto viejo 4.2 sin coordenadas: hay que marcarlo en el mapa.",
+  "codigo_viejo": "4.2",
+  "orden_viejo": 2,
+  "territory_viejo": "cd66cc0c-b041-4ea6-a0d5-8ae542dacd0e"
+ },
+ {
+  "accion": "queda",
+  "id": "c4ae725f-c889-46cc-8311-d0d8119cc45e",
+  "territory_id": "cd66cc0c-b041-4ea6-a0d5-8ae542dacd0e",
+  "codigo": "51.1",
+  "orden": 1,
+  "codigo_viejo": "4.1",
+  "orden_viejo": 1,
+  "territory_viejo": "cd66cc0c-b041-4ea6-a0d5-8ae542dacd0e"
+ },
+ {
+  "accion": "queda",
+  "id": "8e7b9286-05d2-45c1-803a-ee83a7f056eb",
+  "territory_id": "cd66cc0c-b041-4ea6-a0d5-8ae542dacd0e",
+  "codigo": "51.2",
+  "orden": 2,
+  "codigo_viejo": "4.3",
+  "orden_viejo": 3,
+  "territory_viejo": "cd66cc0c-b041-4ea6-a0d5-8ae542dacd0e"
+ },
+ {
+  "accion": "queda",
+  "id": "d1876ddd-8534-4888-a208-03e9bf31c8e4",
+  "territory_id": "14ca880b-b2b9-4d14-9ccf-f17d8ffee7f8",
+  "codigo": "52.1",
+  "orden": 1,
+  "codigo_viejo": "3.1",
+  "orden_viejo": 1,
+  "territory_viejo": "14ca880b-b2b9-4d14-9ccf-f17d8ffee7f8"
+ },
+ {
+  "accion": "queda",
+  "id": "2474e3df-60c5-4698-9e33-619e2e60aa05",
+  "territory_id": "14ca880b-b2b9-4d14-9ccf-f17d8ffee7f8",
+  "codigo": "52.2",
+  "orden": 2,
+  "codigo_viejo": "3.2",
+  "orden_viejo": 2,
+  "territory_viejo": "14ca880b-b2b9-4d14-9ccf-f17d8ffee7f8"
+ },
+ {
+  "accion": "queda",
+  "id": "90deed5e-834c-415d-b964-73735e979420",
+  "territory_id": "14ca880b-b2b9-4d14-9ccf-f17d8ffee7f8",
+  "codigo": "52.3",
+  "orden": 3,
+  "codigo_viejo": "3.3",
+  "orden_viejo": 3,
+  "territory_viejo": "14ca880b-b2b9-4d14-9ccf-f17d8ffee7f8"
+ },
+ {
+  "accion": "queda",
+  "id": "b0fa23c1-5dc3-473a-9356-f7e713d1dccb",
+  "territory_id": "14ca880b-b2b9-4d14-9ccf-f17d8ffee7f8",
+  "codigo": "52.4",
+  "orden": 4,
+  "codigo_viejo": "3.4",
+  "orden_viejo": 4,
+  "territory_viejo": "14ca880b-b2b9-4d14-9ccf-f17d8ffee7f8"
+ },
+ {
+  "accion": "une",
+  "id": "f2664b15-f937-437c-89ad-149cf90d60ba",
+  "unido_a_codigo": "52.4",
+  "unido_a_id": "b0fa23c1-5dc3-473a-9356-f7e713d1dccb",
+  "codigo_viejo": "2.2",
+  "orden_viejo": 2,
+  "territory_viejo": "14c68d9f-59d4-406a-b2fd-015969c8643a"
+ },
+ {
+  "accion": "pasa",
+  "id": "30329b44-a2d4-40dc-be8f-a16c4a42b6e2",
+  "territory_id": "14ca880b-b2b9-4d14-9ccf-f17d8ffee7f8",
+  "codigo": "52.5",
+  "orden": 5,
+  "codigo_viejo": "6.2",
+  "orden_viejo": 2,
+  "territory_viejo": "7ab5e747-9934-4a79-aaa0-8ba8d2a3d4ec"
+ },
+ {
+  "accion": "queda",
+  "id": "5dedd925-8620-4132-a3ff-90e8283814bf",
+  "territory_id": "5044e469-6920-4d35-af9c-0c282d4ab0df",
+  "codigo": "53.1",
+  "orden": 1,
+  "codigo_viejo": "1.1",
+  "orden_viejo": 1,
+  "territory_viejo": "5044e469-6920-4d35-af9c-0c282d4ab0df"
+ },
+ {
+  "accion": "queda",
+  "id": "9faf2aea-9231-46be-9b87-ffb329065d7b",
+  "territory_id": "5044e469-6920-4d35-af9c-0c282d4ab0df",
+  "codigo": "53.2",
+  "orden": 2,
+  "codigo_viejo": "1.2",
+  "orden_viejo": 2,
+  "territory_viejo": "5044e469-6920-4d35-af9c-0c282d4ab0df"
+ },
+ {
+  "accion": "queda",
+  "id": "fb40e4e6-c2b6-4202-9940-92af7e0e5d6c",
+  "territory_id": "5044e469-6920-4d35-af9c-0c282d4ab0df",
+  "codigo": "53.3",
+  "orden": 3,
+  "codigo_viejo": "1.4",
+  "orden_viejo": 4,
+  "territory_viejo": "5044e469-6920-4d35-af9c-0c282d4ab0df"
+ },
+ {
+  "accion": "pasa",
+  "id": "e03d116e-219b-4734-8670-218feedcbc19",
+  "territory_id": "5044e469-6920-4d35-af9c-0c282d4ab0df",
+  "codigo": "53.4",
+  "orden": 4,
+  "codigo_viejo": "62.1",
+  "orden_viejo": 1,
+  "territory_viejo": "4aef6eda-bd27-4f8f-b511-09d17808e7e5"
+ },
+ {
+  "accion": "une",
+  "id": "279f7303-0a4b-4fd0-8f79-75a1730a1cc9",
+  "unido_a_codigo": "53.4",
+  "unido_a_id": "e03d116e-219b-4734-8670-218feedcbc19",
+  "codigo_viejo": "1.3",
+  "orden_viejo": 3,
+  "territory_viejo": "5044e469-6920-4d35-af9c-0c282d4ab0df"
+ },
+ {
+  "accion": "queda",
+  "id": "db14ab8a-5c94-4abd-a587-010e4dd51064",
+  "territory_id": "14c68d9f-59d4-406a-b2fd-015969c8643a",
+  "codigo": "54.1",
+  "orden": 1,
+  "codigo_viejo": "2.1",
+  "orden_viejo": 1,
+  "territory_viejo": "14c68d9f-59d4-406a-b2fd-015969c8643a"
+ },
+ {
+  "accion": "queda",
+  "id": "946930d6-7f38-4265-a50c-60d4f489d2d8",
+  "territory_id": "14c68d9f-59d4-406a-b2fd-015969c8643a",
+  "codigo": "54.2",
+  "orden": 2,
+  "codigo_viejo": "2.4",
+  "orden_viejo": 4,
+  "territory_viejo": "14c68d9f-59d4-406a-b2fd-015969c8643a"
+ },
+ {
+  "accion": "pasa",
+  "id": "cdf6acce-fe15-4b63-b7e3-19e234e5478d",
+  "territory_id": "74e4ac11-5ac9-4035-b19c-fa54ceaf1e04",
+  "codigo": "55.1",
+  "orden": 1,
+  "codigo_viejo": "63.1",
+  "orden_viejo": 1,
+  "territory_viejo": "270edb85-ce10-4438-aa7d-3a38be1bff09"
+ },
+ {
+  "accion": "pasa",
+  "id": "39743e9c-aaef-4a1a-993f-a1b9f516c86e",
+  "territory_id": "34b53d3f-51c2-4aec-bd70-89fcdb8a5b3c",
+  "codigo": "56.1",
+  "orden": 1,
+  "codigo_viejo": "63.2",
+  "orden_viejo": 2,
+  "territory_viejo": "270edb85-ce10-4438-aa7d-3a38be1bff09"
+ },
+ {
+  "accion": "une",
+  "id": "830d1ecc-e3c2-4c43-a7ef-95b63fa51715",
+  "unido_a_codigo": "56.1",
+  "unido_a_id": "39743e9c-aaef-4a1a-993f-a1b9f516c86e",
+  "codigo_viejo": "62.2",
+  "orden_viejo": 2,
+  "territory_viejo": "4aef6eda-bd27-4f8f-b511-09d17808e7e5"
+ },
+ {
+  "accion": "pasa",
+  "id": "dc81b070-a6cb-491d-a526-e9ce00200bf2",
+  "territory_id": "34b53d3f-51c2-4aec-bd70-89fcdb8a5b3c",
+  "codigo": "56.2",
+  "orden": 2,
+  "codigo_viejo": "2.3",
+  "orden_viejo": 3,
+  "territory_viejo": "14c68d9f-59d4-406a-b2fd-015969c8643a"
+ },
+ {
+  "accion": "pasa",
+  "id": "dd9f329b-3ff7-4d1b-acab-13a54ee9c6ab",
+  "territory_id": "a49c7462-c0ab-4e39-a1e1-dda1355d94f7",
+  "codigo": "57.1",
+  "orden": 1,
+  "codigo_viejo": "56.1",
+  "orden_viejo": 1,
+  "territory_viejo": "561816fd-2980-43bc-aaf8-b41ccec6da84"
+ },
+ {
+  "accion": "une",
+  "id": "519d7ac3-ded1-446a-ba8a-846fb4d19fe9",
+  "unido_a_codigo": "57.1",
+  "unido_a_id": "dd9f329b-3ff7-4d1b-acab-13a54ee9c6ab",
+  "codigo_viejo": "57.1",
+  "orden_viejo": 1,
+  "territory_viejo": "94b5780c-e1e9-49b3-a01c-99a91344c975"
+ },
+ {
+  "accion": "pasa",
+  "id": "18fa4487-ca1a-4663-ba07-43646072274f",
+  "territory_id": "a49c7462-c0ab-4e39-a1e1-dda1355d94f7",
+  "codigo": "57.2",
+  "orden": 2,
+  "codigo_viejo": "55.2",
+  "orden_viejo": 2,
+  "territory_viejo": "3f79abd9-b69f-47c0-bfba-46827aa7677c"
+ },
+ {
+  "accion": "pasa",
+  "id": "a2177602-e9ac-4fbb-9246-a6591d3dccf0",
+  "territory_id": "a49c7462-c0ab-4e39-a1e1-dda1355d94f7",
+  "codigo": "57.3",
+  "orden": 3,
+  "codigo_viejo": "57.3",
+  "orden_viejo": 3,
+  "territory_viejo": "94b5780c-e1e9-49b3-a01c-99a91344c975"
+ },
+ {
+  "accion": "pasa",
+  "id": "9b8d04e1-50a0-41f4-9939-0a6f12e8e0d5",
+  "territory_id": "a49c7462-c0ab-4e39-a1e1-dda1355d94f7",
+  "codigo": "57.4",
+  "orden": 4,
+  "codigo_viejo": "57.4",
+  "orden_viejo": 4,
+  "territory_viejo": "94b5780c-e1e9-49b3-a01c-99a91344c975"
+ },
+ {
+  "accion": "pasa",
+  "id": "0f0fecd7-5c2e-420d-addc-3864708a4600",
+  "territory_id": "133cce3f-12df-4528-997a-fa20775ee9ba",
+  "codigo": "58.1",
+  "orden": 1,
+  "codigo_viejo": "51.2",
+  "orden_viejo": 2,
+  "territory_viejo": "d07624ed-0968-4a0d-9847-a4b08962d644"
+ },
+ {
+  "accion": "une",
+  "id": "143847b2-8524-480a-9e36-25a2a11889c9",
+  "unido_a_codigo": "58.1",
+  "unido_a_id": "0f0fecd7-5c2e-420d-addc-3864708a4600",
+  "codigo_viejo": "50.2",
+  "orden_viejo": 2,
+  "territory_viejo": "1e090931-8ef5-48f4-ae7c-2447a3d588ee"
+ },
+ {
+  "accion": "pasa",
+  "id": "6f822ebf-a92f-4354-89f6-b243aca88b9d",
+  "territory_id": "133cce3f-12df-4528-997a-fa20775ee9ba",
+  "codigo": "58.2",
+  "orden": 2,
+  "codigo_viejo": "50.3",
+  "orden_viejo": 3,
+  "territory_viejo": "1e090931-8ef5-48f4-ae7c-2447a3d588ee"
+ },
+ {
+  "accion": "pasa",
+  "id": "ff34cc38-f5f6-4879-ba0a-ed9c2d8a2441",
+  "territory_id": "03d953c9-7312-4fbc-a294-358acfc7a2e9",
+  "codigo": "59.1",
+  "orden": 1,
+  "codigo_viejo": "58.3",
+  "orden_viejo": 3,
+  "territory_viejo": "133cce3f-12df-4528-997a-fa20775ee9ba"
+ },
+ {
+  "accion": "pasa",
+  "id": "6d31b1a7-446b-401d-b496-99b840320f5e",
+  "territory_id": "a2f31b06-fcf6-4e10-836f-7f5a8c21cc6a",
+  "codigo": "60.1",
+  "orden": 1,
+  "codigo_viejo": "58.1",
+  "orden_viejo": 1,
+  "territory_viejo": "133cce3f-12df-4528-997a-fa20775ee9ba"
+ },
+ {
+  "accion": "pasa",
+  "id": "5371eacc-326b-443d-8c08-a2e779d099fd",
+  "territory_id": "f4113bce-f482-4ea5-acd3-f2dbbe60496a",
+  "codigo": "61.1",
+  "orden": 1,
+  "codigo_viejo": "51.1",
+  "orden_viejo": 1,
+  "territory_viejo": "d07624ed-0968-4a0d-9847-a4b08962d644"
+ },
+ {
+  "accion": "pasa",
+  "id": "116e13a8-7dfd-4355-8279-53f1228fa94d",
+  "territory_id": "833bbdc7-6775-49ca-bbf1-22a63bf6c65e",
+  "codigo": "62.1",
+  "orden": 1,
+  "codigo_viejo": "59.1",
+  "orden_viejo": 1,
+  "territory_viejo": "f4113bce-f482-4ea5-acd3-f2dbbe60496a"
+ },
+ {
+  "accion": "une",
+  "id": "1a35d99a-b7ee-450b-b766-655490ac1a31",
+  "unido_a_codigo": "62.1",
+  "unido_a_id": "116e13a8-7dfd-4355-8279-53f1228fa94d",
+  "codigo_viejo": "57.2",
+  "orden_viejo": 2,
+  "territory_viejo": "94b5780c-e1e9-49b3-a01c-99a91344c975"
+ },
+ {
+  "accion": "pasa",
+  "id": "63abb177-04cd-44f8-98a6-392619813358",
+  "territory_id": "833bbdc7-6775-49ca-bbf1-22a63bf6c65e",
+  "codigo": "62.2",
+  "orden": 2,
+  "codigo_viejo": "58.2",
+  "orden_viejo": 2,
+  "territory_viejo": "133cce3f-12df-4528-997a-fa20775ee9ba"
+ },
+ {
+  "accion": "une",
+  "id": "03751050-5493-4859-a149-4e01ec8f6ffc",
+  "unido_a_codigo": "62.2",
+  "unido_a_id": "63abb177-04cd-44f8-98a6-392619813358",
+  "codigo_viejo": "59.3",
+  "orden_viejo": 3,
+  "territory_viejo": "f4113bce-f482-4ea5-acd3-f2dbbe60496a"
+ },
+ {
+  "accion": "pasa",
+  "id": "1f7839ca-8db5-423a-9bbf-7eb699ff4784",
+  "territory_id": "833bbdc7-6775-49ca-bbf1-22a63bf6c65e",
+  "codigo": "62.3",
+  "orden": 3,
+  "codigo_viejo": "59.2",
+  "orden_viejo": 2,
+  "territory_viejo": "f4113bce-f482-4ea5-acd3-f2dbbe60496a"
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "270edb85-ce10-4438-aa7d-3a38be1bff09",
+  "codigo": "63.1",
+  "orden": 1,
+  "nombre": "Talcahuano y Las Lilas",
+  "lat": -31.524763,
+  "lng": -68.576287
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "f7b5a333-fc98-40c8-a660-b69f26b6b254",
+  "codigo": "64.1",
+  "orden": 1,
+  "nombre": "Manuel José Zavalla y Yapeyú",
+  "lat": -31.527176,
+  "lng": -68.577932
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "f7b5a333-fc98-40c8-a660-b69f26b6b254",
+  "codigo": "64.2",
+  "orden": 2,
+  "nombre": "Talcahuano y Libertad",
+  "lat": -31.524746,
+  "lng": -68.575669
+ },
+ {
+  "accion": "pasa",
+  "id": "e428510a-ad4f-41b0-a1e8-6e3409689a52",
+  "territory_id": "4aef6eda-bd27-4f8f-b511-09d17808e7e5",
+  "codigo": "65.1",
+  "orden": 1,
+  "codigo_viejo": "52.1",
+  "orden_viejo": 1,
+  "territory_viejo": "ce317a85-25e4-48ee-a61e-d25aa9c716b5"
+ },
+ {
+  "accion": "une",
+  "id": "dad5b345-71cb-4202-9e59-40d361bd9c18",
+  "unido_a_codigo": "65.1",
+  "unido_a_id": "e428510a-ad4f-41b0-a1e8-6e3409689a52",
+  "codigo_viejo": "55.1",
+  "orden_viejo": 1,
+  "territory_viejo": "3f79abd9-b69f-47c0-bfba-46827aa7677c"
+ },
+ {
+  "accion": "une",
+  "id": "b5f2120c-1956-43e6-a46c-80388f4d12e1",
+  "unido_a_codigo": "65.1",
+  "unido_a_id": "e428510a-ad4f-41b0-a1e8-6e3409689a52",
+  "codigo_viejo": "56.2",
+  "orden_viejo": 2,
+  "territory_viejo": "561816fd-2980-43bc-aaf8-b41ccec6da84"
+ },
+ {
+  "accion": "une",
+  "id": "d0070a9e-0ec0-4c40-a92d-f4cf12d8a18f",
+  "unido_a_codigo": "65.1",
+  "unido_a_id": "e428510a-ad4f-41b0-a1e8-6e3409689a52",
+  "codigo_viejo": "54.3",
+  "orden_viejo": 3,
+  "territory_viejo": "1cbbc293-1978-4bd0-9740-a8cce0ae5aff"
+ },
+ {
+  "accion": "pasa",
+  "id": "a3dced99-a59b-4878-94d3-b39b6872c8be",
+  "territory_id": "4aef6eda-bd27-4f8f-b511-09d17808e7e5",
+  "codigo": "65.2",
+  "orden": 2,
+  "codigo_viejo": "54.2",
+  "orden_viejo": 2,
+  "territory_viejo": "1cbbc293-1978-4bd0-9740-a8cce0ae5aff"
+ },
+ {
+  "accion": "pasa",
+  "id": "258ebc3f-d2f7-423d-815b-2878755aa083",
+  "territory_id": "4aef6eda-bd27-4f8f-b511-09d17808e7e5",
+  "codigo": "65.3",
+  "orden": 3,
+  "codigo_viejo": "52.3",
+  "orden_viejo": 3,
+  "territory_viejo": "ce317a85-25e4-48ee-a61e-d25aa9c716b5"
+ },
+ {
+  "accion": "pasa",
+  "id": "a48a793f-57bd-449f-84e8-e9f7e61edc4f",
+  "territory_id": "2e3e1d05-c703-4490-827d-fb4c152d18b0",
+  "codigo": "66.1",
+  "orden": 1,
+  "codigo_viejo": "54.1",
+  "orden_viejo": 1,
+  "territory_viejo": "1cbbc293-1978-4bd0-9740-a8cce0ae5aff"
+ },
+ {
+  "accion": "une",
+  "id": "9d09b4ba-095b-4f64-ba9f-1fe7dadbd87f",
+  "unido_a_codigo": "66.1",
+  "unido_a_id": "a48a793f-57bd-449f-84e8-e9f7e61edc4f",
+  "codigo_viejo": "53.2",
+  "orden_viejo": 2,
+  "territory_viejo": "5d6d3991-8651-48ad-beda-275257104539"
+ },
+ {
+  "accion": "pasa",
+  "id": "c2784ab3-ee4e-43a7-a26f-450c3b2fc2cf",
+  "territory_id": "2e3e1d05-c703-4490-827d-fb4c152d18b0",
+  "codigo": "66.2",
+  "orden": 2,
+  "codigo_viejo": "53.1",
+  "orden_viejo": 1,
+  "territory_viejo": "5d6d3991-8651-48ad-beda-275257104539"
+ },
+ {
+  "accion": "pasa",
+  "id": "63256bd6-c2d1-48df-9323-4416ea58b939",
+  "territory_id": "d56419e3-16b8-43b8-9d53-4a4179d60f87",
+  "codigo": "67.1",
+  "orden": 1,
+  "codigo_viejo": "50.1",
+  "orden_viejo": 1,
+  "territory_viejo": "1e090931-8ef5-48f4-ae7c-2447a3d588ee"
+ },
+ {
+  "accion": "pasa",
+  "id": "a5723a7e-064d-4137-8f35-ae49103f6412",
+  "territory_id": "d56419e3-16b8-43b8-9d53-4a4179d60f87",
+  "codigo": "67.2",
+  "orden": 2,
+  "codigo_viejo": "52.2",
+  "orden_viejo": 2,
+  "territory_viejo": "ce317a85-25e4-48ee-a61e-d25aa9c716b5"
+ },
+ {
+  "accion": "pasa",
+  "id": "1e675ed3-25d0-4546-9cc4-14da2b789ae4",
+  "territory_id": "5d6d3991-8651-48ad-beda-275257104539",
+  "codigo": "68.1",
+  "orden": 1,
+  "codigo_viejo": "46.1",
+  "orden_viejo": 1,
+  "territory_viejo": "6ca43845-5752-476a-8e52-a8b94e015b8f"
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "ce317a85-25e4-48ee-a61e-d25aa9c716b5",
+  "codigo": "69.1",
+  "orden": 1,
+  "nombre": "Sanidad Argentina y Carlos Ulrrico Cesco",
+  "lat": -31.520501,
+  "lng": -68.586865
+ },
+ {
+  "accion": "pasa",
+  "id": "631ab5bf-606c-44a3-b710-afd313694dd8",
+  "territory_id": "561816fd-2980-43bc-aaf8-b41ccec6da84",
+  "codigo": "70.1",
+  "orden": 1,
+  "codigo_viejo": "48.2",
+  "orden_viejo": 2,
+  "territory_viejo": "b011e404-ad10-4eab-a8f0-55402a946e94"
+ },
+ {
+  "accion": "une",
+  "id": "7d6d48be-6fe8-4dea-b536-801d7be53324",
+  "unido_a_codigo": "70.1",
+  "unido_a_id": "631ab5bf-606c-44a3-b710-afd313694dd8",
+  "codigo_viejo": "49.2",
+  "orden_viejo": 2,
+  "territory_viejo": "2304c4da-0789-4fd8-a361-f8291b890751"
+ },
+ {
+  "accion": "pasa",
+  "id": "71b16e93-ca38-4da7-af4a-18ae4f19061b",
+  "territory_id": "94b5780c-e1e9-49b3-a01c-99a91344c975",
+  "codigo": "71.1",
+  "orden": 1,
+  "codigo_viejo": "49.1",
+  "orden_viejo": 1,
+  "territory_viejo": "2304c4da-0789-4fd8-a361-f8291b890751"
+ },
+ {
+  "accion": "pasa",
+  "id": "647041ed-dacd-4190-9e7e-99e8565c12b1",
+  "territory_id": "94b5780c-e1e9-49b3-a01c-99a91344c975",
+  "codigo": "71.2",
+  "orden": 2,
+  "codigo_viejo": "49.3",
+  "orden_viejo": 3,
+  "territory_viejo": "2304c4da-0789-4fd8-a361-f8291b890751"
+ },
+ {
+  "accion": "pasa",
+  "id": "f2727f36-aca9-4bc8-ba7a-eae249625d4a",
+  "territory_id": "3f79abd9-b69f-47c0-bfba-46827aa7677c",
+  "codigo": "72.1",
+  "orden": 1,
+  "codigo_viejo": "48.1",
+  "orden_viejo": 1,
+  "territory_viejo": "b011e404-ad10-4eab-a8f0-55402a946e94"
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "1cbbc293-1978-4bd0-9740-a8cce0ae5aff",
+  "codigo": "73.1",
+  "orden": 1,
+  "nombre": "Penitentes y Mercedario",
+  "lat": -31.51909,
+  "lng": -68.58986
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "d07624ed-0968-4a0d-9847-a4b08962d644",
+  "codigo": "74.1",
+  "orden": 1,
+  "nombre": "Santo Domingo y Doctor Jorge Oliva",
+  "lat": -31.522539,
+  "lng": -68.592684
+ },
+ {
+  "accion": "pasa",
+  "id": "be956e82-acd8-45c3-88f2-9c9025e01fe6",
+  "territory_id": "1e090931-8ef5-48f4-ae7c-2447a3d588ee",
+  "codigo": "75.1",
+  "orden": 1,
+  "codigo_viejo": "44.1",
+  "orden_viejo": 1,
+  "territory_viejo": "ade1a71b-5940-470a-8af4-9158a2f0fe1f"
+ },
+ {
+  "accion": "une",
+  "id": "17f0127b-dca8-487c-b3df-1917e048295e",
+  "unido_a_codigo": "75.1",
+  "unido_a_id": "be956e82-acd8-45c3-88f2-9c9025e01fe6",
+  "codigo_viejo": "46.3",
+  "orden_viejo": 3,
+  "territory_viejo": "6ca43845-5752-476a-8e52-a8b94e015b8f"
+ },
+ {
+  "accion": "pasa",
+  "id": "06130382-7c86-4ef1-86c5-8a44f9a21c7d",
+  "territory_id": "1e090931-8ef5-48f4-ae7c-2447a3d588ee",
+  "codigo": "75.2",
+  "orden": 2,
+  "codigo_viejo": "46.2",
+  "orden_viejo": 2,
+  "territory_viejo": "6ca43845-5752-476a-8e52-a8b94e015b8f"
+ },
+ {
+  "accion": "une",
+  "id": "f6ba814d-84d4-4f37-abae-d41b2a70984b",
+  "unido_a_codigo": "75.2",
+  "unido_a_id": "06130382-7c86-4ef1-86c5-8a44f9a21c7d",
+  "codigo_viejo": "47.3",
+  "orden_viejo": 3,
+  "territory_viejo": "63ea2676-0610-4116-81be-a091b78ce437"
+ },
+ {
+  "accion": "queda",
+  "id": "1674a99c-4b23-42cd-ac1f-89dd5d2314d3",
+  "territory_id": "63ea2676-0610-4116-81be-a091b78ce437",
+  "codigo": "76.1",
+  "orden": 1,
+  "codigo_viejo": "47.1",
+  "orden_viejo": 1,
+  "territory_viejo": "63ea2676-0610-4116-81be-a091b78ce437"
+ },
+ {
+  "accion": "queda",
+  "id": "f7b065f6-874e-49c5-9b5c-61bc8a75bb51",
+  "territory_id": "63ea2676-0610-4116-81be-a091b78ce437",
+  "codigo": "76.2",
+  "orden": 2,
+  "codigo_viejo": "47.2",
+  "orden_viejo": 2,
+  "territory_viejo": "63ea2676-0610-4116-81be-a091b78ce437"
+ },
+ {
+  "accion": "pasa",
+  "id": "d96c6594-ac7d-4ef1-a9cc-f7a056320c21",
+  "territory_id": "6ca43845-5752-476a-8e52-a8b94e015b8f",
+  "codigo": "77.1",
+  "orden": 1,
+  "codigo_viejo": "43.1",
+  "orden_viejo": 1,
+  "territory_viejo": "f0670291-5520-4adf-a6c7-0a84361ba892"
+ },
+ {
+  "accion": "pasa",
+  "id": "77406785-d075-4043-afc1-654059d65a34",
+  "territory_id": "6ca43845-5752-476a-8e52-a8b94e015b8f",
+  "codigo": "77.2",
+  "orden": 2,
+  "codigo_viejo": "43.2",
+  "orden_viejo": 2,
+  "territory_viejo": "f0670291-5520-4adf-a6c7-0a84361ba892"
+ },
+ {
+  "accion": "pasa",
+  "id": "fd43bdbf-ba30-4d29-b744-14864c92c1d0",
+  "territory_id": "6ca43845-5752-476a-8e52-a8b94e015b8f",
+  "codigo": "77.3",
+  "orden": 3,
+  "codigo_viejo": "43.3",
+  "orden_viejo": 3,
+  "territory_viejo": "f0670291-5520-4adf-a6c7-0a84361ba892"
+ },
+ {
+  "accion": "pasa",
+  "id": "6eda926c-9af7-45e1-a744-682834d2d349",
+  "territory_id": "6ca43845-5752-476a-8e52-a8b94e015b8f",
+  "codigo": "77.4",
+  "orden": 4,
+  "codigo_viejo": "43.4",
+  "orden_viejo": 4,
+  "territory_viejo": "f0670291-5520-4adf-a6c7-0a84361ba892"
+ },
+ {
+  "accion": "pasa",
+  "id": "1cdf5c78-7de6-4db9-85d2-c05f2518a53a",
+  "territory_id": "b011e404-ad10-4eab-a8f0-55402a946e94",
+  "codigo": "78.1",
+  "orden": 1,
+  "codigo_viejo": "45.2",
+  "orden_viejo": 2,
+  "territory_viejo": "e4e8c9e1-b0ce-4fbe-ac2f-cdd1164bdeab"
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "2304c4da-0789-4fd8-a361-f8291b890751",
+  "codigo": "79.1",
+  "orden": 1,
+  "nombre": "Avenida Libertador General San Martín y Boulogne Sur Mer",
+  "lat": -31.52929,
+  "lng": -68.587739
+ }
+]
