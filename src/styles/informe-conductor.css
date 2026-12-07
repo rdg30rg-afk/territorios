@@ -83,6 +83,20 @@
   /* Menos aire entre renglones: cada píxel de acá es del mapa. */
   .vh .informe-predicacion .informe-mapa-cuerpo { gap: 8px; padding-top: 10px; }
   .vh .informe-predicacion .recorrido-pantalla .recorrido-editor { gap: 10px; }
+  /* La barra, de borde a borde, igual que la del mapa del publicador: con
+     el marco y los márgenes «No se pudo» partía en dos renglones. */
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .barraMarcado {
+    margin-inline: calc(-1 * var(--pad));
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+  }
+}
+/* Teléfono y pantalla mediana (hasta 900 px, una sola columna): el mapa y la
+   barra se reparten el alto y nada tapa al mapa. En la mediana el mapa medía
+   52 % del alto, fijo, y la barra pegada lo pisaba: a 768×1024 con letra
+   «Muy grande» tapaba 147 px y dos letras. */
+@media (max-width: 899px) {
   /* El editor mide la pantalla más lo que queda debajo de la barra: la
      lista plegada y las referencias (56 px cada una) y sus dos separaciones. */
   /* Solo con mapa: sin dibujo, o mientras carga, no hay nada debajo y ese
@@ -108,18 +122,10 @@
   }
   .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .recorrido-lista,
   .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .recorrido-leyenda { order: 2; }
-  /* La barra, de borde a borde, igual que la del mapa del publicador: con
-     el marco y los márgenes «No se pudo» partía en dos renglones. */
   /* Ya no va pegada: cuando todo entra queda justo al pie, y cuando no
-     entra (letra grande, teléfono bajo) pegada tapaba el mapa. «Continuar»
+     entra (letra grande, pantalla baja) pegada tapaba el mapa. «Continuar»
      está en su primer renglón, que es el que queda a la vista. */
-  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .barraMarcado {
-    position: static;
-    margin-inline: calc(-1 * var(--pad));
-    border-inline: 0;
-    border-bottom: 0;
-    border-radius: 18px 18px 0 0;
-  }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .barraMarcado { position: static; }
 }
 /* En el teléfono el círculo de la letra es más justo (28 px en vez de 34):
    la letra sigue en 16 px, y en un mapa de 260 px las manzanas vecinas dejan
