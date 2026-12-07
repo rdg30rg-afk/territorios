@@ -110,12 +110,52 @@
 >     una semana a la vista.
 >   - *Informe en tableta (768×1024).* La barra de marcar tapaba el mapa (13 px;
 >     147 px y 2 letras con «Muy grande»): ya no tapa nada.
-> - **Sabido y sin arreglar (7/12):** en el mapa general del panel quedan 31
->   pares de números encimados a 1280×720 (10 a 768×1024). El contorno
+> - **Segunda tanda del 7/12** (rama `v2`, commits `b495081` a `8099e93`,
+>   1109 pruebas de 1109):
+>   - *Números del mapa general del panel.* Había 31 pares de círculos
+>     encimados a 1280×720. Si dos se pisan, uno pasa a otra manzana de su
+>     mismo territorio y los roces que quedan se separan hasta 3 px
+>     (`src/lib/ubicarNumeros.ts`). Medido a 1280×720 y 768×1024: 0 pares,
+>     también con un territorio elegido.
+>   - *Informe en tableta.* El contador de la barra quedaba 24 px debajo del
+>     borde: el alto de lo que va debajo de la barra estaba escrito a mano
+>     para el teléfono. Ahora lo mide el formulario. Medido a 320, 375, 430,
+>     768, 820 y 1280, y a 768 con «Muy grande»: la barra entra entera donde
+>     entra el mapa y nunca lo tapa.
+>   - *Agenda de Salidas.* Una salida informada como cancelada seguía
+>     figurando «Próxima» o «Pasada». La pastilla dice «Cancelada», «No se
+>     hizo», «Parcial» o «Realizada» cuando hay resultado.
+>   - *Textos que prometían de más.* Importación ya no dice «lista para
+>     aplicar» (nada lee todavía la decisión guardada; hoy hay 0 filas por
+>     decidir). Salidas Grupo ya no dice «los territorios que reserva cada
+>     grupo». El aviso de «no se puede borrar» manda a «Resultado».
+>   - *Doble guardado.* «Guardar salida» y «Guardar programa» no corren dos
+>     veces a la vez.
+>   - *Peso.* La vista del hermano bajaba MapLibre (975 KB) de entrada; ahora
+>     baja al tocar «Cargar el punto». Arranque: de unos 1.350 KB a 369 KB.
+>   - *Editor de mapas.* Antes de guardar un dibujo dice cuántas cuadras
+>     marcadas dejan de verse (probado en solo lectura: territorio 14 → 28).
+>     No se miró en pantalla: para verlo hay que entrar a editar el mapa.
+> - **Sabido y sin arreglar (7/12):** El contorno
 >   guardado de algunos territorios está viejo (el del 69 queda a unos 600 m
->   de sus manzanas); el encuadre de «todos» todavía lo usa. En el informe en
->   tableta, el último renglón de la barra (el contador) queda unos 24 px
->   debajo del borde. Una letra corrida queda descentrada en manzanas finas.
+>   de sus manzanas); el encuadre de «todos» todavía lo usa.
+>   Una letra corrida queda descentrada en manzanas finas.
+>   *Guardar un territorio sin cambios desde el editor también le saca de la
+>   vista las cuadras marcadas* (la función común retira todo el dibujo; solo
+>   la de renumerar compara antes). Ahora se avisa, pero no se evita.
+>   *Salidas repetidas:* la base no impide dos salidas iguales creadas en la
+>   app; el freno es solo de la pantalla. Un índice único tendría que incluir
+>   conductor y punto, porque el mismo territorio a la misma hora con dos
+>   conductores es real (4 casos en el histórico). *Histórico del Excel:* hay
+>   227 pares de salidas idénticas (territorio, hora, conductor y punto);
+>   falta que el dueño diga si son repetidas o son dos registros buenos.
+>   *Salidas Grupo* sigue siendo la grilla anterior y el panel no tiene los
+>   botones de asignar o devolver el territorio del grupo (sí el teléfono).
+>   *Reemplazo de conductor:* cambiar el conductor no deja registro en las
+>   salidas creadas en la app. *Cobertura:* la pestaña Cobertura, Territorio
+>   Personal y el historial del teléfono siguen bajando la bitácora (hoy 299
+>   marcas; pesa cuando pasen de algunos miles). *Editor:* Leaflet, turf y la
+>   letra siguen viniendo de internet (unpkg, esm.sh, Google Fonts).
 >   El envío final del informe no se probó: en la simulación
 >   está bloqueado y en producción no había una salida de prueba para usar.
 >   En la vista del hermano ya no quedan carteles del navegador; quedan el de
