@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/useAuth'
 import { agruparPorManzana, haceCuanto, rotuloManzana } from '../lib/coverageDetalle'
 import { ponerFondo } from '../lib/fondoMapa'
+import { cajaDelGrueso, type Caja } from '../lib/cajaDelGrueso'
 import { Icono } from './Icono'
 import { loadCoverageHeatmap } from '../lib/loadCoverageHeatmap'
 import { coverageLegend } from '../lib/coverageHeatmap'
@@ -60,7 +61,9 @@ export function CoverageHeatmapPanel({initialTerritoryId=null}:{initialTerritory
 
   useEffect(()=>{
     if(!box.current) return
-    const m=L.map(box.current,{scrollWheelZoom:false}).setView([-31.531,-68.578],14) // el centro de los territorios, no el de la ciudad
+    // Pasos de zoom finos: con pasos enteros el encuadre caía hasta un nivel
+    // entero más lejos y el dibujo ocupaba una parte chica de la caja.
+    const m=L.map(box.current,{scrollWheelZoom:false,zoomSnap:0.25}).setView([-31.531,-68.578],14) // el centro de los territorios, no el de la ciudad
     ponerFondo(L,m)
     map.current=m;layer.current=L.featureGroup().addTo(m)
     const observer=new ResizeObserver(()=>m.invalidateSize())
@@ -152,7 +155,20 @@ export function CoverageHeatmapPanel({initialTerritoryId=null}:{initialTerritory
       detail.textContent=`Territorio ${names.get(side.territory_id)??'sin nombre'}${side.blockLabel?` · Manzana ${rotuloManzana(side.blockLabel)}`:''} · ${nombreEstado[side.state]??style.label} · ${side.informedAt===null?'Sin marcar todavía':side.state==='sin_dato'?`Se quitó la marca ${haceCuanto(side.informedAt)}`:haceCuanto(side.informedAt)}`
       L.polyline(points,{color:style.color,dashArray:style.dash,weight:5,opacity:.9}).bindTooltip(detail).addTo(group)
     }
-    if(group.getLayers().length) m.fitBounds(group.getBounds(),{padding:[24,24],maxZoom:17})
+    if(!group.getLayers().length) return
+    // Con varios territorios juntos el encuadre va por el grueso: el que está
+    // lejos del resto se ve moviendo el mapa y no achica a los demás.
+    const porTerritorio=new Map<string,Caja>()
+    for(const {side,points} of mapped) {
+      if(!points) continue
+      for(const [lat,lng] of points) {
+        const c=porTerritorio.get(side.territory_id)
+        if(!c) porTerritorio.set(side.territory_id,{sur:lat,oeste:lng,norte:lat,este:lng})
+        else {c.sur=Math.min(c.sur,lat);c.oeste=Math.min(c.oeste,lng);c.norte=Math.max(c.norte,lat);c.este=Math.max(c.este,lng)}
+      }
+    }
+    const grueso=porTerritorio.size>1?cajaDelGrueso([...porTerritorio.values()]):null
+    m.fitBounds(grueso?[[grueso.sur,grueso.oeste],[grueso.norte,grueso.este]]:group.getBounds(),{padding:[24,24],maxZoom:17})
   },[mapped,snapshot])
   const hayPedido=Boolean(selected)||verTodo
   const elegido=useMemo(()=>lista.find(t=>t.id===selected)??null,[lista,selected])

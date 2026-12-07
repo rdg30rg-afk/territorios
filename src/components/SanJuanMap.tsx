@@ -17,6 +17,7 @@ import { ordenarTerritorios } from '../lib/ordenarTerritorios'
 import { rotuloTerritorio } from '../lib/salidaEtiquetas'
 import { getTerritoryDeepLinkTransition } from '../lib/territoryDeepLink'
 import { crearCargadorTeselasExportacion, ponerFondo } from '../lib/fondoMapa'
+import { cajaDelGrueso } from '../lib/cajaDelGrueso'
 import { loadManzanaFormas, type ManzanaForma } from '../lib/loadManzanaFormas'
 import {
   createSupabaseEditorTransport,
@@ -283,28 +284,15 @@ function puntoDeNumero(anillos: PuntoLngLat[][]): PuntoLngLat | null {
 }
 
 /** El encuadre inicial va por el grueso de los territorios: uno alejado del
- *  resto (hay uno al noreste) no tiene que achicar todo el mapa. */
+ *  resto (hay uno al noreste) no tiene que achicar todo el mapa. La cuenta
+ *  está en src/lib/cajaDelGrueso.ts, que también usa el mapa de cobertura. */
 function encuadreDelGrueso(cajas: L.LatLngBounds[]): L.LatLngBounds | null {
-  const validas = cajas.filter((caja) => caja.isValid())
-  if (validas.length === 0) return null
-  const centros = validas.map((caja) => caja.getCenter())
-  const mediana = (valores: number[]) => {
-    const orden = [...valores].sort((a, b) => a - b)
-    return orden[Math.floor(orden.length / 2)]
-  }
-  const lat0 = mediana(centros.map((c) => c.lat))
-  const lng0 = mediana(centros.map((c) => c.lng))
-  const escala = Math.cos((lat0 * Math.PI) / 180)
-  const distancias = centros.map((c) => Math.hypot(c.lat - lat0, (c.lng - lng0) * escala))
-  const ordenadas = [...distancias].sort((a, b) => a - b)
-  // Los más cercanos al centro: el 85 %. Los más alejados se ven moviendo el
-  // mapa; no tienen por qué decidir el zoom con el que se abre.
-  const limite = Math.max(ordenadas[Math.min(ordenadas.length - 1, Math.floor(ordenadas.length * 0.85))] ?? 0, 0.005)
-  const resultado = new L.LatLngBounds([])
-  validas.forEach((caja, i) => {
-    if (distancias[i] <= limite) resultado.extend(caja)
-  })
-  return resultado.isValid() ? resultado : null
+  const grueso = cajaDelGrueso(
+    cajas
+      .filter((caja) => caja.isValid())
+      .map((caja) => ({ sur: caja.getSouth(), oeste: caja.getWest(), norte: caja.getNorth(), este: caja.getEast() })),
+  )
+  return grueso ? new L.LatLngBounds([grueso.sur, grueso.oeste], [grueso.norte, grueso.este]) : null
 }
 
 function geometryToLayer(
@@ -2262,7 +2250,9 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
         return
       }
 
-      fitMapToBounds(getGeometryBounds(geometry))
+      // Elegir un territorio es para verlo: con el tope en 14 quedaba de
+      // unos 60 px entre los vecinos. Hasta 16 ya se leen sus manzanas.
+      fitMapToBounds(getGeometryBounds(geometry), 16)
     },
     [fitMapToBounds],
   )
@@ -2507,6 +2497,17 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
       })
   }, [client])
 
+  // En solo lectura no hay controles de dibujo (`ensureDrawControl` no hace
+  // nada), pero su identidad cambia con el color y el territorio elegidos.
+  // Como el mapa dependía de ella, al elegir un territorio de la lista el mapa
+  // se acercaba, se destruía y nacía de nuevo mostrando toda la provincia.
+  // Solo al editar hace falta rehacerlo, para renovar los manejadores.
+  const controlesDeDibujo = useRef(ensureDrawControl)
+  useEffect(() => {
+    controlesDeDibujo.current = ensureDrawControl
+  }, [ensureDrawControl])
+  const rehacerAlEditar = editingEnabled ? ensureDrawControl : null
+
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) {
       return
@@ -2514,6 +2515,11 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
 
     const map = L.map(mapContainerRef.current, {
       zoomControl: true,
+      // Con pasos enteros el encuadre de todos los territorios caía un nivel
+      // entero más lejos por 16 px: en una pantalla de 1280×720 los 80
+      // territorios ocupaban un tercio de la caja, con los números encimados.
+      // Los botones + y − siguen yendo de a un nivel.
+      zoomSnap: 0.25,
     }).setView(SAN_JUAN_CENTER, 11)
 
     map.attributionControl.setPrefix(false)
@@ -2541,7 +2547,7 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
     snapGuideLayerRef.current = snapGuideLayer
     overlapLayerRef.current = overlapLayer
 
-    ensureDrawControl()
+    controlesDeDibujo.current()
 
     const resizeObserver = new ResizeObserver(() => {
       map.invalidateSize()
@@ -2576,7 +2582,7 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
       drawControlRef.current = null
       currentLayerRef.current = null
     }
-  }, [disableActiveDrawHandler, ensureDrawControl])
+  }, [disableActiveDrawHandler, rehacerAlEditar])
 
   useEffect(() => {
     ensureDrawControl()
@@ -3151,8 +3157,29 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
     setIsMarkingBlocks(false)
     setMessage(null)
     setError(null)
-    focusGeometry(territory.polygon_geojson)
-  }, [disableActiveDrawHandler, focusGeometry])
+    // Se enfoca por sus manzanas, que es lo que se dibuja y lo que usan los
+    // hermanos. El contorno guardado puede haber quedado en otro lado (el del
+    // 69 está a 600 m de sus manzanas) y el mapa mostraba al vecino.
+    const centros = territoryBlocks.filter(
+      (bloque) =>
+        bloque.territory_id === territory.id && Number.isFinite(bloque.lat) && Number.isFinite(bloque.lng),
+    )
+    if (centros.length === 0) {
+      focusGeometry(territory.polygon_geojson)
+      return
+    }
+    // Cada punto es el centro de una manzana: media manzana de margen.
+    const MEDIA_MANZANA = 0.0006
+    const lats = centros.map((bloque) => bloque.lat)
+    const lngs = centros.map((bloque) => bloque.lng)
+    fitMapToBounds(
+      L.latLngBounds(
+        [Math.min(...lats) - MEDIA_MANZANA, Math.min(...lngs) - MEDIA_MANZANA],
+        [Math.max(...lats) + MEDIA_MANZANA, Math.max(...lngs) + MEDIA_MANZANA],
+      ),
+      16,
+    )
+  }, [disableActiveDrawHandler, fitMapToBounds, focusGeometry, territoryBlocks])
 
   useEffect(() => {
     const transition = getTerritoryDeepLinkTransition(
