@@ -30,7 +30,8 @@
 >   intactas). El acta para verificar o deshacer está en
 >   `respaldos/2026-12-06-ajuste/acta.json` (fuera del repositorio):
 >   `node scripts/ajuste-manzanas/revertir.mjs --acta <acta> --ejecutar`.
-> - **Copia completa:** `respaldos/2026-12-06-completo/` (datos por la API más
+> - **Copia completa:** `respaldos/2026-12-07-completo/` (la última, de antes de
+>   borrar los datos de prueba) y `respaldos/2026-12-06-completo/` (datos por la API más
 >   `catalogo-y-auth.json` con funciones, políticas, disparadores y usuarios).
 >   Ver `docs/COPIAS-DE-SEGURIDAD.md`.
 > - **Para publicar la versión 2, en este orden:** (1) copia nueva; (2) aplicar
@@ -45,9 +46,17 @@
 >   Supabase → Authentication → Emails: sin eso Supabase solo manda a los
 >   miembros del proyecto y no deja editar el texto del correo. La contraseña
 >   del SMTP la carga el dueño.
-> - **Sin aplicar, esperando el sí del dueño:** `scripts/limpieza/borrar-datos-de-prueba.sql`
->   (24 filas, incluido el territorio «QA DEV» y 3 salidas «PRUEBA…»). Quedan
->   además 2 informes de error de prueba (ids 8 y 9 de `errores_cliente`).
+> - **Datos de prueba borrados de producción el 7/12** (con el sí del dueño):
+>   190 filas en dos guiones, cada uno ensayado antes sobre la copia del día.
+>   `scripts/limpieza/borrar-datos-de-prueba.sql` (24: el territorio «QA DEV»
+>   con su manzana y su lado, 7 salidas, 4 resultados, 6 marcas y los errores
+>   4 a 7) y `scripts/limpieza/borrar-marcas-de-prueba-del-14.sql` (166: las 164
+>   marcas que las rondas del 5 y 6/12 dejaron en el historial del territorio
+>   14 y los errores 8 y 9). El territorio 14 quedó lado por lado igual (25
+>   recorridas, 3 no accesibles) y su «Última marca» volvió a ser la real, del
+>   14 de noviembre. La copia de antes está en `respaldos/2026-12-07-completo/`
+>   (restauración probada). Quedan los errores 1 a 3, de noviembre, que nadie
+>   pidió borrar. Los dos guiones se pueden volver a correr: no hacen nada.
 > - **En la simulación** (`VITE_SIMULACION=1`) los errores ya no se informan a
 >   la base real. Con `&salidas=prueba` en la dirección aparecen salidas
 >   inventadas (hoy, mañana y una de ayer sin informar) que no existen en la
@@ -102,12 +111,6 @@
 >   debajo del borde. Una letra corrida queda descentrada en manzanas finas.
 >   El envío final del informe no se probó: en la simulación
 >   está bloqueado y en producción no había una salida de prueba para usar.
-> - **Marcas de prueba en el territorio 14:** las rondas del 5/12 (20 a 23 h)
->   y dos pruebas del 6/12 a las 2 dejaron 164 marcas en el historial, hechas
->   con la cuenta del dueño. El territorio quedó lado por lado igual que antes
->   (25 recorridas, 3 no accesibles), pero el panel muestra «Última marca:
->   6 de dic… por Mateo Luna» en vez de la real (14 de noviembre). No se tocó:
->   borrarlas es decisión del dueño.
 >   En la vista del hermano ya no quedan carteles del navegador; quedan el de
 >   `AuthContext.signOut` (ya no lo llama ninguna pantalla) y 5 en código
 >   muerto de `SanJuanMap`.
