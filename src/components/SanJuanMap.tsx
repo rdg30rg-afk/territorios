@@ -17,6 +17,7 @@ import { ordenarTerritorios } from '../lib/ordenarTerritorios'
 import { rotuloTerritorio } from '../lib/salidaEtiquetas'
 import { getTerritoryDeepLinkTransition } from '../lib/territoryDeepLink'
 import { crearCargadorTeselasExportacion, ponerFondo } from '../lib/fondoMapa'
+import { separarRoces, ubicarNumeros, type NumeroAUbicar } from '../lib/ubicarNumeros'
 import { cajaDelGrueso } from '../lib/cajaDelGrueso'
 import { loadManzanaFormas, type ManzanaForma } from '../lib/loadManzanaFormas'
 import {
@@ -264,23 +265,31 @@ function puntoDeRotulo(anillo: PuntoLngLat[]): PuntoLngLat {
   return anillo[0]
 }
 
-/** Dónde va el número de un territorio: sobre su manzana más grande. */
-function puntoDeNumero(anillos: PuntoLngLat[][]): PuntoLngLat | null {
-  let mayor: PuntoLngLat[] | null = null
-  let mayorArea = -1
-  for (const anillo of anillos) {
-    if (anillo.length < 4) continue
-    let area2 = 0
-    for (let i = 0; i < anillo.length - 1; i += 1) {
-      area2 += anillo[i][0] * anillo[i + 1][1] - anillo[i + 1][0] * anillo[i][1]
-    }
-    const tamano = Math.abs(area2)
-    if (tamano > mayorArea) {
-      mayorArea = tamano
-      mayor = anillo
-    }
-  }
-  return mayor ? puntoDeRotulo(mayor) : null
+/** Cuántas manzanas se ofrecen, como mucho, para poner el número de un territorio. */
+const LUGARES_PARA_EL_NUMERO = 12
+/** Una manzana muy chica al lado de la mayor no sirve de apoyo para el número. */
+const MENOR_LUGAR_PARA_EL_NUMERO = 0.05
+
+/** Dónde puede ir el número de un territorio: sobre sus manzanas, de la más
+ *  grande a la más chica. La primera es la preferida; las demás sirven para
+ *  correrlo cuando se pisa con el de un vecino. */
+function puntosDeNumero(anillos: PuntoLngLat[][]): PuntoLngLat[] {
+  const porTamano = anillos
+    .filter((anillo) => anillo.length >= 4)
+    .map((anillo) => {
+      let area2 = 0
+      for (let i = 0; i < anillo.length - 1; i += 1) {
+        area2 += anillo[i][0] * anillo[i + 1][1] - anillo[i + 1][0] * anillo[i][1]
+      }
+      return { anillo, tamano: Math.abs(area2) }
+    })
+    .sort((a, b) => b.tamano - a.tamano)
+  if (porTamano.length === 0) return []
+  const piso = porTamano[0].tamano * MENOR_LUGAR_PARA_EL_NUMERO
+  return porTamano
+    .filter((item, i) => i === 0 || item.tamano >= piso)
+    .slice(0, LUGARES_PARA_EL_NUMERO)
+    .map((item) => puntoDeRotulo(item.anillo))
 }
 
 /** El encuadre inicial va por el grueso de los territorios: uno alejado del
@@ -1946,6 +1955,7 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
       const lienzo = (lienzoLecturaRef.current ??= L.canvas({ padding: 0.4 }))
       const lejos = mapZoom < MANZANA_ZOOM
       const hayLetras = mapZoom >= ZOOM_LETRAS_LECTURA
+      const numeros: Array<{ id: string; nombre: string; color: string; esActivo: boolean; lado: number; subir: number; lugares: PuntoLngLat[] }> = []
 
       territories.forEach((territory, index) => {
         const esActivo = territory.id === selectedTerritoryId
@@ -1996,20 +2006,56 @@ export function SanJuanMap({ initialTerritoryId = null, editingEnabled = false, 
           })
         }
 
-        // El número del territorio, sobre su manzana más grande.
-        const punto = puntoDeNumero(anillos)
-        if (!punto) return
+        // El número del territorio va sobre una de sus manzanas; cuál, se decide
+        // abajo con todos juntos, para que no se pisen.
+        const lugares = puntosDeNumero(anillos)
+        if (lugares.length === 0) return
         const lado = esActivo ? 34 : 26
         const sobreLetra = esActivo && hayLetras && Boolean(formas?.length)
-        const subir = sobreLetra ? lado / 2 + 11 : 0
-        L.marker([punto[1], punto[0]], {
+        numeros.push({
+          id: territory.id,
+          nombre: territory.name.trim(),
+          color: /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#407dfe',
+          esActivo,
+          lado,
+          subir: sobreLetra ? lado / 2 + 11 : 0,
+          lugares,
+        })
+      })
+
+      // Con toda la ciudad a la vista los números de territorios vecinos se
+      // pisan: el que choca se pasa a otra manzana de su mismo territorio.
+      const mapa = mapRef.current
+      let eleccion = new Map<string, number>()
+      let empuje = new Map<string, { x: number; y: number }>()
+      if (mapa) {
+        try {
+          const enPantalla: NumeroAUbicar[] = numeros.map((numero) => ({
+            id: numero.id,
+            radio: numero.lado / 2,
+            fijo: numero.esActivo,
+            candidatos: numero.lugares.map(([lng, lat]) => {
+              const punto = mapa.latLngToContainerPoint([lat, lng])
+              return { x: punto.x, y: punto.y - numero.subir }
+            }),
+          }))
+          eleccion = ubicarNumeros(enPantalla)
+          empuje = separarRoces(enPantalla, eleccion)
+        } catch {
+          // El mapa todavía no tiene vista: cada número queda en su manzana mayor.
+        }
+      }
+      numeros.forEach((numero) => {
+        const [lng, lat] = numero.lugares[eleccion.get(numero.id) ?? 0] ?? numero.lugares[0]
+        const corrido = empuje.get(numero.id) ?? { x: 0, y: 0 }
+        L.marker([lat, lng], {
           interactive: false,
-          zIndexOffset: esActivo ? 1000 : 0,
+          zIndexOffset: numero.esActivo ? 1000 : 0,
           icon: L.divIcon({
             className: '',
-            html: `<div class="terr-num${esActivo ? '' : ' suave'}" style="width:${lado}px;height:${lado}px;background:${/^#[0-9a-f]{3,8}$/i.test(color) ? color : '#407dfe'}">${escapeHtml(territory.name.trim())}</div>`,
-            iconSize: [lado, lado],
-            iconAnchor: [lado / 2, lado / 2 + subir],
+            html: `<div class="terr-num${numero.esActivo ? '' : ' suave'}" style="width:${numero.lado}px;height:${numero.lado}px;background:${numero.color}">${escapeHtml(numero.nombre)}</div>`,
+            iconSize: [numero.lado, numero.lado],
+            iconAnchor: [numero.lado / 2 - corrido.x, numero.lado / 2 + numero.subir - corrido.y],
           }),
         }).addTo(blockLayer)
       })
