@@ -52,6 +52,11 @@ const SalidasGrupoPage = lazy(() =>
 const SalidasPage = lazy(() =>
   import('./pages/SalidasPage').then((module) => ({ default: module.SalidasPage })),
 )
+const PuntosEncuentroPage = lazy(() =>
+  import('./pages/PuntosEncuentroPage').then((module) => ({
+    default: module.PuntosEncuentroPage,
+  })),
+)
 const PredicacionPage = lazy(() =>
   import('./pages/PredicacionPage').then((module) => ({
     default: module.PredicacionPage,
@@ -109,6 +114,9 @@ function App() {
             </Route>
             <Route element={<ModuleGuard moduleKey="salidas" />}>
               <Route path="salidas" element={loadRoute(<SalidasPage />)} />
+              {/* No está en el menú: se llega desde Salidas. Corregir los
+                  puntos es parte de armar las salidas. */}
+              <Route path="puntos" element={loadRoute(<PuntosEncuentroPage />)} />
             </Route>
             <Route element={<ModuleGuard moduleKey="salidas_grupo" />}>
               <Route path="salidas-grupo" element={loadRoute(<SalidasGrupoPage />)} />

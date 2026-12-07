@@ -332,3 +332,28 @@
 /* El selector de grupo de arriba no vive dentro de ninguna tarjeta: no se
    estira a todo el ancho de la página. */
 .module-console > .inline-filter { max-width: 360px; font-size: var(--h-t-label, 0.85rem); }
+
+/* ------------------------------------------------- entrada a los puntos
+   El título y, a la derecha, el paso a «Puntos de encuentro». En el
+   teléfono entran los dos en el mismo renglón: el programa no baja. */
+.salidas-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+
+.salidas-a-puntos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 0.95rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  :root[data-theme='hermano'] .salidas-encabezado .salidas-a-puntos { min-height: 44px; }
+}

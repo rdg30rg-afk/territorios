@@ -2218,7 +2218,7 @@ export function ProgramaSemanal({
                           cambiar(filaAbierta, { puntoId: punto.id, puntoNombre: punto.nombre, lat: punto.lat, lng: punto.lng })
                           setHojaMovil({ ...hojaMovil, paso: 'editar' })
                         }}><span><strong>Punto {indice + 1}</strong><small>{punto.nombre}{punto.lat === null ? ' · sin ubicación en el mapa' : ''}</small></span><em>{punto.lat !== null ? 'En el mapa' : '—'}</em></button>) }
-                      </div> : <p className="prog-m-hoja-nota">Este territorio todavía no tiene puntos. <Link to="/mapas">Cargar un punto en Mapas y Territorios</Link></p>}</>
+                      </div> : <p className="prog-m-hoja-nota">Este territorio todavía no tiene puntos. <Link to={`/puntos?buscar=${encodeURIComponent(territorios.find((t) => t.id === datoAbierto.territorioId)?.name ?? '')}`}>Agregar uno en Puntos de encuentro</Link></p>}</>
                     ) : hojaMovil.paso === 'conductor' ? (
                       <div className="prog-m-hoja-lista">
                         {conductores.filter((conductor) => conductor.status === 'activo').map((conductor) => {

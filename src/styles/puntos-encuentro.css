@@ -1,0 +1,596 @@
+/* ==========================================================================
+   Puntos de encuentro
+   --------------------------------------------------------------------------
+   Quien entra es el que administra, muchas veces desde el teléfono y parado
+   en la esquina que quiere corregir. Tres reglas duras:
+
+     1. En el teléfono nada por debajo de 14 px, y los campos en 16 px (con
+        menos, el iPhone agranda la pantalla al tocarlos).
+     2. En el teléfono todo lo que se toca mide 48 px de alto.
+     3. Ningún estado solo por color: cada uno tiene su forma en el mapa y su
+        palabra en la lista.
+
+   La letra sigue al botón «Letra» de la vista del hermano: la página trae
+   --h-step y acá se recalculan los tamaños del tema con ese valor.
+   ========================================================================== */
+
+.puntos-pagina {
+  --h-t-micro: calc(12px * var(--h-step, 1));
+  --h-t-label: calc(13px * var(--h-step, 1));
+  --h-t-body: calc(15px * var(--h-step, 1));
+  --h-t-lead: calc(17px * var(--h-step, 1));
+  --h-t-h3: calc(20px * var(--h-step, 1));
+  --h-t-h2: calc(27px * var(--h-step, 1));
+  gap: 0.75rem;
+  min-width: 0;
+  font-size: var(--h-t-body);
+}
+
+/* ---------------------------------------------------------------- título */
+
+.puntos-encabezado {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.puntos-encabezado h2,
+.puntos-encabezado .lead { margin: 0; }
+
+.puntos-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: fit-content;
+  min-height: 36px;
+  color: var(--h-fg-2, #4b4f57);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.puntos-volver:hover { color: var(--h-fg, #16191d); }
+
+.puntos-simulacion {
+  background: var(--h-warn-bg, #fbeed7);
+  color: var(--h-warn-fg, #955408);
+}
+
+.puntos-sin-senal {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ------------------------------------------------------- buscar y agregar */
+
+.puntos-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.puntos-buscar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.puntos-buscar > .icono {
+  position: absolute;
+  left: 0.8rem;
+  color: var(--h-fg-3, #6a6e77);
+  pointer-events: none;
+}
+
+:root[data-theme='hermano'] .puntos-pagina .puntos-buscar input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.9rem 0.55rem 2.5rem;
+}
+
+.puntos-agregar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 1.1rem;
+}
+
+:root[data-theme='hermano'] .puntos-pagina .puntos-agregar { min-height: 44px; }
+
+/* ---------------------------------------------------------------- filtros */
+
+.puntos-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.puntos-filtros > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--h-line, #e5e0d4);
+  border-radius: 999px;
+  background: var(--h-surface, #fff);
+  color: var(--h-fg, #16191d);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Elegido: tono y borde doble, no solo color. */
+.puntos-filtros > button[aria-pressed='true'] {
+  background: var(--h-olive-bg, #f0f6dd);
+  border-color: var(--h-olive, #5f7d0a);
+  box-shadow: inset 0 0 0 1px var(--h-olive, #5f7d0a);
+  color: var(--h-olive-ink, #516608);
+}
+
+.puntos-filtro-cuenta {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ mapa */
+
+.puntos-mapa {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  border: 1px solid var(--h-line, #e5e0d4);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #eceae3;
+}
+
+.puntos-mapa-pagina { height: min(62vh, 560px); min-height: 320px; }
+.puntos-mapa-hoja { height: 320px; }
+
+.puntos-mapa .leaflet-control-zoom a {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  font-size: 20px;
+}
+
+/* El código de cada punto, solo de cerca: de lejos serían 270 carteles
+   encimados. */
+.puntos-mapa .leaflet-tooltip.puntos-etiqueta {
+  display: none;
+  padding: 0 5px;
+  border: 1px solid var(--h-line, #e5e0d4);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: none;
+  color: var(--h-fg, #16191d);
+  font: 700 14px/1.35 Urbanist, -apple-system, sans-serif;
+}
+
+.puntos-mapa .leaflet-tooltip.puntos-etiqueta::before { display: none; }
+.puntos-mapa.puntos-mapa-cerca .leaflet-tooltip.puntos-etiqueta { display: block; }
+.puntos-mapa .leaflet-tooltip.puntos-etiqueta-desactivado { color: var(--h-fg-3, #6a6e77); }
+.puntos-mapa .leaflet-tooltip.puntos-etiqueta-sin-comprobar { color: var(--h-warn-fg, #955408); }
+
+/* El número de cada territorio, en el medio de sus manzanas. */
+.puntos-territorio-numero {
+  display: none;
+  pointer-events: none;
+}
+
+.puntos-mapa.puntos-mapa-medio .puntos-territorio-numero {
+  display: grid;
+  place-items: center;
+}
+
+.puntos-territorio-numero span {
+  color: var(--h-olive-ink, #516608);
+  font: 700 15px/1 Urbanist, -apple-system, sans-serif;
+  opacity: 0.75;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+}
+
+/* El alfiler del punto que se edita: grande, lima y con borde tinta. */
+/* El puntito del medio marca el lugar exacto. */
+.puntos-alfiler span {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--h-ink, #16191d);
+  border-radius: 50%;
+  background: var(--h-lime, #cbea5b);
+  box-shadow: 0 2px 8px rgba(22, 25, 29, 0.35);
+}
+
+.puntos-alfiler span::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--h-ink, #16191d);
+}
+
+.puntos-mapa-moviendo .puntos-alfiler { cursor: grab; }
+.puntos-mapa-moviendo .puntos-alfiler span { box-shadow: 0 0 0 6px rgba(203, 234, 91, 0.55), 0 2px 8px rgba(22, 25, 29, 0.35); }
+.puntos-mapa-moviendo { cursor: crosshair; }
+
+/* --------------------------------------------------------------- leyenda */
+
+.puntos-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--h-fg-2, #4b4f57);
+  font-size: var(--h-t-label);
+}
+
+.puntos-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.puntos-simbolo {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.puntos-simbolo-activo { background: #16191d; }
+.puntos-simbolo-sin-comprobar { background: #fff; border: 3px solid #955408; }
+.puntos-simbolo-desactivado { width: 10px; height: 10px; background: #8a8f98; }
+
+.puntos-nota {
+  margin: 0;
+  color: var(--h-fg-2, #4b4f57);
+  font-size: var(--h-t-label);
+}
+
+/* ----------------------------------------------------------- avisos */
+
+.puntos-aviso,
+.puntos-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.puntos-aviso-cerrar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.puntos-vacio {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+/* ----------------------------------------------------------------- lista */
+
+.puntos-lista {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.puntos-grupo h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 0.4rem;
+  font-size: var(--h-t-lead);
+}
+
+.puntos-grupo h3 small {
+  color: var(--h-fg-3, #6a6e77);
+  font-size: var(--h-t-label);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.puntos-grupo ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--h-line, #e5e0d4);
+  border-radius: 14px;
+  background: var(--h-surface, #fff);
+  overflow: hidden;
+}
+
+.puntos-grupo li + li { border-top: 1px solid var(--h-line, #e5e0d4); }
+
+.puntos-fila {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.puntos-fila:hover { background: var(--h-canvas, #f6f4ee); }
+
+.puntos-fila-codigo {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.puntos-fila-texto {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.puntos-fila-texto strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.puntos-fila-texto small {
+  color: var(--h-fg-3, #6a6e77);
+  font-size: var(--h-t-label);
+}
+
+.puntos-fila-estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+}
+
+.puntos-fila-desactivado .puntos-fila-codigo,
+.puntos-fila-desactivado strong { color: var(--h-fg-3, #6a6e77); }
+
+.puntos-fila-flecha { color: var(--h-fg-3, #6a6e77); }
+
+/* Chip de estado: ícono, palabra y color, los tres. */
+.punto-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--h-line, #e5e0d4);
+  border-radius: 999px;
+  background: var(--h-canvas, #f6f4ee);
+  color: var(--h-fg-2, #4b4f57);
+  font-size: var(--h-t-label);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.punto-chip-sin-comprobar {
+  border-color: var(--h-warn-line, #ebd2a3);
+  background: var(--h-warn-bg, #fbeed7);
+  color: var(--h-warn-fg, #955408);
+}
+
+.punto-chip-desactivado {
+  border-color: #d9dce0;
+  background: #eef0f2;
+  color: var(--h-fg-2, #4b4f57);
+}
+
+/* ------------------------------------------------------- hoja de un punto */
+
+.punto-hoja {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.punto-hoja-estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.punto-paso {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.punto-paso-numero {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: var(--h-ink, #16191d);
+  color: #fff;
+  font-size: var(--h-t-label);
+  font-weight: 700;
+}
+
+.punto-paso-hecho { color: var(--h-good-fg, #0f6b47); }
+
+.punto-hoja-ayuda {
+  margin: 0;
+  color: var(--h-fg-2, #4b4f57);
+}
+
+.punto-hoja-bloque {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.punto-hoja-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.punto-hoja-botones > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 1rem;
+}
+
+.punto-hoja-botones-solos { justify-content: flex-start; }
+
+.punto-hoja-comprobar {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--h-warn-line, #ebd2a3);
+  border-radius: 12px;
+  background: var(--h-warn-bg, #fbeed7);
+}
+
+.punto-hoja-comprobar p {
+  margin: 0;
+  color: var(--h-warn-fg, #955408);
+  font-weight: 600;
+}
+
+.punto-hoja-comprobar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  justify-self: start;
+  padding: 0 1rem;
+}
+
+.punto-hoja-datos { margin: 0; }
+
+.punto-hoja-nota-campo {
+  color: var(--h-fg-2, #4b4f57);
+  font-size: var(--h-t-label);
+  font-weight: 400;
+}
+
+.punto-hoja-baja {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--h-line, #e5e0d4);
+}
+
+.punto-hoja-baja > button {
+  justify-self: start;
+  padding: 0 1rem;
+}
+
+.punto-hoja-confirmar {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--h-bad-line, #eebbb3);
+  border-radius: 12px;
+  background: var(--h-bad-bg, #fbe7e4);
+}
+
+.punto-hoja-confirmar p { margin: 0; }
+
+.punto-hoja-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  color: var(--h-warn-fg, #955408);
+  font-weight: 600;
+}
+
+.punto-hoja-aviso .icono { flex: none; margin-top: 0.15em; }
+
+/* ------------------------------------------------------------- teléfono */
+
+@media (max-width: 720px) {
+  .puntos-pagina { gap: 0.65rem; }
+
+  .puntos-volver { min-height: 44px; }
+
+  /* Regla 2: 48 px. Regla 1: los campos en 16 px. */
+  :root[data-theme='hermano'] .puntos-pagina .primary-button,
+  :root[data-theme='hermano'] .puntos-pagina .secondary-button,
+  :root[data-theme='hermano'] .puntos-pagina .danger-button,
+  :root[data-theme='hermano'] .puntos-pagina .desplegable {
+    min-height: 48px;
+    font-size: max(16px, var(--h-t-body));
+  }
+
+  :root[data-theme='hermano'] .puntos-pagina input,
+  :root[data-theme='hermano'] .puntos-pagina textarea {
+    font-size: max(16px, var(--h-t-body));
+  }
+
+  :root[data-theme='hermano'] .puntos-pagina input,
+  :root[data-theme='hermano'] .puntos-pagina .puntos-buscar input { min-height: 48px; }
+
+  :root[data-theme='hermano'] .puntos-pagina .form-stack label { font-size: max(14px, var(--h-t-label)); }
+
+  .puntos-agregar { flex: 1 1 100%; }
+
+  /* Los tres filtros en una fila pareja: la palabra arriba, cuántos abajo. */
+  .puntos-filtros {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .puntos-filtros > button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: 56px;
+    padding: 0.3rem 0.4rem;
+    border-radius: 12px;
+    font-size: max(14px, var(--h-t-label));
+    text-align: center;
+  }
+
+  .puntos-mapa-pagina { height: 52svh; min-height: 280px; }
+  .puntos-mapa-hoja { height: 40svh; min-height: 240px; }
+
+  .puntos-leyenda,
+  .puntos-nota,
+  .punto-chip,
+  .puntos-fila-texto small,
+  .puntos-grupo h3 small,
+  .punto-hoja-nota-campo { font-size: max(14px, var(--h-t-label)); }
+
+  .puntos-fila { padding: 0.6rem 0.7rem; gap: 0.5rem; }
+
+  /* Cada botón mide lo que dice: con mitades iguales «Guardar el lugar»
+     partía en dos renglones a 375 px. */
+  .punto-hoja-botones > button { flex: 1 1 auto; }
+  .punto-hoja-botones-solos > button,
+  .punto-hoja-comprobar > button,
+  .punto-hoja-baja > button { width: 100%; justify-self: stretch; }
+}

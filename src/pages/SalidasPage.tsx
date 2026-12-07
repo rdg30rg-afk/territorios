@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Falta } from '../components/Falta'
 import { Vacio } from '../components/Vacio'
 import { SalidaResultadoForm } from '../components/SalidaResultadoForm'
@@ -2528,7 +2528,7 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
 
   return (
     <div className={programaV2 ? 'page salidas-page-v2' : 'page'}>
-      <section className="page-header">
+      <section className="page-header salidas-encabezado">
         <div>
           <h2>{groupServiceMode ? 'Salidas del grupo' : 'Salidas'}</h2>
           {/* En «Armar programa» el título alcanza: la bajada no cambiaba
@@ -2543,6 +2543,13 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
             </p>
           )}
         </div>
+        {/* Los puntos de encuentro se corrigen en su propia pantalla. */}
+        {!groupServiceMode && canManageGeneralOutings ? (
+          <Link to="/puntos" className="secondary-button salidas-a-puntos">
+            <Icono nombre="punto" tamaño={18} />
+            Puntos de encuentro
+          </Link>
+        ) : null}
       </section>
 
       <div className="module-console module-console-plano">
