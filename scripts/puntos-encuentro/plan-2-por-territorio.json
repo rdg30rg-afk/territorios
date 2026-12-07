@@ -6,7 +6,8 @@
   "orden": 3,
   "nombre": "Victoria y Brasil",
   "lat": -31.544759,
-  "lng": -68.558518
+  "lng": -68.558518,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -15,7 +16,8 @@
   "orden": 4,
   "nombre": "Lateral de Circunvalación y 9 de Julio",
   "lat": -31.545116,
-  "lng": -68.552793
+  "lng": -68.552793,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -24,7 +26,8 @@
   "orden": 3,
   "nombre": "Esteban Echeverría y Avenida José Ignacio de la Roza",
   "lat": -31.53849,
-  "lng": -68.561229
+  "lng": -68.561229,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -33,7 +36,8 @@
   "orden": 3,
   "nombre": "Esquina sin nombre (-31.542644, -68.566350)",
   "lat": -31.542644,
-  "lng": -68.56635
+  "lng": -68.56635,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -42,7 +46,8 @@
   "orden": 3,
   "nombre": "Esquina sin nombre (-31.545383, -68.573350)",
   "lat": -31.545383,
-  "lng": -68.57335
+  "lng": -68.57335,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -51,7 +56,8 @@
   "orden": 4,
   "nombre": "Dalmacio Vélez Sarsfield y José Ignacio de la Roza",
   "lat": -31.538962,
-  "lng": -68.569925
+  "lng": -68.569925,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -60,7 +66,8 @@
   "orden": 2,
   "nombre": "General Arenales y General Miguel Soler",
   "lat": -31.54618,
-  "lng": -68.563515
+  "lng": -68.563515,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -69,7 +76,8 @@
   "orden": 3,
   "nombre": "Hipólito Yrigoyen y Santa Fe",
   "lat": -31.540993,
-  "lng": -68.566848
+  "lng": -68.566848,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -78,7 +86,8 @@
   "orden": 3,
   "nombre": "Esquina sin nombre (-31.545630, -68.567755)",
   "lat": -31.54563,
-  "lng": -68.567755
+  "lng": -68.567755,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -87,7 +96,8 @@
   "orden": 2,
   "nombre": "Belice y Avenida Bellas Artes",
   "lat": -31.546678,
-  "lng": -68.57628
+  "lng": -68.57628,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -96,7 +106,8 @@
   "orden": 3,
   "nombre": "Juan Meglioli y Belice",
   "lat": -31.54625,
-  "lng": -68.579999
+  "lng": -68.579999,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -105,7 +116,8 @@
   "orden": 3,
   "nombre": "Juan Meglioli y Villalonga",
   "lat": -31.543916,
-  "lng": -68.57964
+  "lng": -68.57964,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -114,7 +126,8 @@
   "orden": 4,
   "nombre": "Avenida Bellas Artes y Leccino",
   "lat": -31.544885,
-  "lng": -68.575958
+  "lng": -68.575958,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -123,7 +136,8 @@
   "orden": 5,
   "nombre": "Avenida Bellas Artes y Avenida Coratina",
   "lat": -31.546095,
-  "lng": -68.576166
+  "lng": -68.576166,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -132,7 +146,8 @@
   "orden": 2,
   "nombre": "Pablo Antonio Ramella y Los Jesuitas",
   "lat": -31.541824,
-  "lng": -68.581406
+  "lng": -68.581406,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -141,7 +156,8 @@
   "orden": 3,
   "nombre": "Luis Suárez Jofré y Hugo César de León",
   "lat": -31.543988,
-  "lng": -68.576558
+  "lng": -68.576558,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -150,7 +166,8 @@
   "orden": 4,
   "nombre": "Hugo César de León y Avenida Bellas Artes",
   "lat": -31.544082,
-  "lng": -68.575642
+  "lng": -68.575642,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -159,7 +176,8 @@
   "orden": 3,
   "nombre": "Cabo Eduardo Aguirre y ARA San Juan",
   "lat": -31.549601,
-  "lng": -68.581329
+  "lng": -68.581329,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -168,7 +186,8 @@
   "orden": 4,
   "nombre": "Esquina sin nombre (-31.549676, -68.584814)",
   "lat": -31.549676,
-  "lng": -68.584814
+  "lng": -68.584814,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -177,7 +196,8 @@
   "orden": 4,
   "nombre": "Martín de Álzaga y Martín Miguel de Güemes",
   "lat": -31.547183,
-  "lng": -68.587224
+  "lng": -68.587224,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -186,7 +206,8 @@
   "orden": 3,
   "nombre": "ARA San Juan y Suboficial Principal Cayetano Hipólito Vargas",
   "lat": -31.547916,
-  "lng": -68.588206
+  "lng": -68.588206,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -195,7 +216,8 @@
   "orden": 2,
   "nombre": "Pablo Antonio Ramella y Malvinas Argentinas",
   "lat": -31.541903,
-  "lng": -68.589547
+  "lng": -68.589547,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -204,7 +226,8 @@
   "orden": 4,
   "nombre": "Rastreador Calivar y Pedro Ignacio Castro Barros",
   "lat": -31.532068,
-  "lng": -68.594064
+  "lng": -68.594064,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -213,7 +236,8 @@
   "orden": 5,
   "nombre": "Salón del Reino",
   "lat": -31.53063,
-  "lng": -68.59951
+  "lng": -68.59951,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -222,7 +246,8 @@
   "orden": 6,
   "nombre": "Wilfredo Kenny y Justo Pacheco",
   "lat": -31.530158,
-  "lng": -68.600558
+  "lng": -68.600558,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -231,7 +256,8 @@
   "orden": 7,
   "nombre": "Justo Pacheco y Coronel Carlos Sarmiento",
   "lat": -31.529476,
-  "lng": -68.602255
+  "lng": -68.602255,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -240,7 +266,8 @@
   "orden": 3,
   "nombre": "Eduardo Valenzuela Varas y Wilfredo Kenny",
   "lat": -31.53382,
-  "lng": -68.599736
+  "lng": -68.599736,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -249,7 +276,8 @@
   "orden": 4,
   "nombre": "Antonio de la Torre y Las Palmeras",
   "lat": -31.535728,
-  "lng": -68.604813
+  "lng": -68.604813,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -258,7 +286,8 @@
   "orden": 2,
   "nombre": "Jorge Luis Borges y Los Pinos",
   "lat": -31.535448,
-  "lng": -68.608098
+  "lng": -68.608098,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -267,7 +296,8 @@
   "orden": 3,
   "nombre": "Cristobal Colón y Las Palmeras",
   "lat": -31.536472,
-  "lng": -68.60478
+  "lng": -68.60478,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -276,7 +306,8 @@
   "orden": 2,
   "nombre": "Doctor René Favaloro y Enrique Fernández",
   "lat": -31.531418,
-  "lng": -68.602888
+  "lng": -68.602888,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -285,7 +316,8 @@
   "orden": 3,
   "nombre": "Jaime Dávalos y General Juan Lavalle",
   "lat": -31.537146,
-  "lng": -68.597225
+  "lng": -68.597225,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -294,7 +326,8 @@
   "orden": 2,
   "nombre": "Wilfredo Kenny y Antonio de la Torre",
   "lat": -31.535011,
-  "lng": -68.599502
+  "lng": -68.599502,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -303,7 +336,8 @@
   "orden": 3,
   "nombre": "General Juan Lavalle y José Hernandez",
   "lat": -31.536959,
-  "lng": -68.596328
+  "lng": -68.596328,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -312,7 +346,8 @@
   "orden": 5,
   "nombre": "Gendarme Argentino y Ejército Argentino",
   "lat": -31.532805,
-  "lng": -68.585671
+  "lng": -68.585671,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -321,7 +356,8 @@
   "orden": 4,
   "nombre": "Punta de Rieles y Salvador María del Carril",
   "lat": -31.533848,
-  "lng": -68.584534
+  "lng": -68.584534,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -330,7 +366,8 @@
   "orden": 2,
   "nombre": "Salvador María del Carril y Punta de Rieles",
   "lat": -31.534191,
-  "lng": -68.582984
+  "lng": -68.582984,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -339,7 +376,8 @@
   "orden": 2,
   "nombre": "Luis Blas Carmona y Reconquista",
   "lat": -31.536451,
-  "lng": -68.583096
+  "lng": -68.583096,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -348,7 +386,8 @@
   "orden": 2,
   "nombre": "Avenida José Ignacio de la Roza y Luis Blas Carmona",
   "lat": -31.538586,
-  "lng": -68.583026
+  "lng": -68.583026,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -357,7 +396,8 @@
   "orden": 4,
   "nombre": "Avenida Libertador General San Martín y Libertad",
   "lat": -31.528237,
-  "lng": -68.575522
+  "lng": -68.575522,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -366,7 +406,8 @@
   "orden": 3,
   "nombre": "Fray Justo Santa María de Oro y Cornelio Saavedra",
   "lat": -31.532124,
-  "lng": -68.56654
+  "lng": -68.56654,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -375,7 +416,8 @@
   "orden": 3,
   "nombre": "Adán Quiroga y Juana Manso",
   "lat": -31.533163,
-  "lng": -68.564621
+  "lng": -68.564621,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -384,7 +426,8 @@
   "orden": 2,
   "nombre": "Lateral de Circunvalación y Rivadavia",
   "lat": -31.535793,
-  "lng": -68.554222
+  "lng": -68.554222,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -393,7 +436,8 @@
   "orden": 3,
   "nombre": "Avenida José Ignacio de la Roza y Lateral de Circunvalación",
   "lat": -31.537851,
-  "lng": -68.553486
+  "lng": -68.553486,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -402,7 +446,8 @@
   "orden": 4,
   "nombre": "Esteban Echeverría y Rivadavia",
   "lat": -31.536705,
-  "lng": -68.562026
+  "lng": -68.562026,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -411,7 +456,8 @@
   "orden": 3,
   "nombre": "Esquina sin nombre (-31.520874, -68.575327)",
   "lat": -31.520874,
-  "lng": -68.575327
+  "lng": -68.575327,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -420,7 +466,8 @@
   "orden": 2,
   "nombre": "Jujuy y Amable Jones",
   "lat": -31.524833,
-  "lng": -68.570029
+  "lng": -68.570029,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -429,7 +476,8 @@
   "orden": 3,
   "nombre": "Luis Pasteur y El Rosedal",
   "lat": -31.523976,
-  "lng": -68.576204
+  "lng": -68.576204,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -438,7 +486,8 @@
   "orden": 2,
   "nombre": "Luis Pasteur y Los Álamos",
   "lat": -31.523448,
-  "lng": -68.57033
+  "lng": -68.57033,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -447,7 +496,8 @@
   "orden": 2,
   "nombre": "Doctor Arturo Umberto Illia y Tancredo Neves",
   "lat": -31.518943,
-  "lng": -68.583083
+  "lng": -68.583083,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -456,7 +506,8 @@
   "orden": 4,
   "nombre": "Sargento Cabral y Cerro Mercedario",
   "lat": -31.520008,
-  "lng": -68.569909
+  "lng": -68.569909,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -465,7 +516,8 @@
   "orden": 2,
   "nombre": "Talcahuano y Los Girasoles",
   "lat": -31.524704,
-  "lng": -68.574112
+  "lng": -68.574112,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -474,7 +526,8 @@
   "orden": 3,
   "nombre": "Esquina sin nombre (-31.529074, -68.585903)",
   "lat": -31.529074,
-  "lng": -68.585903
+  "lng": -68.585903,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -483,7 +536,8 @@
   "orden": 2,
   "nombre": "Sergio Boggian y Saúl Quiroga",
   "lat": -31.521817,
-  "lng": -68.589036
+  "lng": -68.589036,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -492,7 +546,8 @@
   "orden": 3,
   "nombre": "Los Lapachos y General Gerónimo Espejo",
   "lat": -31.523248,
-  "lng": -68.58512
+  "lng": -68.58512,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -501,7 +556,8 @@
   "orden": 2,
   "nombre": "Almirante Algañaraz y Doctor Arturo Umberto Illia",
   "lat": -31.519379,
-  "lng": -68.586144
+  "lng": -68.586144,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -510,7 +566,8 @@
   "orden": 2,
   "nombre": "Esquina sin nombre (-31.515994, -68.588387)",
   "lat": -31.515994,
-  "lng": -68.588387
+  "lng": -68.588387,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -519,7 +576,8 @@
   "orden": 3,
   "nombre": "Sanidad Argentina y 21 de Septiembre",
   "lat": -31.518782,
-  "lng": -68.58685
+  "lng": -68.58685,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -528,7 +586,8 @@
   "orden": 2,
   "nombre": "21 de Septiembre y Juan Widmer",
   "lat": -31.518657,
-  "lng": -68.591129
+  "lng": -68.591129,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -537,7 +596,8 @@
   "orden": 2,
   "nombre": "Saúl Quiroga y Cerro Alkazar",
   "lat": -31.518207,
-  "lng": -68.588217
+  "lng": -68.588217,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -546,7 +606,8 @@
   "orden": 3,
   "nombre": "Juan Widmer y Doctor Arturo Umberto Illia",
   "lat": -31.521,
-  "lng": -68.591486
+  "lng": -68.591486,
+  "fuente": "criterio"
  },
  {
   "accion": "nuevo",
@@ -555,7 +616,8 @@
   "orden": 2,
   "nombre": "Los Lapachos y Cerro Mercedario",
   "lat": -31.523162,
-  "lng": -68.589379
+  "lng": -68.589379,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -564,7 +626,8 @@
   "orden": 3,
   "nombre": "Santo Domingo y Ivonne Barud de Quattropani",
   "lat": -31.523776,
-  "lng": -68.59254
+  "lng": -68.59254,
+  "fuente": "dueño"
  },
  {
   "accion": "nuevo",
@@ -573,6 +636,7 @@
   "orden": 2,
   "nombre": "30 de Octubre y Talcahuano",
   "lat": -31.525147,
-  "lng": -68.590649
+  "lng": -68.590649,
+  "fuente": "criterio"
  }
 ]
