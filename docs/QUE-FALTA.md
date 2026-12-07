@@ -47,7 +47,7 @@
 >   miembros del proyecto y no deja editar el texto del correo. La contraseña
 >   del SMTP la carga el dueño.
 > - **Datos de prueba borrados de producción el 7/12** (con el sí del dueño):
->   190 filas en dos guiones, cada uno ensayado antes sobre la copia del día.
+>   193 filas en tres guiones, cada uno ensayado antes sobre la copia del día.
 >   `scripts/limpieza/borrar-datos-de-prueba.sql` (24: el territorio «QA DEV»
 >   con su manzana y su lado, 7 salidas, 4 resultados, 6 marcas y los errores
 >   4 a 7) y `scripts/limpieza/borrar-marcas-de-prueba-del-14.sql` (166: las 164
@@ -56,7 +56,14 @@
 >   recorridas, 3 no accesibles) y su «Última marca» volvió a ser la real, del
 >   14 de noviembre. La copia de antes está en `respaldos/2026-12-07-completo/`
 >   (restauración probada). Quedan los errores 1 a 3, de noviembre, que nadie
->   pidió borrar. Los dos guiones se pueden volver a correr: no hacen nada.
+>   pidió borrar. Después, con otro sí del dueño y otra copia
+>   (`respaldos/2026-12-07-completo-b/`), se borró la cuenta de prueba
+>   `qa-conductor-…@example.invalid` (nivel conductor, acceso activo), su
+>   perfil y su conductor «QA conductor DEV…»:
+>   `scripts/limpieza/borrar-cuenta-de-prueba-qa.sql`. Quedan 11 cuentas, 11
+>   perfiles y 27 conductores. Los tres guiones se pueden volver a correr: no
+>   hacen nada. Para pegarlos en el editor de Supabase desde la terminal usar
+>   `LC_ALL=en_US.UTF-8 pbcopy`: sin eso los acentos llegan rotos.
 > - **En la simulación** (`VITE_SIMULACION=1`) los errores ya no se informan a
 >   la base real. Con `&salidas=prueba` en la dirección aparecen salidas
 >   inventadas (hoy, mañana y una de ayer sin informar) que no existen en la
