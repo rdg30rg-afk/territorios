@@ -296,7 +296,9 @@ export function MapaPuntosEncuentro({
     const mapa = mapaRef.current
     if (!mapa || !encuadre || ultimoEncuadreRef.current === encuadre.clave) return
     ultimoEncuadreRef.current = encuadre.clave
-    mapa.fitBounds(encuadre.limites, { padding: [24, 24], maxZoom: 17 })
+    // Sin animación: si la pestaña no está a la vista, la animación de zoom no
+    // termina y el mapa queda a medio acercar, con los puntos enormes.
+    mapa.fitBounds(encuadre.limites, { padding: [24, 24], maxZoom: 17, animate: false })
   }, [encuadre])
 
   return <div ref={cajaRef} className={`puntos-mapa ${className}`.trim()} role="region" aria-label={etiquetaAria} />
