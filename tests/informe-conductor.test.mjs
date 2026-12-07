@@ -106,3 +106,17 @@ test('cada regla que pisa a vista-hermano.css lleva una clase más (esta hoja se
     }
   }
 })
+
+// 7 de diciembre de 2026, a 768×1024: el contador de la barra quedaba 24 px
+// debajo del borde. El alto de lo que va debajo de la barra estaba escrito a
+// mano para el teléfono (132 px) y en tableta mide 108.
+test('lo que queda debajo de la barra se mide, no se supone', () => {
+  const css = sinComentarios(hoja)
+  assert.match(formulario, /<div className="recorrido-debajo" ref=\{medirDebajoDeLaBarra\}>/)
+  assert.match(formulario, /setProperty\('--debajo-de-la-barra', `\$\{nodo\.offsetHeight\}px`\)/)
+  assert.match(formulario, /new ResizeObserver\(medir\)/)
+  assert.ok(formulario.indexOf('className="recorrido-debajo"') < formulario.indexOf('className="recorrido-lista"'))
+  assert.match(css, /min-height: calc\(100% \+ var\(--debajo-de-la-barra, [^;]+\) \+ var\(--separacion-del-editor, 14px\)\);/)
+  assert.doesNotMatch(css, /min-height: calc\(100% \+ 2 \* var\(--tap/)
+  assert.match(css, /\.recorrido-lado > \.recorrido-debajo \{ order: 2; \}/)
+})

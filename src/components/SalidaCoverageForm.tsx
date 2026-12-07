@@ -192,6 +192,18 @@ export function SalidaCoverageForm({
   const numeroDeAviso = useRef(0)
   const ultimoToque = useRef<{ clave: string; en: number } | null>(null)
   const mapElement = useRef<HTMLDivElement>(null)
+  /* La lista plegada y las referencias van debajo de la barra y no miden lo
+     mismo en teléfono que en tableta, ni con la letra agrandada. Se le pasa
+     su alto al estilo, que con eso deja la barra justo al pie de la pantalla. */
+  const medirDebajoDeLaBarra = useCallback((nodo: HTMLDivElement | null) => {
+    const editor = nodo?.closest<HTMLElement>('.recorrido-editor')
+    if (!nodo || !editor || typeof ResizeObserver === 'undefined') return
+    const medir = () => editor.style.setProperty('--debajo-de-la-barra', `${nodo.offsetHeight}px`)
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(nodo)
+    return () => observador.disconnect()
+  }, [])
   const capa = useRef<L.LayerGroup | null>(null)
   const actor = profile ? { ...profile, puede_informar_salidas: contexto?.puede_informar_salidas } : null
   const allowed = canReportSalidaCoverage(actor, outing)
@@ -694,6 +706,9 @@ export function SalidaCoverageForm({
               onTerminar={autoOpen ? continuar : undefined}
               textoTerminar="Continuar"
             />
+            {/* Lo que queda debajo de la barra. Se mide para que el mapa y la
+                barra ocupen justo una pantalla, con la letra que sea. */}
+            <div className="recorrido-debajo" ref={medirDebajoDeLaBarra}>
             <details className="recorrido-lista">
               <summary><Icono nombre="chevron-abajo" tamaño={20} />Ver la lista de manzanas</summary>
               <div>
@@ -714,6 +729,7 @@ export function SalidaCoverageForm({
               <span><i className="elegida" />Elegida ahora</span>
               <span><i className="enviando" />Esperando envío</span>
               <span><i className="pendiente" />Sin marcar</span>
+            </div>
             </div>
           </div>
           {!autoOpen && <p className="recorrido-resumen" aria-live="polite">

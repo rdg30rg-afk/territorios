@@ -28,6 +28,8 @@
    `sticky` la deja siempre pegada abajo, con «Continuar» a la vista. Lo que
    va antes (lista plegada y referencias) pasa por debajo al deslizar. */
 .vh .recorrido-lado { display: contents; }
+/* La lista plegada y las referencias, juntas: es lo que queda debajo de la barra. */
+.vh .recorrido-debajo { display: grid; gap: 14px; }
 .vh .recorrido-pantalla .recorrido-atajos { order: -1; }
 .vh .recorrido-pantalla .recorrido-lado > .barraMarcado { order: 1; }
 
@@ -82,7 +84,8 @@
   .vh .informe-predicacion .informe-mapa-cuerpo .informe-instruccion > span { display: none; }
   /* Menos aire entre renglones: cada píxel de acá es del mapa. */
   .vh .informe-predicacion .informe-mapa-cuerpo { gap: 8px; padding-top: 10px; }
-  .vh .informe-predicacion .recorrido-pantalla .recorrido-editor { gap: 10px; }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-editor { --separacion-del-editor: 10px; gap: 10px; }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-debajo { gap: 10px; }
   /* La barra, de borde a borde, igual que la del mapa del publicador: con
      el marco y los márgenes «No se pudo» partía en dos renglones. */
   .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .barraMarcado {
@@ -97,13 +100,15 @@
    52 % del alto, fijo, y la barra pegada lo pisaba: a 768×1024 con letra
    «Muy grande» tapaba 147 px y dos letras. */
 @media (max-width: 899px) {
-  /* El editor mide la pantalla más lo que queda debajo de la barra: la
-     lista plegada y las referencias (56 px cada una) y sus dos separaciones. */
+  /* El editor mide la pantalla más lo que queda debajo de la barra (la
+     lista plegada y las referencias) y su separación. Ese alto lo mide el
+     formulario: con un número fijo, pensado para el teléfono, en tableta
+     el contador de la barra quedaba 24 px debajo del borde. */
   /* Solo con mapa: sin dibujo, o mientras carga, no hay nada debajo y ese
      alto de más dejaba un hueco al deslizar. */
   .vh .informe-predicacion .recorrido-pantalla .recorrido-editor:has(> .cajaDeMapa) {
     flex: none;
-    min-height: calc(100% + 2 * var(--tap, 56px) + 20px);
+    min-height: calc(100% + var(--debajo-de-la-barra, calc(2 * var(--tap, 56px) + 10px)) + var(--separacion-del-editor, 14px));
   }
   /* El piso del mapa crece con la letra: con «Muy grande» la barra ocupa
      más y un mapa de 220 px dejaba las letras apiladas. Si no entran los
@@ -120,8 +125,7 @@
     height: auto;
     min-height: 0;
   }
-  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .recorrido-lista,
-  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .recorrido-leyenda { order: 2; }
+  .vh .informe-predicacion .recorrido-pantalla .recorrido-lado > .recorrido-debajo { order: 2; }
   /* Ya no va pegada: cuando todo entra queda justo al pie, y cuando no
      entra (letra grande, pantalla baja) pegada tapaba el mapa. «Continuar»
      está en su primer renglón, que es el que queda a la vista. */
@@ -155,6 +159,12 @@
   .vh .informe-predicacion .informe-resultado-cuerpo {
     padding-inline: max(var(--pad), calc((100% - 640px) / 2));
   }
+}
+/* En tableta el mapa mide 640 px de ancho: con un piso algo más bajo, a
+   768×1024 con letra «Muy grande» entran el mapa y la barra entera (con el
+   piso del teléfono el contador quedaba 9 px cortado). */
+@media (min-width: 720px) and (max-width: 899px) {
+  .vh .informe-predicacion .recorrido-pantalla .cajaDeMapa { min-height: calc(240px * var(--step, 1)); }
 }
 
 /* -------------------------------------------------------- pantalla grande */
