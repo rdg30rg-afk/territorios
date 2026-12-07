@@ -22,8 +22,9 @@ import '../styles/importacion.css'
  * El ETL es el unico que sabe leer la forma del Excel. Si acá se
  * permitiera corregir valores a mano, habria dos lugares que interpretan
  * el archivo y se irian separando. Lo que se guarda es
- * `normalizado.decision_humana`, y al aplicar, el ETL vuelve a leer la
- * fila y usa esa decision en lugar del dato ambiguo.
+ * `normalizado.decision_humana`. OJO (7/12/2026): el ETL todavia NO lee
+ * esa decision; ningun script ni funcion de la base la usa. Por eso la
+ * pantalla dice «quedo guardada» y no «lista para aplicar».
  */
 
 type Importacion = {
@@ -501,7 +502,7 @@ export function ImportacionPage() {
           setAviso(
             campo === null
               ? `Fila ${r.pestania}:${r.fila} descartada. Sigue entre las filas importadas, marcada.`
-              : `Fila ${r.pestania}:${r.fila} resuelta. Queda lista para aplicar.`,
+              : `Fila ${r.pestania}:${r.fila} resuelta. Tu decisión quedó guardada.`,
           )
           setAbierto(null)
           setEdicionPendiente(null)
@@ -652,9 +653,9 @@ export function ImportacionPage() {
             <small>ninguna cuenta las resuelve</small>
           </article>
           <article className="module-stat-card">
-            <span>Listas para aplicar</span>
+            <span>Sin aplicar</span>
             <strong>{mostrarConteo(resumen?.porEstado.pendiente)}</strong>
-            <small>pendientes de aplicar</small>
+            <small>las aplica el importador, no esta pantalla</small>
           </article>
           <article className="module-stat-card">
             <span>Descartadas</span>
@@ -693,7 +694,7 @@ export function ImportacionPage() {
               alElegir={cambiarFiltroEstado}
               opciones={[
                 { valor: 'conflicto', texto: 'Necesitan decisión' },
-                { valor: 'pendiente', texto: 'Listas para aplicar' },
+                { valor: 'pendiente', texto: 'Sin aplicar' },
                 { valor: 'descartado', texto: 'Descartadas' },
                 { valor: 'aplicado', texto: 'Aplicadas' },
                 { valor: 'todos', texto: 'Todas' },
@@ -948,8 +949,8 @@ function FilaRegistro({
               </Modal>
 
               <p className="imp-pie">
-                Se guarda tu decisión, no el dato corregido: al aplicar, el importador vuelve a
-                leer la fila del Excel y usa lo que decidiste en lugar del valor dudoso.
+                Se guarda tu decisión, no el dato corregido. Aplicarla es un paso aparte, que
+                no se hace desde esta pantalla: el importador todavía no lee estas decisiones.
               </p>
             </>
           )}

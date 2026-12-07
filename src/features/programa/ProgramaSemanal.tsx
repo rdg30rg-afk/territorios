@@ -1105,6 +1105,8 @@ export function ProgramaSemanal({
   }
 
   const guardar = async (): Promise<boolean> => {
+    // Mientras se guarda no se guarda otra vez: serían salidas repetidas.
+    if (guardando) return false
     if (!client || !puedeEscribir || !hayCambiosParaGuardar) return false
     if (problemaDeLectura) {
       setError(`No se guarda hasta que se pueda leer todo: ${problemaDeLectura}`)

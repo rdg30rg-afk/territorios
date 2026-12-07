@@ -29,6 +29,7 @@ import { BuscadorPunto } from '../components/BuscadorPunto'
 import { saleSinConductor, textoConductor, textoPuntoSalida, textoTerritorio } from '../lib/salidaEtiquetas'
 import { agruparPorDia, etiquetaDelDia, ordenarSalidasDelDia, partirAgenda } from '../lib/agendaPorDia'
 import { readAllRows } from '../lib/readAllRows'
+import { enTandas, informeEnAgenda } from '../lib/informeEnAgenda'
 import {
   compartirPdf,
   crearPdfAgenda,
@@ -576,6 +577,9 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
   const [selectedOutingId, setSelectedOutingId] = useState<string | null>(null)
   const [editingOutingId, setEditingOutingId] = useState<string | null>(null)
   const [resultadoOutingId, setResultadoOutingId] = useState<string | null>(null)
+  /* Lo que se informó de cada salida (cancelada, no se hizo, realizada…):
+     sin esto la agenda mostraba como programada una salida cancelada. */
+  const [resultadosDeSalidas, setResultadosDeSalidas] = useState<Map<string, string>>(new Map())
   // El formulario vive en una ventana encima. Medido: abajo de la tabla
   // quedaba a 41.614 px de la ventana -- cuarenta y dos pantallas.
   const [formularioAbierto, setFormularioAbierto] = useState(false)
@@ -942,10 +946,11 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
           }),
           groupName: selectedGroup ? getGroupLabel(selectedGroup) : 'Sin grupo',
           scheduleStatus: getOutingScheduleStatus(outing.scheduled_for),
+          informe: informeEnAgenda(resultadosDeSalidas.get(outing.id)),
           provenance: procedencias.get(outing.id) ?? null,
         }
       }),
-    [drivers, groups, outings, procedencias, territories],
+    [drivers, groups, outings, procedencias, resultadosDeSalidas, territories],
   )
 
   const visibleOutingDetails = useMemo(
@@ -1254,6 +1259,33 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
     () => outingDetails.find((outing) => outing.id === editingOutingId) ?? null,
     [editingOutingId, outingDetails],
   )
+  const idsDeSalidas = useMemo(() => outings.map((outing) => outing.id).join(','), [outings])
+  useEffect(() => {
+    // Mientras el formulario de resultado está abierto no se relee: se relee al cerrarlo.
+    if (!client || resultadoOutingId) return
+    if (!idsDeSalidas) {
+      setResultadosDeSalidas(new Map())
+      return
+    }
+    let vivo = true
+    void (async () => {
+      const leidos = new Map<string, string>()
+      for (const tanda of enTandas(idsDeSalidas.split(','), 100)) {
+        const { data, error: errorDeLectura } = await client
+          .from('salida_resultado_actual')
+          .select('salida_id, estado')
+          .in('salida_id', tanda)
+        // Sin los resultados la agenda sigue diciendo la fecha, como antes.
+        if (errorDeLectura) return
+        for (const fila of (data ?? []) as Array<{ salida_id: string; estado: string }>) leidos.set(fila.salida_id, fila.estado)
+      }
+      if (vivo) setResultadosDeSalidas(leidos)
+    })()
+    return () => {
+      vivo = false
+    }
+  }, [client, idsDeSalidas, resultadoOutingId])
+
   const resultadoOuting = useMemo(
     () => outings.find((outing) => outing.id === resultadoOutingId) ?? null,
     [outings, resultadoOutingId],
@@ -1736,7 +1768,7 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
           return
         }
         setError(deleteError.code === '23503'
-          ? 'Esta salida tiene registros relacionados y no puede borrarse. Conservá su historial y registrá una corrección o cancelación.'
+          ? 'Esta salida tiene registros relacionados y no puede borrarse. Si no se hizo, abrí «Resultado» y elegí «Cancelada» o «No realizada».'
           : mensajeErrorSalidas(deleteError, 'No se pudo eliminar la salida.'))
         return
       }
@@ -1919,6 +1951,7 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
           }),
           groupName: selectedGroup ? getGroupLabel(selectedGroup) : 'Sin grupo',
           scheduleStatus: getOutingScheduleStatus(outing.scheduled_for),
+          informe: null,
           provenance: null,
         }
       })
@@ -1943,6 +1976,8 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    // Un segundo Enter mientras se guarda creaba la salida dos veces.
+    if (isSaving) return
     setError(null)
     setMessage(null)
 
@@ -2503,7 +2538,7 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
               {groupServiceMode
                 ? isGroupServiceDelegate
                   ? `Las salidas de ${currentServiceGroup ? getGroupLabel(currentServiceGroup) : 'tu grupo'}, sin pisarse con los demás.`
-                  : 'Las salidas de cada grupo, y los territorios que reserva.'
+                  : 'Las salidas de cada grupo, sin pisarse entre grupos.'
                 : 'Dónde y a qué hora se sale, y quién conduce.'}
             </p>
           )}
@@ -3219,8 +3254,10 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
                                 veces lo mismo al lado del estado, y en una
                                 lista de veinte salidas eran sesenta
                                 pastillas. La procedencia esta en la ficha. */}
-                            <span className={`status-pill status-${outing.scheduleStatus.key}`}>
-                              {outing.scheduleStatus.label}
+                            {/* Si ya se informó, se dice eso: una salida
+                                cancelada no puede seguir diciendo «Próxima». */}
+                            <span className={`status-pill status-${(outing.informe ?? outing.scheduleStatus).key}`}>
+                              {(outing.informe ?? outing.scheduleStatus).label}
                             </span>
                           </span>
                         </span>
@@ -3872,7 +3909,7 @@ export function SalidasPage({ groupServiceMode = false }: SalidasPageProps = {})
                 </article>
                 <article className="module-detail-card">
                   <span>Estado de agenda</span>
-                  <strong>{selectedOuting.scheduleStatus.label}</strong>
+                  <strong>{(selectedOuting.informe ?? selectedOuting.scheduleStatus).label}</strong>
                 </article>
                 <article className="module-detail-card">
                   <span>Coordenadas</span>

@@ -54,7 +54,7 @@ export const modules: ModuleDefinition[] = [
   {
     path: '/salidas-grupo',
     title: 'Salidas Grupo de Servicio',
-    summary: 'Los territorios que reserva cada grupo.',
+    summary: 'Las salidas de cada grupo de servicio.',
     icon: 'grupo',
     key: 'salidas_grupo',
   },
