@@ -1,93 +1,129 @@
 [
  {
   "accion": "nuevo",
-  "territory_id": "e4949dad-5226-491b-a97b-9dd2699ca97a",
-  "codigo": "2.4",
-  "orden": 4,
-  "nombre": "Bartolomé Del Bono y Franklin Rawson",
-  "lat": -31.543414,
-  "lng": -68.553773
- },
- {
-  "accion": "nuevo",
-  "territory_id": "dca88eb8-3de9-4ebf-8889-6bcedeb9d02f",
-  "codigo": "3.2",
-  "orden": 2,
-  "nombre": "Victoria y Franklin Rawson",
-  "lat": -31.543044,
-  "lng": -68.558772
- },
- {
-  "accion": "nuevo",
-  "territory_id": "302b65f0-d767-4b8b-813f-09dd0a932f6c",
-  "codigo": "4.3",
+  "territory_id": "4301901c-e6a5-46be-9848-618d6aa65cc6",
+  "codigo": "1.3",
   "orden": 3,
-  "nombre": "Esteban Echeverría y Pasaje Esteban Echeverría",
-  "lat": -31.546294,
-  "lng": -68.560648
- },
- {
-  "accion": "nuevo",
-  "territory_id": "302b65f0-d767-4b8b-813f-09dd0a932f6c",
-  "codigo": "4.4",
-  "orden": 4,
   "nombre": "Victoria y Brasil",
   "lat": -31.544759,
   "lng": -68.558518
  },
  {
   "accion": "nuevo",
+  "territory_id": "e4949dad-5226-491b-a97b-9dd2699ca97a",
+  "codigo": "2.4",
+  "orden": 4,
+  "nombre": "Lateral de Circunvalación y 9 de Julio",
+  "lat": -31.545116,
+  "lng": -68.552793
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "ae3dfdda-a963-4511-b4fe-f34c476a6737",
+  "codigo": "7.3",
+  "orden": 3,
+  "nombre": "Esteban Echeverría y Avenida José Ignacio de la Roza",
+  "lat": -31.53849,
+  "lng": -68.561229
+ },
+ {
+  "accion": "nuevo",
   "territory_id": "7663b05c-b2b3-4250-8166-f5a1a77c2209",
   "codigo": "9.3",
   "orden": 3,
-  "nombre": "Hipólito Yrigoyen y Paraná",
-  "lat": -31.541377,
-  "lng": -68.566746
+  "nombre": "Esquina sin nombre (-31.542644, -68.566350)",
+  "lat": -31.542644,
+  "lng": -68.56635
  },
  {
   "accion": "nuevo",
   "territory_id": "5ac008ea-410e-4423-aacb-ebb524f96c9d",
   "codigo": "10.3",
   "orden": 3,
-  "nombre": "Agrimensor Marcelo García y Zonda",
-  "lat": -31.543518,
-  "lng": -68.5727
+  "nombre": "Esquina sin nombre (-31.545383, -68.573350)",
+  "lat": -31.545383,
+  "lng": -68.57335
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "5ac008ea-410e-4423-aacb-ebb524f96c9d",
+  "codigo": "10.4",
+  "orden": 4,
+  "nombre": "Dalmacio Vélez Sarsfield y José Ignacio de la Roza",
+  "lat": -31.538962,
+  "lng": -68.569925
  },
  {
   "accion": "nuevo",
   "territory_id": "ef8573ba-f80a-4bd1-9b14-c83d9b2057f4",
   "codigo": "11.2",
   "orden": 2,
-  "nombre": "Esquina sin nombre (-31.542529, -68.565128)",
-  "lat": -31.542529,
-  "lng": -68.565128
+  "nombre": "General Arenales y General Miguel Soler",
+  "lat": -31.54618,
+  "lng": -68.563515
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "ef8573ba-f80a-4bd1-9b14-c83d9b2057f4",
+  "codigo": "11.3",
+  "orden": 3,
+  "nombre": "Hipólito Yrigoyen y Santa Fe",
+  "lat": -31.540993,
+  "lng": -68.566848
  },
  {
   "accion": "nuevo",
   "territory_id": "d5f02399-61ea-43eb-aadd-2cc53bbb385c",
   "codigo": "12.3",
   "orden": 3,
-  "nombre": "Juan Bautista Alberdi y Huarpes",
-  "lat": -31.549686,
-  "lng": -68.566868
+  "nombre": "Esquina sin nombre (-31.545630, -68.567755)",
+  "lat": -31.54563,
+  "lng": -68.567755
  },
  {
   "accion": "nuevo",
   "territory_id": "e47804f0-2180-4f51-96a5-8bb01d694ba7",
   "codigo": "13.2",
   "orden": 2,
-  "nombre": "Barnea y Santiago Paredes",
-  "lat": -31.54758,
-  "lng": -68.578425
+  "nombre": "Belice y Avenida Bellas Artes",
+  "lat": -31.546678,
+  "lng": -68.57628
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "e47804f0-2180-4f51-96a5-8bb01d694ba7",
+  "codigo": "13.3",
+  "orden": 3,
+  "nombre": "Juan Meglioli y Belice",
+  "lat": -31.54625,
+  "lng": -68.579999
  },
  {
   "accion": "nuevo",
   "territory_id": "98912071-20bc-4459-b71b-fb76ae2c6a14",
   "codigo": "14.3",
   "orden": 3,
-  "nombre": "Picual y Avenida Coratina",
-  "lat": -31.545875,
-  "lng": -68.577953
+  "nombre": "Juan Meglioli y Villalonga",
+  "lat": -31.543916,
+  "lng": -68.57964
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "98912071-20bc-4459-b71b-fb76ae2c6a14",
+  "codigo": "14.4",
+  "orden": 4,
+  "nombre": "Avenida Bellas Artes y Leccino",
+  "lat": -31.544885,
+  "lng": -68.575958
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "98912071-20bc-4459-b71b-fb76ae2c6a14",
+  "codigo": "14.5",
+  "orden": 5,
+  "nombre": "Avenida Bellas Artes y Avenida Coratina",
+  "lat": -31.546095,
+  "lng": -68.576166
  },
  {
   "accion": "nuevo",
@@ -100,354 +136,417 @@
  },
  {
   "accion": "nuevo",
-  "territory_id": "7694925a-5676-48a0-aeb8-714472829425",
-  "codigo": "17.3",
+  "territory_id": "c4aaa20a-21e2-4bf1-9ee5-9b44033076e4",
+  "codigo": "18.3",
   "orden": 3,
-  "nombre": "Escribano Abel Domingo Di Próspero y Los Jesuitas",
-  "lat": -31.540075,
-  "lng": -68.581134
+  "nombre": "Luis Suárez Jofré y Hugo César de León",
+  "lat": -31.543988,
+  "lng": -68.576558
  },
  {
   "accion": "nuevo",
   "territory_id": "c4aaa20a-21e2-4bf1-9ee5-9b44033076e4",
-  "codigo": "18.3",
+  "codigo": "18.4",
+  "orden": 4,
+  "nombre": "Hugo César de León y Avenida Bellas Artes",
+  "lat": -31.544082,
+  "lng": -68.575642
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "ab49e1ff-8c2e-426d-8e7d-12b187a3415e",
+  "codigo": "19.3",
   "orden": 3,
-  "nombre": "Agrimensor Marcelo García y Avenida Bellas Artes",
-  "lat": -31.543417,
-  "lng": -68.575537
+  "nombre": "Cabo Eduardo Aguirre y ARA San Juan",
+  "lat": -31.549601,
+  "lng": -68.581329
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "ab49e1ff-8c2e-426d-8e7d-12b187a3415e",
+  "codigo": "19.4",
+  "orden": 4,
+  "nombre": "Esquina sin nombre (-31.549676, -68.584814)",
+  "lat": -31.549676,
+  "lng": -68.584814
  },
  {
   "accion": "nuevo",
   "territory_id": "ca49dab1-ae8a-4349-8b3a-857467f94d54",
   "codigo": "20.4",
   "orden": 4,
-  "nombre": "Boulogne Sur Mer y Martín Miguel de Güemes",
-  "lat": -31.546764,
-  "lng": -68.588589
+  "nombre": "Martín de Álzaga y Martín Miguel de Güemes",
+  "lat": -31.547183,
+  "lng": -68.587224
  },
  {
   "accion": "nuevo",
   "territory_id": "642b8f63-c1cc-4bc6-8741-86982a6c56d2",
   "codigo": "21.3",
   "orden": 3,
-  "nombre": "Boulogne Sur Mer y Capitán de Fragata Jorge Ignacio Bergallo",
-  "lat": -31.548467,
-  "lng": -68.589142
+  "nombre": "ARA San Juan y Suboficial Principal Cayetano Hipólito Vargas",
+  "lat": -31.547916,
+  "lng": -68.588206
  },
  {
   "accion": "nuevo",
   "territory_id": "5df0d45d-7b71-486f-9799-7038cdb5ebb5",
   "codigo": "22.2",
   "orden": 2,
-  "nombre": "Malvinas Argentinas y Doctor Antonio Emilio Fernández",
-  "lat": -31.543078,
-  "lng": -68.589707
+  "nombre": "Pablo Antonio Ramella y Malvinas Argentinas",
+  "lat": -31.541903,
+  "lng": -68.589547
  },
  {
   "accion": "nuevo",
-  "territory_id": "2e4a634d-1179-4663-a7ac-b278f7674b17",
-  "codigo": "23.3",
+  "territory_id": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1",
+  "codigo": "24.4",
+  "orden": 4,
+  "nombre": "Rastreador Calivar y Pedro Ignacio Castro Barros",
+  "lat": -31.532068,
+  "lng": -68.594064
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1",
+  "codigo": "24.5",
+  "orden": 5,
+  "nombre": "Salón del Reino",
+  "lat": -31.53063,
+  "lng": -68.59951
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1",
+  "codigo": "24.6",
+  "orden": 6,
+  "nombre": "Wilfredo Kenny y Justo Pacheco",
+  "lat": -31.530158,
+  "lng": -68.600558
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "8ea35308-7a5c-4325-8d8b-e7f9035eacc1",
+  "codigo": "24.7",
+  "orden": 7,
+  "nombre": "Justo Pacheco y Coronel Carlos Sarmiento",
+  "lat": -31.529476,
+  "lng": -68.602255
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "08ccb375-1068-471f-9c9a-5cd34638d576",
+  "codigo": "26.3",
   "orden": 3,
-  "nombre": "Pablo D' Marco y Rubén Mariel",
-  "lat": -31.532909,
-  "lng": -68.597856
+  "nombre": "Eduardo Valenzuela Varas y Wilfredo Kenny",
+  "lat": -31.53382,
+  "lng": -68.599736
  },
  {
   "accion": "nuevo",
-  "territory_id": "ade1a71b-5940-470a-8af4-9158a2f0fe1f",
-  "codigo": "25.2",
-  "orden": 2,
-  "nombre": "Eduardo Valenzuela Varas y Ramón Salinas",
-  "lat": -31.534386,
-  "lng": -68.60321
+  "territory_id": "08ccb375-1068-471f-9c9a-5cd34638d576",
+  "codigo": "26.4",
+  "orden": 4,
+  "nombre": "Antonio de la Torre y Las Palmeras",
+  "lat": -31.535728,
+  "lng": -68.604813
  },
  {
   "accion": "nuevo",
   "territory_id": "e4e8c9e1-b0ce-4fbe-ac2f-cdd1164bdeab",
   "codigo": "27.2",
   "orden": 2,
-  "nombre": "Jorge Luis Borges y Los Quebrachos",
-  "lat": -31.535394,
-  "lng": -68.607426
+  "nombre": "Jorge Luis Borges y Los Pinos",
+  "lat": -31.535448,
+  "lng": -68.608098
  },
  {
   "accion": "nuevo",
   "territory_id": "e4e8c9e1-b0ce-4fbe-ac2f-cdd1164bdeab",
   "codigo": "27.3",
   "orden": 3,
-  "nombre": "Los Nogales y Cristobal Colón",
-  "lat": -31.536604,
-  "lng": -68.608603
+  "nombre": "Cristobal Colón y Las Palmeras",
+  "lat": -31.536472,
+  "lng": -68.60478
  },
  {
   "accion": "nuevo",
   "territory_id": "f0670291-5520-4adf-a6c7-0a84361ba892",
   "codigo": "28.2",
   "orden": 2,
-  "nombre": "Neli Elvira Cortez de León y Ruperto Godoy",
-  "lat": -31.531085,
-  "lng": -68.60397
+  "nombre": "Doctor René Favaloro y Enrique Fernández",
+  "lat": -31.531418,
+  "lng": -68.602888
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "3f47eae2-89c8-4e67-9959-67330f8ffaba",
+  "codigo": "29.3",
+  "orden": 3,
+  "nombre": "Jaime Dávalos y General Juan Lavalle",
+  "lat": -31.537146,
+  "lng": -68.597225
  },
  {
   "accion": "nuevo",
   "territory_id": "945135d4-edb0-4b36-af8f-0f7c1e1dab41",
   "codigo": "30.2",
   "orden": 2,
-  "nombre": "Antonio de la Torre y Jaime Dávalos",
-  "lat": -31.534753,
-  "lng": -68.597705
+  "nombre": "Wilfredo Kenny y Antonio de la Torre",
+  "lat": -31.535011,
+  "lng": -68.599502
  },
  {
   "accion": "nuevo",
-  "territory_id": "569afaf1-d580-4bb0-8eca-e54abca52319",
-  "codigo": "31.2",
-  "orden": 2,
-  "nombre": "Doctor Carlos Montaño y Julio Cortazar",
-  "lat": -31.53628,
-  "lng": -68.595928
- },
- {
-  "accion": "nuevo",
-  "territory_id": "6abb3a91-85b3-401b-8d21-c8ec78b407f5",
-  "codigo": "37.3",
+  "territory_id": "940304c9-face-4f7f-bc15-fcd5c404cc04",
+  "codigo": "32.3",
   "orden": 3,
-  "nombre": "Gendarme Argentino y Gendarme Romero",
-  "lat": -31.531429,
-  "lng": -68.590912
+  "nombre": "General Juan Lavalle y José Hernandez",
+  "lat": -31.536959,
+  "lng": -68.596328
  },
  {
   "accion": "nuevo",
-  "territory_id": "6b34bbc6-e2a8-4f15-9018-335233139b82",
-  "codigo": "38.3",
-  "orden": 3,
-  "nombre": "Napoleón Borini y Cordillera",
-  "lat": -31.53012,
-  "lng": -68.585541
+  "territory_id": "ae921bfd-393d-4df9-87df-7efc936a10f9",
+  "codigo": "36.5",
+  "orden": 5,
+  "nombre": "Gendarme Argentino y Ejército Argentino",
+  "lat": -31.532805,
+  "lng": -68.585671
  },
  {
   "accion": "nuevo",
   "territory_id": "d89118c6-84f4-4915-b14e-d283104d714f",
   "codigo": "39.4",
   "orden": 4,
-  "nombre": "Gómez y Benito Sancassani",
-  "lat": -31.532831,
-  "lng": -68.582086
+  "nombre": "Punta de Rieles y Salvador María del Carril",
+  "lat": -31.533848,
+  "lng": -68.584534
  },
  {
   "accion": "nuevo",
   "territory_id": "189d37f3-c5fc-4998-99e5-d55df3db2af9",
   "codigo": "40.2",
   "orden": 2,
-  "nombre": "Cristobal Colón y Gómez",
-  "lat": -31.535066,
-  "lng": -68.581745
+  "nombre": "Salvador María del Carril y Punta de Rieles",
+  "lat": -31.534191,
+  "lng": -68.582984
  },
  {
   "accion": "nuevo",
   "territory_id": "819174cf-dd1c-4eb3-b0fb-705b220ffa11",
   "codigo": "41.2",
   "orden": 2,
-  "nombre": "Antonio Sánches Ramos y Luis Blas Carmona",
-  "lat": -31.537041,
-  "lng": -68.58277
- },
- {
-  "accion": "nuevo",
-  "territory_id": "819174cf-dd1c-4eb3-b0fb-705b220ffa11",
-  "codigo": "41.3",
-  "orden": 3,
-  "nombre": "Corrientes y Antonio Sánches Ramos",
-  "lat": -31.537026,
-  "lng": -68.580432
+  "nombre": "Luis Blas Carmona y Reconquista",
+  "lat": -31.536451,
+  "lng": -68.583096
  },
  {
   "accion": "nuevo",
   "territory_id": "3e1a4004-9190-4977-a30d-5daf8f2b11d2",
   "codigo": "42.2",
   "orden": 2,
-  "nombre": "Martín de Álzaga y Reconquista",
-  "lat": -31.536299,
-  "lng": -68.585503
+  "nombre": "Avenida José Ignacio de la Roza y Luis Blas Carmona",
+  "lat": -31.538586,
+  "lng": -68.583026
  },
  {
   "accion": "nuevo",
-  "territory_id": "c9e800ec-72de-41b2-b6b1-c7ce4b0f0317",
-  "codigo": "43.4",
+  "territory_id": "c97e6776-931d-4220-a233-8d0878f4faec",
+  "codigo": "45.4",
   "orden": 4,
-  "nombre": "Juncal y Juan Lavalle",
-  "lat": -31.536854,
-  "lng": -68.576752
+  "nombre": "Avenida Libertador General San Martín y Libertad",
+  "lat": -31.528237,
+  "lng": -68.575522
  },
  {
   "accion": "nuevo",
-  "territory_id": "411987e0-90d9-460d-825a-6ea971be442c",
-  "codigo": "47.4",
-  "orden": 4,
-  "nombre": "Mariano Moreno y Punta de Rieles",
-  "lat": -31.534984,
-  "lng": -68.573653
- },
- {
-  "accion": "nuevo",
-  "territory_id": "14c68d9f-59d4-406a-b2fd-015969c8643a",
-  "codigo": "54.3",
+  "territory_id": "3b3b4b50-a3dd-428d-9c58-acd082ec99e6",
+  "codigo": "50.3",
   "orden": 3,
-  "nombre": "Roger Balet y La Pampa",
-  "lat": -31.534729,
-  "lng": -68.561409
+  "nombre": "Fray Justo Santa María de Oro y Cornelio Saavedra",
+  "lat": -31.532124,
+  "lng": -68.56654
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "cd66cc0c-b041-4ea6-a0d5-8ae542dacd0e",
+  "codigo": "51.3",
+  "orden": 3,
+  "nombre": "Adán Quiroga y Juana Manso",
+  "lat": -31.533163,
+  "lng": -68.564621
  },
  {
   "accion": "nuevo",
   "territory_id": "74e4ac11-5ac9-4035-b19c-fa54ceaf1e04",
   "codigo": "55.2",
   "orden": 2,
-  "nombre": "Del Bono y Juana Manso",
-  "lat": -31.533908,
-  "lng": -68.557754
+  "nombre": "Lateral de Circunvalación y Rivadavia",
+  "lat": -31.535793,
+  "lng": -68.554222
  },
  {
   "accion": "nuevo",
-  "territory_id": "74e4ac11-5ac9-4035-b19c-fa54ceaf1e04",
-  "codigo": "55.3",
+  "territory_id": "34b53d3f-51c2-4aec-bd70-89fcdb8a5b3c",
+  "codigo": "56.3",
   "orden": 3,
-  "nombre": "Cornelio Saavedra y Del Bono",
-  "lat": -31.532557,
-  "lng": -68.558433
+  "nombre": "Avenida José Ignacio de la Roza y Lateral de Circunvalación",
+  "lat": -31.537851,
+  "lng": -68.553486
  },
  {
   "accion": "nuevo",
-  "territory_id": "a49c7462-c0ab-4e39-a1e1-dda1355d94f7",
-  "codigo": "57.5",
-  "orden": 5,
-  "nombre": "Presbítero Tomás Cruz y Chamical",
-  "lat": -31.527172,
-  "lng": -68.567997
+  "territory_id": "34b53d3f-51c2-4aec-bd70-89fcdb8a5b3c",
+  "codigo": "56.4",
+  "orden": 4,
+  "nombre": "Esteban Echeverría y Rivadavia",
+  "lat": -31.536705,
+  "lng": -68.562026
  },
  {
   "accion": "nuevo",
   "territory_id": "133cce3f-12df-4528-997a-fa20775ee9ba",
   "codigo": "58.3",
   "orden": 3,
-  "nombre": "Esquina sin nombre (-31.520442, -68.578068)",
-  "lat": -31.520442,
-  "lng": -68.578068
+  "nombre": "Esquina sin nombre (-31.520874, -68.575327)",
+  "lat": -31.520874,
+  "lng": -68.575327
  },
  {
   "accion": "nuevo",
   "territory_id": "03d953c9-7312-4fbc-a294-358acfc7a2e9",
   "codigo": "59.2",
   "orden": 2,
-  "nombre": "Esquina sin nombre (-31.523676, -68.572170)",
-  "lat": -31.523676,
-  "lng": -68.57217
+  "nombre": "Jujuy y Amable Jones",
+  "lat": -31.524833,
+  "lng": -68.570029
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "03d953c9-7312-4fbc-a294-358acfc7a2e9",
+  "codigo": "59.3",
+  "orden": 3,
+  "nombre": "Luis Pasteur y El Rosedal",
+  "lat": -31.523976,
+  "lng": -68.576204
  },
  {
   "accion": "nuevo",
   "territory_id": "a2f31b06-fcf6-4e10-836f-7f5a8c21cc6a",
   "codigo": "60.2",
   "orden": 2,
-  "nombre": "Cordillera de Los Andes y San Lorenzo",
-  "lat": -31.521996,
-  "lng": -68.571966
+  "nombre": "Luis Pasteur y Los Álamos",
+  "lat": -31.523448,
+  "lng": -68.57033
  },
  {
   "accion": "nuevo",
   "territory_id": "f4113bce-f482-4ea5-acd3-f2dbbe60496a",
   "codigo": "61.2",
   "orden": 2,
-  "nombre": "Las Palmas y Juan Ramón Molina",
-  "lat": -31.521017,
-  "lng": -68.582339
+  "nombre": "Doctor Arturo Umberto Illia y Tancredo Neves",
+  "lat": -31.518943,
+  "lng": -68.583083
  },
  {
   "accion": "nuevo",
   "territory_id": "833bbdc7-6775-49ca-bbf1-22a63bf6c65e",
   "codigo": "62.4",
   "orden": 4,
-  "nombre": "San Lorenzo y Pasaje La Cañada",
-  "lat": -31.522144,
-  "lng": -68.568919
+  "nombre": "Sargento Cabral y Cerro Mercedario",
+  "lat": -31.520008,
+  "lng": -68.569909
  },
  {
   "accion": "nuevo",
   "territory_id": "270edb85-ce10-4438-aa7d-3a38be1bff09",
   "codigo": "63.2",
   "orden": 2,
-  "nombre": "Las Orquideas y Talcahuano",
-  "lat": -31.524717,
-  "lng": -68.574602
+  "nombre": "Talcahuano y Los Girasoles",
+  "lat": -31.524704,
+  "lng": -68.574112
  },
  {
   "accion": "nuevo",
   "territory_id": "2e3e1d05-c703-4490-827d-fb4c152d18b0",
   "codigo": "66.3",
   "orden": 3,
-  "nombre": "John Fitzgerald Kennedy y Doctor Albert Bruce Sabin",
-  "lat": -31.527124,
-  "lng": -68.585084
- },
- {
-  "accion": "nuevo",
-  "territory_id": "d56419e3-16b8-43b8-9d53-4a4179d60f87",
-  "codigo": "67.3",
-  "orden": 3,
-  "nombre": "Las Palmas y Los Lapachos",
-  "lat": -31.523057,
-  "lng": -68.5821
+  "nombre": "Esquina sin nombre (-31.529074, -68.585903)",
+  "lat": -31.529074,
+  "lng": -68.585903
  },
  {
   "accion": "nuevo",
   "territory_id": "5d6d3991-8651-48ad-beda-275257104539",
   "codigo": "68.2",
   "orden": 2,
-  "nombre": "Los Lapachos y Miguel Ángel Sugo Galeano",
-  "lat": -31.523153,
-  "lng": -68.588089
+  "nombre": "Sergio Boggian y Saúl Quiroga",
+  "lat": -31.521817,
+  "lng": -68.589036
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "5d6d3991-8651-48ad-beda-275257104539",
+  "codigo": "68.3",
+  "orden": 3,
+  "nombre": "Los Lapachos y General Gerónimo Espejo",
+  "lat": -31.523248,
+  "lng": -68.58512
  },
  {
   "accion": "nuevo",
   "territory_id": "ce317a85-25e4-48ee-a61e-d25aa9c716b5",
   "codigo": "69.2",
   "orden": 2,
-  "nombre": "Sanidad Argentina y Juan Ramón Molina",
-  "lat": -31.521062,
-  "lng": -68.586883
+  "nombre": "Almirante Algañaraz y Doctor Arturo Umberto Illia",
+  "lat": -31.519379,
+  "lng": -68.586144
  },
  {
   "accion": "nuevo",
   "territory_id": "561816fd-2980-43bc-aaf8-b41ccec6da84",
   "codigo": "70.2",
   "orden": 2,
-  "nombre": "Sanidad Argentina y 21 de Septiembre",
-  "lat": -31.518782,
-  "lng": -68.58685
+  "nombre": "Esquina sin nombre (-31.515994, -68.588387)",
+  "lat": -31.515994,
+  "lng": -68.588387
  },
  {
   "accion": "nuevo",
   "territory_id": "94b5780c-e1e9-49b3-a01c-99a91344c975",
   "codigo": "71.3",
   "orden": 3,
-  "nombre": "Amado Olmos y Sanidad Argentina",
-  "lat": -31.516758,
-  "lng": -68.586985
+  "nombre": "Sanidad Argentina y 21 de Septiembre",
+  "lat": -31.518782,
+  "lng": -68.58685
  },
  {
   "accion": "nuevo",
   "territory_id": "3f79abd9-b69f-47c0-bfba-46827aa7677c",
   "codigo": "72.2",
   "orden": 2,
-  "nombre": "Juan Widmer y 17 de Noviembre",
-  "lat": -31.517526,
-  "lng": -68.591155
+  "nombre": "21 de Septiembre y Juan Widmer",
+  "lat": -31.518657,
+  "lng": -68.591129
  },
  {
   "accion": "nuevo",
   "territory_id": "1cbbc293-1978-4bd0-9740-a8cce0ae5aff",
   "codigo": "73.2",
   "orden": 2,
-  "nombre": "Esquina sin nombre (-31.519199, -68.591095)",
-  "lat": -31.519199,
-  "lng": -68.591095
+  "nombre": "Saúl Quiroga y Cerro Alkazar",
+  "lat": -31.518207,
+  "lng": -68.588217
+ },
+ {
+  "accion": "nuevo",
+  "territory_id": "1cbbc293-1978-4bd0-9740-a8cce0ae5aff",
+  "codigo": "73.3",
+  "orden": 3,
+  "nombre": "Juan Widmer y Doctor Arturo Umberto Illia",
+  "lat": -31.521,
+  "lng": -68.591486
  },
  {
   "accion": "nuevo",
@@ -460,38 +559,20 @@
  },
  {
   "accion": "nuevo",
-  "territory_id": "63ea2676-0610-4116-81be-a091b78ce437",
-  "codigo": "76.3",
+  "territory_id": "d07624ed-0968-4a0d-9847-a4b08962d644",
+  "codigo": "74.3",
   "orden": 3,
-  "nombre": "Base San Martín y Ivonne Barud de Quattropani",
-  "lat": -31.525025,
-  "lng": -68.600599
- },
- {
-  "accion": "nuevo",
-  "territory_id": "6ca43845-5752-476a-8e52-a8b94e015b8f",
-  "codigo": "77.5",
-  "orden": 5,
-  "nombre": "José Hernandez y Doctor Arturo Zorrilla",
-  "lat": -31.527387,
-  "lng": -68.598216
- },
- {
-  "accion": "nuevo",
-  "territory_id": "b011e404-ad10-4eab-a8f0-55402a946e94",
-  "codigo": "78.2",
-  "orden": 2,
-  "nombre": "30 de Octubre y Juan Delfor Atán",
-  "lat": -31.528829,
-  "lng": -68.589858
+  "nombre": "Santo Domingo y Ivonne Barud de Quattropani",
+  "lat": -31.523776,
+  "lng": -68.59254
  },
  {
   "accion": "nuevo",
   "territory_id": "2304c4da-0789-4fd8-a361-f8291b890751",
   "codigo": "79.2",
   "orden": 2,
-  "nombre": "Bulevares Punta de Rieles y Paso de los Andes",
-  "lat": -31.526291,
-  "lng": -68.588212
+  "nombre": "30 de Octubre y Talcahuano",
+  "lat": -31.525147,
+  "lng": -68.590649
  }
 ]
