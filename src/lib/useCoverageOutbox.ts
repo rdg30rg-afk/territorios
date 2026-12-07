@@ -3,7 +3,11 @@ import { CreateOutbox, mensajeSiFaltaHabilitarOrigen, type CoverageInput, type C
 import { confirmadasAlDesaparecer } from './conciliarCobertura'
 import { supabase } from './supabase'
 
-const DEV = 'rkmioktcsgqqjshrlkmy'
+/* La base de la congregación. Se llamó «DEV» cuando era la copia de trabajo;
+   desde el 5/12/2026 es la de producción. El número queda fijo a propósito:
+   si la app se arma apuntando a otra base, no guarda marcas (y la cola de
+   marcas sin enviar de cada teléfono lleva este número en su nombre). */
+const PROYECTO_DE_LA_APP = 'rkmioktcsgqqjshrlkmy'
 export function useCoverageOutbox(userId: string | undefined) {
   const active = useRef<{ userId: string; box: CoverageOutbox; live: boolean; running: boolean } | null>(null)
   const [events, setEvents] = useState<CoverageQueuedEvent[]>([])
@@ -69,9 +73,9 @@ export function useCoverageOutbox(userId: string | undefined) {
     if (!userId || !supabase) return
     let scope: NonNullable<typeof active.current>
     try {
-      if (import.meta.env.VITE_SUPABASE_URL !== `https://${DEV}.supabase.co`) throw new Error('Esta versión de la app no puede guardar marcas. Avisale a tu superintendente.')
+      if (import.meta.env.VITE_SUPABASE_URL !== `https://${PROYECTO_DE_LA_APP}.supabase.co`) throw new Error('Esta versión de la app no puede guardar marcas. Avisale a tu superintendente.')
       const box = CreateOutbox({
-        projectRef: DEV, userId, storage: localStorage,
+        projectRef: PROYECTO_DE_LA_APP, userId, storage: localStorage,
         shouldContinue: () => scope.live,
         send: async event => {
           if (!scope.live) throw new Error('La sesión cambió. La marca sigue pendiente en su cuenta original.')

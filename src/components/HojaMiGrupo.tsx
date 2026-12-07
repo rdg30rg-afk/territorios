@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { BuscadorPunto } from './BuscadorPunto'
 import { ElegirDeLista } from './ElegirDeLista'
-import { MeetingPointPickerMap } from './MeetingPointPickerMap'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/useAuth'
 import { decirElError } from '../lib/decirElError'
@@ -10,6 +9,23 @@ import type { PuntoEncuentro } from '../lib/puntosEncuentro'
 import { rotuloRolGrupo, type ContextoHermano, type RolEnGrupo } from '../lib/vistaHermano'
 import { Icono } from './Icono'
 import { GestionSalidasGrupo } from './GestionSalidasGrupo'
+
+/* El mapa para ubicar el punto trae MapLibre (casi 1 MB). Importado de
+   entrada, la vista del hermano entera esperaba a que bajara aunque nadie
+   tocara «Cambiar el punto». Ahora baja recién al abrir esa parte. Si no se
+   puede bajar (sin señal), el punto se guarda igual con lo escrito. */
+type MapaDePunto = typeof import('./MeetingPointPickerMap').MeetingPointPickerMap
+const MeetingPointPickerMap = lazy(async (): Promise<{ default: MapaDePunto }> => {
+  try {
+    return { default: (await import('./MeetingPointPickerMap')).MeetingPointPickerMap }
+  } catch {
+    return { default: MapaDePuntoSinCargar }
+  }
+})
+
+function MapaDePuntoSinCargar() {
+  return <p className="sub" role="status">No se pudo cargar el mapa. El punto se guarda igual con lo que escribiste.</p>
+}
 
 type Miembro = {
   id: string
@@ -417,11 +433,13 @@ export function HojaMiGrupo({ contexto, abierto, onCerrar, onCambio }: HojaMiGru
                 />
               </label>
               <p className="sub">Escribí una esquina, una casa o Zoom. El mapa es solo para mostrar cómo llegar.</p>
-              <MeetingPointPickerMap
-                markerPosition={puntoCoordenadas}
-                onPick={setPuntoCoordenadas}
-                zoom={13}
-              />
+              <Suspense fallback={<p className="sub" role="status">Cargando el mapa…</p>}>
+                <MeetingPointPickerMap
+                  markerPosition={puntoCoordenadas}
+                  onPick={setPuntoCoordenadas}
+                  zoom={13}
+                />
+              </Suspense>
               <button type="button" className="boton principal" disabled={ocupado || puntoNombre.trim().length < 2} onClick={() => void guardarPunto()}>
                 <Icono nombre="guardar" tamaño={18} />
                 Guardar el punto
