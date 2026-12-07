@@ -10,7 +10,7 @@
 > completa sigue sin verificar por incompatibilidad del servidor local.
 > El sistema no está terminado ni estos cambios sincronizados/publicados.
 
-> **Versión 2, estado al 6 de diciembre de 2026 (madrugada).** Leer esto primero.
+> **Versión 2, estado al 7 de diciembre de 2026.** Leer esto primero.
 >
 > - **Versión 1** = etiqueta `v1` (`b2dda16`), lo publicado el 5/12. **Versión 2** =
 >   rama `v2`, sin publicar y sin subir al repositorio. No se fusiona en `dev`
@@ -76,10 +76,38 @@
 >   el informe sin mapa dejaba un hueco al deslizar; la pregunta de cambiar el
 >   código quedaba abierta al cerrar «Mi grupo». Además la tarjeta de arriba
 >   dice «La salida de tu grupo» cuando lo es (`6733f51`).
-> - **Sabido y sin arreglar:** en el informe del conductor, en un teléfono de
->   360×640 o menos, las letras de las manzanas todavía se tocan (el mapa
->   mide 260 px). El envío final del informe no se probó: en la simulación
+> - **7 de diciembre, mirado en pantalla y corregido** (`c299b41`, `0081cd0`,
+>   `4e47e87`, `f69bc39`; 1090 pruebas pasan):
+>   - *Mapas del panel.* El mapa general se veía chico: el zoom ahora va de a
+>     cuartos y el grupo de números pasó de 334×241 a 462×331 px a 1280×720
+>     (pares de números encimados: 84 → 31). «Cobertura» encuadra el grueso de
+>     los territorios (`src/lib/cajaDelGrueso.ts`, compartido por los dos mapas).
+>   - *Elegir un territorio en la lista* alejaba el mapa a toda la provincia
+>     (también pasa en lo publicado): el mapa se volvía a crear en cada
+>     elección. Ya no se recrea en modo lectura y enfoca las manzanas del
+>     territorio, no su contorno guardado.
+>   - *Informe del conductor, letras de las manzanas.* Ya no se pisan en el
+>     teléfono (7 pares → 0 a 375×740, 360×640 y 320×568, también con «Muy
+>     grande»): la letra se corre a lo largo de su manzana solo si choca
+>     (`src/lib/ubicarLetras.ts`) y vuelve al centro al acercar.
+>   - *Salidas del panel.* La franja «Semana del…» aparece solo si hay más de
+>     una semana a la vista.
+>   - *Informe en tableta (768×1024).* La barra de marcar tapaba el mapa (13 px;
+>     147 px y 2 letras con «Muy grande»): ya no tapa nada.
+> - **Sabido y sin arreglar (7/12):** en el mapa general del panel quedan 31
+>   pares de números encimados a 1280×720 (10 a 768×1024). El contorno
+>   guardado de algunos territorios está viejo (el del 69 queda a unos 600 m
+>   de sus manzanas); el encuadre de «todos» todavía lo usa. En el informe en
+>   tableta, el último renglón de la barra (el contador) queda unos 24 px
+>   debajo del borde. Una letra corrida queda descentrada en manzanas finas.
+>   El envío final del informe no se probó: en la simulación
 >   está bloqueado y en producción no había una salida de prueba para usar.
+> - **Marcas de prueba en el territorio 14:** las rondas del 5/12 (20 a 23 h)
+>   y dos pruebas del 6/12 a las 2 dejaron 164 marcas en el historial, hechas
+>   con la cuenta del dueño. El territorio quedó lado por lado igual que antes
+>   (25 recorridas, 3 no accesibles), pero el panel muestra «Última marca:
+>   6 de dic… por Mateo Luna» en vez de la real (14 de noviembre). No se tocó:
+>   borrarlas es decisión del dueño.
 >   En la vista del hermano ya no quedan carteles del navegador; quedan el de
 >   `AuthContext.signOut` (ya no lo llama ninguna pantalla) y 5 en código
 >   muerto de `SanJuanMap`.
