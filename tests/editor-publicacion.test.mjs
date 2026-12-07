@@ -105,7 +105,7 @@ test('fallo al guardar color conserva el cambio pendiente',async()=>{
 
 // La base real: rechaza el lote entero si un número no existe o se repite, y
 // contesta la lista de nombres cuando se la pide.
-function fixtureBase({ base, abierto, territorios: lista, tocados: tocadosIniciales, conManzanas, nombresFallan = false }) {
+function fixtureBase({ base, abierto, territorios: lista, tocados: tocadosIniciales, conManzanas, nombresFallan = false, marcadas = {} }) {
   const button = {}, calls = [], dialogs = [], avisos = []
   const manzanas = new Map(conManzanas.map((id, i) => ['m' + i, { territorio: id, letra: 'A', geom: { type: 'Polygon', coordinates: [] } }]))
   const territorios = new Map(lista.map((numero) => [numero, { id: numero, numero }]))
@@ -117,6 +117,13 @@ function fixtureBase({ base, abierto, territorios: lista, tocados: tocadosInicia
     avisar: (texto) => avisos.push(texto), guardar: () => {}, traerDeLaBase: async () => {},
     dialogo: async (options) => { dialogs.push(options); return true },
     fetch: async (url, options = {}) => {
+      if (url.includes('/cobertura_lado_actual?')) {
+        // La cuenta de cuadras marcadas: viaja en el encabezado, sin cuerpo.
+        calls.push({ url })
+        if (marcadas === 'falla') return { ok: false, headers: { get: () => null } }
+        const cuantas = marcadas[url.match(/territory_id=eq\.([^&]+)/)[1]] ?? 0
+        return { ok: true, headers: { get: (nombre) => nombre === 'content-range' ? (cuantas ? `0-${cuantas - 1}/${cuantas}` : '*/0') : null } }
+      }
       if (!options.body) {
         calls.push({ url })
         if (nombresFallan) throw Error('sin conexión')
@@ -141,9 +148,13 @@ test('un vacío que la base nunca tuvo queda afuera y no traba al resto', async 
     tocados: ['72', '73', '69'], conManzanas: ['72', '69'] })
   await f.button.onclick()
   assert.deepEqual(f.calls.map((c) => c.url.split('/').pop()),
-    ['revisar_publicacion_editor', 'territorios?select=name', 'revisar_publicacion_editor', 'publicar_territorios_atomico'])
+    ['revisar_publicacion_editor', 'territorios?select=name', 'revisar_publicacion_editor',
+      'cobertura_lado_actual?select=lado_id&territory_id=eq.uuid-72&estado=neq.sin_dato',
+      'cobertura_lado_actual?select=lado_id&territory_id=eq.uuid-69&estado=neq.sin_dato',
+      'publicar_territorios_atomico'])
   assert.deepEqual(f.calls[2].body.p_nombres, ['72', '69'])
-  assert.deepEqual(f.calls[3].body.p_territorios.map((x) => x.nombre), ['72', '69'])
+  assert.deepEqual(f.calls.at(-1).body.p_territorios.map((x) => x.nombre), ['72', '69'])
+  assert.doesNotMatch(f.dialogs[0].cuerpo, /Ojo con lo ya marcado|No se pudo leer cuántas/)
   assert.match(f.dialogs[0].titulo, /Guardar 2 territorios/)
   assert.match(f.dialogs[0].cuerpo, /El territorio <b>73<\/b> queda afuera: está vacío y la base nunca lo tuvo/)
   assert.doesNotMatch(f.dialogs[0].cuerpo, /sin manzanas vigentes/)
@@ -190,4 +201,25 @@ test('si no se puede leer la base queda el error original y no se publica', asyn
   assert.match(f.dialogs[0].cuerpo, /^Territorio inexistente o ambiguo/)
   assert.equal(f.tocados.size, 2)
   assert.equal(f.button.disabled, false)
+})
+
+// 7 de diciembre de 2026: guardar un dibujo deja en el dibujo viejo las
+// cuadras marcadas del territorio. Se decía recién después de guardar.
+test('antes de guardar dice cuántas cuadras marcadas dejan de verse', async () => {
+  const f = fixtureBase({ base: ['69', '72'], abierto: '72', territorios: ['69', '72'],
+    tocados: ['72', '69'], conManzanas: ['72', '69'], marcadas: { 'uuid-72': 28, 'uuid-69': 1 } })
+  await f.button.onclick()
+  const cuerpo = f.dialogs[0].cuerpo
+  assert.match(cuerpo, /<b>Ojo con lo ya marcado:<\/b> el territorio 72 tiene 28 cuadras marcadas; el territorio 69 tiene 1 cuadra marcada\. Al guardar esas marcas dejan de verse en el mapa/)
+  assert.ok(cuerpo.indexOf('Ojo con lo ya marcado') < cuerpo.indexOf('Se guarda el lote completo o ninguno'))
+  // La cuenta se pide antes de preguntar, y la publicación sale igual si confirman.
+  assert.match(f.calls.at(-1).url, /publicar_territorios_atomico$/)
+})
+
+test('si no se puede contar lo marcado, el diálogo lo dice y no lo calla', async () => {
+  const f = fixtureBase({ base: ['72'], abierto: '72', territorios: ['72'],
+    tocados: ['72'], conManzanas: ['72'], marcadas: 'falla' })
+  await f.button.onclick()
+  assert.match(f.dialogs[0].cuerpo, /No se pudo leer cuántas cuadras marcadas tienen estos territorios/)
+  assert.doesNotMatch(f.dialogs[0].cuerpo, /Ojo con lo ya marcado/)
 })

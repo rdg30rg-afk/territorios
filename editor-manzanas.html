@@ -3373,6 +3373,14 @@ document.getElementById('bGuardarBD').onclick = async () => {
     if (!revision || !Number.isInteger(revision.version)) throw new Error('No se pudo verificar la versión del territorio ' + x.nombre)
     return { nombre: x.nombre, version_esperada: revision.version, manzanas: x.manzanas, ...(x.color ? { color: x.color } : {}) }
   })
+  // Antes de preguntar: cuántas cuadras marcadas se ven hoy en cada
+  // territorio del lote. Guardar un dibujo las deja en el dibujo viejo, y
+  // hasta ahora eso se decía recién después de guardar.
+  const marcadasHoy = await cuadrasMarcadasHoy(versiones.map((v) => v.id), token)
+  const conMarcas = marcadasHoy ? capturas.map((x) => {
+    const revision = versiones.find((v) => v.nombre.toLowerCase() === x.nombreBase.toLowerCase())
+    return { nombre: x.nombre, cuadras: marcadasHoy.get(revision?.id) || 0 }
+  }).filter((x) => x.cuadras > 0) : []
   const renumeraciones = capturas.filter(x => x.nombreBase !== x.nombre).map(x => ({
     id: versiones.find(v => v.nombre.toLowerCase() === x.nombreBase.toLowerCase()).id,
     nombre_anterior: x.nombreBase, nombre_nuevo: x.nombre,
@@ -3402,6 +3410,14 @@ document.getElementById('bGuardarBD').onclick = async () => {
                 vacios.map((x) => x.numero).join(', ') +
                 ' quedarán sin manzanas vigentes. Al confirmar retirás todo su dibujo actual, conservando el historial.<br><br>'
               : '') +
+            (conMarcas.length
+              ? '<b>Ojo con lo ya marcado:</b> ' + conMarcas.map((x) =>
+                  'el territorio ' + x.nombre + ' tiene ' + x.cuadras + (x.cuadras === 1 ? ' cuadra marcada' : ' cuadras marcadas')).join('; ') +
+                '. ' + (renumeraciones.length || colores.length ? 'Si su dibujo cambió, al' : 'Al') +
+                ' guardar esas marcas dejan de verse en el mapa y hay que volver a marcarlas.<br><br>'
+              : marcadasHoy === null
+                ? 'No se pudo leer cuántas cuadras marcadas tienen estos territorios. Si alguno tiene, al guardar un dibujo nuevo esas marcas dejan de verse en el mapa.<br><br>'
+                : '') +
             'Se guarda el lote completo o ninguno. Si otro admin publica mientras confirmás, se rechaza el lote. El trabajo informado queda en el historial.',
     aceptar: aPublicar.length > 1 ? 'Guardar los ' + aPublicar.length : 'Guardar',
   })
@@ -3532,6 +3548,24 @@ async function vaciosQueLaBaseNoTiene (capturas, idAbierto, token, error) {
   }
   if (!faltan.length) throw error
   return faltan
+}
+
+// Cuadras con una marca a la vista, por territorio de la base. Devuelve
+// null si no se pudo leer: el diálogo lo dice en vez de callarlo.
+async function cuadrasMarcadasHoy (ids, token) {
+  try {
+    return new Map(await Promise.all(ids.filter(Boolean).map(async (id) => {
+      const r = await fetch(`${BD_URL}/rest/v1/cobertura_lado_actual?select=lado_id&territory_id=eq.${id}&estado=neq.sin_dato`, {
+        method: 'HEAD',
+        headers: { apikey: BD_KEY, Authorization: 'Bearer ' + token, Prefer: 'count=exact' },
+      })
+      const total = Number((r.headers.get('content-range') || '').split('/')[1])
+      if (!r.ok || !Number.isFinite(total)) throw new Error('No se pudo contar')
+      return [id, total]
+    })))
+  } catch {
+    return null
+  }
 }
 
 async function rpcEditor (nombre, cuerpo, token) {
