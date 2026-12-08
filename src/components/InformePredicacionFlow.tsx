@@ -291,15 +291,26 @@ export function InformePredicacionFlow({
         </div>
       </div>
     </div>}
+    {/* El botón grande es seguir: tocar la X sin querer y apretar el botón
+        resaltado no puede borrar nueve manzanas marcadas (auditoría del
+        marcado, C11). Antes el resaltado era «Salir sin guardar». */}
     {confirmClose && <div className="informe-descartar" role="alertdialog" aria-modal="true" aria-labelledby="descartar-titulo">
       <div className="informe-confirmacion">
-        <h3 id="descartar-titulo">¿Salir sin guardar?</h3>
+        <h3 id="descartar-titulo">{stage === 'coverage'
+          ? 'Si salís ahora se pierde lo que marcaste'
+          : 'Si salís ahora se pierde lo que cargaste'}</h3>
         <p>{stage === 'coverage'
-          ? 'Todavía no guardaste lo que marcaste en el mapa. Si salís ahora, se pierde.'
-          : 'El informe todavía no se guardó. Si salís ahora, se pierde lo que cargaste.'}</p>
+          ? 'Todavía no guardaste lo que marcaste en el mapa.'
+          : 'El informe todavía no se guardó.'}</p>
         <div className="informe-confirmacion-acciones">
-          <button type="button" className="boton secundario" onClick={() => setConfirmClose(false)}>Seguir con el informe</button>
-          <button type="button" className="boton principal" onClick={onClose}>Salir sin guardar</button>
+          <button type="button" className="boton secundario" onClick={onClose}>
+            <Icono nombre="eliminar" tamaño={18} />
+            {stage === 'coverage' ? 'Salir y perder lo marcado' : 'Salir y perder lo cargado'}
+          </button>
+          <button type="button" className="boton principal" onClick={() => setConfirmClose(false)}>
+            <Icono nombre="anterior" tamaño={18} />
+            Seguir con el informe
+          </button>
         </div>
       </div>
     </div>}

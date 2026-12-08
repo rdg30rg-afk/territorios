@@ -277,3 +277,14 @@ test('M6: lo rechazado se dice en la barra y en la tarjeta, con «Ver cuáles»;
   assert.match(pagina, /<summary>[\s\S]{0,80}\{textoDeRechazadas\(conteoRechazadas\)\}\s*<\/summary>\s*\{listaDeRechazadas\}/)
   assert.doesNotMatch(pagina, /marcas que no se pudieron enviar|¿Descartar esta marca\?/)
 })
+
+// ------------------------------------------- salir del informe (C11)
+
+test('C11: al salir del informe el botón resaltado es «Seguir con el informe»', () => {
+  const flujo = leer('src/components/InformePredicacionFlow.tsx')
+  const aviso = flujo.slice(flujo.indexOf('{confirmClose && '))
+  assert.match(aviso, /'Si salís ahora se pierde lo que marcaste'/)
+  assert.match(aviso, /<button type="button" className="boton principal" onClick=\{\(\) => setConfirmClose\(false\)\}>\s*<Icono nombre="anterior"[^>]*\/>\s*Seguir con el informe/)
+  assert.match(aviso, /<button type="button" className="boton secundario" onClick=\{onClose\}>\s*<Icono nombre="eliminar"[^>]*\/>\s*\{stage === 'coverage' \? 'Salir y perder lo marcado'/)
+  assert.doesNotMatch(aviso, /Salir sin guardar/)
+})
