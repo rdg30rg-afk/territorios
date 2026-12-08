@@ -109,14 +109,13 @@ import {
   frasesDeRumbo,
   rumboUnico,
   signoDeEstado,
-  textoDeGuardado,
   vibrarAlMarcar,
 } from '../lib/marcadoFacil'
 import { altoDelMapaMarcando, hayQueEncuadrar, ENCUADRE_CON_FRANJA, ENCUADRE_SIN_FRANJA } from '../lib/encuadreMapa'
 import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
 import { BarraDeMarcado, BarraParaEmpezar, type PreguntaDeLaBarra } from '../components/BarraDeMarcado'
 import { RepasoDelPin } from '../components/RepasoDelPin'
-import { useModoDeEnvio } from '../lib/marcasPendientes'
+import { contarCuadras, decirConteo, fraseDeLaTarjeta, useModoDeEnvio } from '../lib/marcasPendientes'
 import { bloquearFondo, enfocarSinMover } from '../lib/vistaHermanoFondo'
 import { usePantallaEncendida } from '../lib/pantallaEncendida'
 import { useMapaSinSenal } from '../lib/useMapaSinSenal'
@@ -929,8 +928,9 @@ export function PredicacionPage() {
   const [hojaGrupo, setHojaGrupo] = useState(false)
   // «Cómo se usa»: el repaso del pin, que se abre desde «Mi cuenta».
   const [comoSeUsa, setComoSeUsa] = useState(false)
-  // «Guardado», dicho al tocar «Listo». Se va al volver a marcar.
-  const [guardado, setGuardado] = useState<string | null>(null)
+  // Se tocó «Listo»: la tarjeta dice cómo va el envío (B1), con la cola de
+  // ahora, no la del momento del toque. Se va al volver a marcar.
+  const [terminoDeMarcar, setTerminoDeMarcar] = useState(false)
   const [confirmaDevolver, setConfirmaDevolver] = useState(false)
   const cerrarDevolver = useCallback(() => setConfirmaDevolver(false), [])
   const [online, setOnline] = useState(() => navigator.onLine)
@@ -957,7 +957,7 @@ export function PredicacionPage() {
 
   // Recuperar una asignación o cambiar de territorio nunca reactiva por sí
   // solo el modo de escritura que se abrió sobre otro contexto.
-  useEffect(() => { setMarcando(false); setGuardado(null) }, [miTerritorio?.id, asignado, comoAdmin, marcaDeGrupo, profile?.id])
+  useEffect(() => { setMarcando(false); setTerminoDeMarcar(false) }, [miTerritorio?.id, asignado, comoAdmin, marcaDeGrupo, profile?.id])
 
   // La pantalla no se apaga mientras el mapa propio está a la vista en modo
   // marcar. (El mapa grande solo se abre desde esta misma pestaña.)
@@ -1023,6 +1023,10 @@ export function PredicacionPage() {
     (mz: Manzana) => ladosPorManzana.get(mz.id) ?? [],
     [ladosPorManzana],
   )
+  // Lo que falta enviar, dicho en manzanas y cuadras (B5): una manzana con
+  // todas sus cuadras en la cola es «1 manzana».
+  const cuadrasDe = useCallback((manzanaId: string) => ladosPorManzana.get(manzanaId)?.length ?? 0, [ladosPorManzana])
+  const porEnviar = contarCuadras(enCaminoLista, cuadrasDe)
   // Cómo está cada manzana: «No accesible» y «Para revisitar» cuentan como
   // resueltas (no como «te falta»), pero se ven aparte.
   const resumenDe = useCallback(
@@ -1766,7 +1770,8 @@ export function PredicacionPage() {
     const reserva = reservas.find(r => r.status === 'activa' && r.assigned_to === profile?.id && r.territory_id === miTerritorio?.id)
     if (!supabase || !reserva || devolviendo) return null
     if (cola.events.some(event => event.territory_id === reserva.territory_id && event.status !== 'error') || cola.error || encolando.current) {
-      setAviso('Antes de devolver el territorio, esperá a que se envíen las marcas pendientes.')
+      const falta = decirConteo(porEnviar)
+      setAviso(`Antes de devolver el territorio, esperá a que se envíe lo que marcaste.${falta ? ` Falta enviar ${falta}.` : ''}`)
       window.scrollTo(0, 0)
       return null
     }
@@ -1793,7 +1798,7 @@ export function PredicacionPage() {
   // Entrar a marcar arranca siempre en «Recorrida» y «Manzana», también si
   // la vez anterior quedó en «No se pudo» o en «Cuadra» (auditoría, M1).
   const empezarAMarcar = () => {
-    setGuardado(null)
+    setTerminoDeMarcar(false)
     setEstadoElegido(ARRANQUE_DEL_MARCADO.estado)
     setModoMarcar(ARRANQUE_DEL_MARCADO.modo)
     setMarcando(true)
@@ -1804,10 +1809,9 @@ export function PredicacionPage() {
     empezarAMarcar()
   }
   // «Listo» (o cerrar el mapa marcando): se termina de marcar, se vuelve a la
-  // pestaña y se dice que quedó. Con marcas en la cola se dice cuántas faltan
-  // enviar, no «Guardado» a secas.
+  // pestaña y la tarjeta dice si quedó enviado o qué falta (fraseDeLaTarjeta).
   const terminarDeMarcar = () => {
-    setGuardado(textoDeGuardado(cola.events.filter((event) => event.status !== 'error').length))
+    setTerminoDeMarcar(true)
     setMarcando(false)
     setHoja(null)
     window.scrollTo(0, 0)
@@ -1902,6 +1906,8 @@ export function PredicacionPage() {
   // Los tres avisos a la vez, un renglón cada uno (en la barra reemplazan al
   // contador). Antes iba uno solo por vez y, sin señal, el de la marca tapaba
   // el «Sin señal» y la cuenta de marcas sin enviar (ronda «después», D).
+  // La frase de la tarjeta después de «Listo», viva: pasa sola a «Todo enviado.».
+  const fraseTarjeta = terminoDeMarcar ? fraseDeLaTarjeta(porEnviar) : null
   const avisosCalle = (
     <>
       <AvisoDeCopia copia={copiaALaVista({ enMapa, copia: copiaVisible, enLinea: online })} />
@@ -1909,7 +1915,7 @@ export function PredicacionPage() {
         // Con señal y sin error, «Enviando…» espera a que se vaya el aviso de
         // la marca (es ruido). Sin señal o trabada, la cuenta se ve siempre.
         modo={enMapa && reciente && online && !marcasConError ? 'oculto' : modoDeEnvio}
-        cantidad={marcasEnCola}
+        porEnviar={porEnviar}
         conError={marcasConError}
         enLinea={online}
         onReintentar={() => void cola.retry()}
@@ -2458,9 +2464,13 @@ export function PredicacionPage() {
                 <p className={puedeTrabajar ? 'pieProgreso' : 'pieProgreso sobreClaro'}>{avance.frase}</p>
                 {/* Siempre vive (vacía no ocupa lugar): un role="status" que
                     aparece junto con su texto no se anuncia. */}
-                <p className="guardado" role="status" hidden={!guardado}>
-                  <Icono nombre="completo" tamaño={22} />
-                  <span>{guardado}</span>
+                <p className="guardado" role="status" hidden={!fraseTarjeta}>
+                  {fraseTarjeta && (
+                    <>
+                      <Icono nombre={fraseTarjeta.icono} tamaño={22} />
+                      <span>{fraseTarjeta.texto}</span>
+                    </>
+                  )}
                 </p>
                 {puedeMarcar && (
                   <button className="boton principal" data-guia="marcar" onClick={abrirParaMarcar}>

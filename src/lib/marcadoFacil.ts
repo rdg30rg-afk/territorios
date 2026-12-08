@@ -111,16 +111,6 @@ export function cuentaDeAvance(
   }
 }
 
-/**
- * Lo que se dice al tocar «Listo»: el hermano tiene que saber que quedó. Con
- * marcas en la cola (sin señal) no se dice «Guardado» a secas: están en el
- * teléfono y todavía no llegaron.
- */
-export function textoDeGuardado(porEnviar: number): string {
-  if (porEnviar <= 0) return 'Guardado'
-  return `Guardado · ${porEnviar} ${porEnviar === 1 ? 'cuadra queda' : 'cuadras quedan'} por enviar`
-}
-
 // ------------------------------------------------------ qué cuadra es
 
 export type Rumbo = 'arriba' | 'abajo' | 'derecha' | 'izquierda'

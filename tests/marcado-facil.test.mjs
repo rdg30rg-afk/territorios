@@ -19,7 +19,6 @@ import {
   rumboUnico,
   signoDeEstado,
   textoDeBorrador,
-  textoDeGuardado,
   textoDelModoActivo,
   vibrarAlMarcar,
   MARCAS_PARA_DESHACER,
@@ -255,8 +254,15 @@ test('una sola cuenta de avance: «hecha» es la manzana sin cuadras pendientes'
   assert.equal(cuentaDeAvance([{ tipo: 'completa' }]).pct, 100)
 })
 
-test('al tocar «Listo» se dice «Guardado», y cuántas cuadras quedan por enviar si hay cola', () => {
-  assert.equal(textoDeGuardado(0), 'Guardado')
-  assert.equal(textoDeGuardado(1), 'Guardado · 1 cuadra queda por enviar')
-  assert.equal(textoDeGuardado(3), 'Guardado · 3 cuadras quedan por enviar')
+test('al tocar «Listo» la tarjeta dice «Todo enviado.» o qué falta enviar y qué hacer (B1)', async () => {
+  const { fraseDeLaTarjeta } = await import('../src/lib/marcasPendientes.ts')
+  assert.equal(fraseDeLaTarjeta({ manzanas: 0, cuadras: 0 }).texto, 'Todo enviado.')
+  assert.equal(
+    fraseDeLaTarjeta({ manzanas: 0, cuadras: 4 }).texto,
+    'Quedó en tu teléfono. Falta enviar 4 cuadras: abrí la app donde haya señal y se envían solas.',
+  )
+  assert.equal(
+    fraseDeLaTarjeta({ manzanas: 1, cuadras: 0 }).texto,
+    'Quedó en tu teléfono. Falta enviar 1 manzana: abrí la app donde haya señal y se envía sola.',
+  )
 })

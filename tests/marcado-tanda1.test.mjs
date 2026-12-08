@@ -162,3 +162,33 @@ test('M4: el segundo toque sobre lo mismo dentro del primer segundo no marca de 
   assert.match(pagina, /alElegirEstado=\{elegirEstado\}/)
   assert.match(pagina, /setEstadoElegido=\{elegirEstado\}/)
 })
+
+// ------------------------------- contar en manzanas y cuadras; tarjeta viva (B1, B5)
+
+test('B5: lo que falta enviar se cuenta en lo que se tocó, y «marcas» no aparece más', async () => {
+  const { contarCuadras, decirConteo, textoDeEnvio } = await import('../src/lib/marcasPendientes.ts')
+  const cuadrasDe = (id) => ({ c: 4, d: 4 })[id] ?? 0
+  const ev = (manzana_id, lado_id) => ({ manzana_id, lado_id })
+  // Tocó la manzana C entera: «1 manzana», no «4 marcas».
+  assert.deepEqual(contarCuadras(['1', '2', '3', '4'].map((l) => ev('c', l)), cuadrasDe), { manzanas: 1, cuadras: 0 })
+  // Manzana C entera y dos cuadras de la D; la misma cuadra dos veces (marcar y deshacer) cuenta una.
+  const mezcla = [...['1', '2', '3', '4'].map((l) => ev('c', l)), ev('d', '5'), ev('d', '6'), ev('d', '6')]
+  assert.equal(decirConteo(contarCuadras(mezcla, cuadrasDe)), '1 manzana y 2 cuadras')
+  // De otro territorio no se sabe cuántas cuadras tiene: se cuentan cuadras.
+  assert.deepEqual(contarCuadras([ev('x', '9')], cuadrasDe), { manzanas: 0, cuadras: 1 })
+  for (const enLinea of [true, false]) {
+    for (const conError of [true, false]) {
+      const f = textoDeEnvio('pendientes', { porEnviar: { manzanas: 1, cuadras: 0 }, conError, enLinea })
+      assert.doesNotMatch(f.texto, /marca/)
+      assert.match(f.texto, /1 manzana/)
+    }
+  }
+  assert.match(leer('src/components/MarcasPendientes.tsx'), /textoDeEnvio\(modo, \{ porEnviar, conError, enLinea \}\)/)
+  assert.match(pagina, /const porEnviar = contarCuadras\(enCaminoLista, cuadrasDe\)/)
+})
+
+test('B1: la frase de la tarjeta se calcula con la cola de ahora, no la del toque en «Listo»', () => {
+  assert.doesNotMatch(pagina, /textoDeGuardado|setGuardado\(/)
+  assert.match(pagina, /const fraseTarjeta = terminoDeMarcar \? fraseDeLaTarjeta\(porEnviar\) : null/)
+  assert.match(pagina, /<p className="guardado" role="status" hidden=\{!fraseTarjeta\}>/)
+})

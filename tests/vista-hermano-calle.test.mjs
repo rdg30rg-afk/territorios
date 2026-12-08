@@ -150,10 +150,10 @@ function estadosDeLosAvisos() {
   const envio = []
   for (const enLinea of [true, false]) {
     for (const conError of [true, false]) {
-      for (const cantidad of [1, 3]) envio.push(textoDeEnvio('pendientes', { cantidad, conError, enLinea }))
+      for (const cuadras of [1, 3]) envio.push(textoDeEnvio('pendientes', { porEnviar: { manzanas: 0, cuadras }, conError, enLinea }))
     }
   }
-  envio.push(textoDeEnvio('enviado', { cantidad: 0, conError: false, enLinea: true }))
+  envio.push(textoDeEnvio('enviado', { porEnviar: { manzanas: 0, cuadras: 0 }, conError: false, enLinea: true }))
   const precarga = [
     { fase: 'guardando', hechas: 3, total: 90 }, { fase: 'lista' },
     { fase: 'incompleta', motivo: 'fallas' }, { fase: 'incompleta', motivo: 'sin-cache' },
@@ -190,10 +190,11 @@ test('regla 3: los estados que cambian de color también cambian de icono y de p
   for (const [x, y] of [[guardando, lista], [lista, incompleta], [lista, ahorro], [incompleta, ahorro], [guardando, incompleta]]) {
     assert.ok(distintos(x, y), `${x.texto} / ${y.texto}`)
   }
-  const pendientes = textoDeEnvio('pendientes', { cantidad: 2, conError: false, enLinea: false })
-  const enviando = textoDeEnvio('pendientes', { cantidad: 2, conError: false, enLinea: true })
-  const trabadas = textoDeEnvio('pendientes', { cantidad: 2, conError: true, enLinea: true })
-  const enviado = textoDeEnvio('enviado', { cantidad: 0, conError: false, enLinea: true })
+  const dos = { manzanas: 0, cuadras: 2 }
+  const pendientes = textoDeEnvio('pendientes', { porEnviar: dos, conError: false, enLinea: false })
+  const enviando = textoDeEnvio('pendientes', { porEnviar: dos, conError: false, enLinea: true })
+  const trabadas = textoDeEnvio('pendientes', { porEnviar: dos, conError: true, enLinea: true })
+  const enviado = textoDeEnvio('enviado', { porEnviar: { manzanas: 0, cuadras: 0 }, conError: false, enLinea: true })
   for (const [x, y] of [[pendientes, enviado], [enviando, enviado], [trabadas, enviado], [trabadas, enviando], [pendientes, trabadas]]) {
     assert.ok(distintos(x, y), `${x.texto} / ${y.texto}`)
   }

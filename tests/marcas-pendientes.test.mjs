@@ -26,33 +26,38 @@ test('un recorrido completo: marcar, esperar señal, enviar, desaparecer', () =>
   assert.ok(TODO_ENVIADO_MS >= 2000 && TODO_ENVIADO_MS <= 8000)
 })
 
-// Ronda «después» (D): sin señal faltaba «N marcas sin enviar» y el «Sin
-// señal» quedaba tapado. Ahora un renglón dice las dos cosas.
-test('sin señal dice «Sin señal · N marcas sin enviar», con la cuenta bien dicha', () => {
-  const datos = (cantidad, extra = {}) => ({ cantidad, conError: false, enLinea: false, ...extra })
-  assert.deepEqual(textoDeEnvio('pendientes', datos(3)), { texto: 'Sin señal · 3 marcas sin enviar', icono: 'sin-conexion' })
-  assert.deepEqual(textoDeEnvio('pendientes', datos(1)), { texto: 'Sin señal · 1 marca sin enviar', icono: 'sin-conexion' })
+// Ronda «después» (D): sin señal faltaba la cuenta y el «Sin señal» quedaba
+// tapado. Ahora un renglón dice las dos cosas, en manzanas y cuadras (B5).
+const cuadras = (n) => ({ manzanas: 0, cuadras: n })
+test('sin señal dice «Sin señal · falta enviar …», con la cuenta bien dicha', () => {
+  const datos = (porEnviar, extra = {}) => ({ porEnviar, conError: false, enLinea: false, ...extra })
+  assert.deepEqual(textoDeEnvio('pendientes', datos(cuadras(3))), { texto: 'Sin señal · falta enviar 3 cuadras', icono: 'sin-conexion' })
+  assert.deepEqual(textoDeEnvio('pendientes', datos(cuadras(1))), { texto: 'Sin señal · falta enviar 1 cuadra', icono: 'sin-conexion' })
+  assert.deepEqual(
+    textoDeEnvio('pendientes', datos({ manzanas: 1, cuadras: 2 })),
+    { texto: 'Sin señal · falta enviar 1 manzana y 2 cuadras', icono: 'sin-conexion' },
+  )
 })
 
 test('con señal dice que las está enviando, y si se trabó lo dice', () => {
   assert.deepEqual(
-    textoDeEnvio('pendientes', { cantidad: 2, conError: false, enLinea: true }),
-    { texto: 'Enviando 2 marcas', icono: 'guardar' },
+    textoDeEnvio('pendientes', { porEnviar: { manzanas: 2, cuadras: 0 }, conError: false, enLinea: true }),
+    { texto: 'Enviando 2 manzanas', icono: 'guardar' },
   )
   assert.deepEqual(
-    textoDeEnvio('pendientes', { cantidad: 1, conError: true, enLinea: true }),
-    { texto: '1 marca sin enviar', icono: 'error' },
+    textoDeEnvio('pendientes', { porEnviar: cuadras(1), conError: true, enLinea: true }),
+    { texto: 'Falta enviar 1 cuadra', icono: 'error' },
   )
   // Sin señal manda la señal: con o sin error, esperan.
-  assert.equal(textoDeEnvio('pendientes', { cantidad: 1, conError: true, enLinea: false }).texto, 'Sin señal · 1 marca sin enviar')
+  assert.equal(textoDeEnvio('pendientes', { porEnviar: cuadras(1), conError: true, enLinea: false }).texto, 'Sin señal · falta enviar 1 cuadra')
 })
 
 test('"Todo enviado" lleva el tilde, y oculto no muestra nada', () => {
   assert.deepEqual(
-    textoDeEnvio('enviado', { cantidad: 0, conError: false, enLinea: true }),
+    textoDeEnvio('enviado', { porEnviar: cuadras(0), conError: false, enLinea: true }),
     { texto: 'Todo enviado', icono: 'completo' },
   )
-  assert.equal(textoDeEnvio('oculto', { cantidad: 0, conError: false, enLinea: true }), null)
+  assert.equal(textoDeEnvio('oculto', { porEnviar: cuadras(0), conError: false, enLinea: true }), null)
 })
 
 test('la cola se resume en cuántas marcas hay y si alguna falló', () => {

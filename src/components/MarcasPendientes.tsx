@@ -1,25 +1,26 @@
 import { Icono } from './Icono'
-import { textoDeEnvio, type ModoDeEnvio } from '../lib/marcasPendientes'
+import { textoDeEnvio, type Conteo, type ModoDeEnvio } from '../lib/marcasPendientes'
 
 /**
- * "3 marcas esperando señal" / "Todo enviado". Siempre con icono y palabras:
+ * "Sin señal · falta enviar 1 manzana" / "Todo enviado". Siempre con icono y palabras:
  * el color del aviso solo acompaña. Si algo se trabó y hay señal, ofrece
  * reintentar con un botón de 56 px.
  */
 export function MarcasPendientes({
   modo,
-  cantidad,
+  porEnviar,
   conError,
   enLinea,
   onReintentar,
 }: {
   modo: ModoDeEnvio
-  cantidad: number
+  /** Lo que falta enviar, en manzanas y cuadras. */
+  porEnviar: Conteo
   conError: boolean
   enLinea: boolean
   onReintentar: () => void
 }) {
-  const frase = textoDeEnvio(modo, { cantidad, conError, enLinea })
+  const frase = textoDeEnvio(modo, { porEnviar, conError, enLinea })
   // La región vive siempre, aunque esté vacía (ver AvisoDeshacer).
   return (
     <div className={`avisoCalle marcasPendientes ${modo}`} role="status" hidden={!frase}>
