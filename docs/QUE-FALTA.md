@@ -156,6 +156,13 @@
 >   Personal y el historial del teléfono siguen bajando la bitácora (hoy 299
 >   marcas; pesa cuando pasen de algunos miles). *Editor:* Leaflet, turf y la
 >   letra siguen viniendo de internet (unpkg, esm.sh, Google Fonts).
+>   **Envío final del informe: probado de verdad el 7/12** (v2 local contra
+>   producción, con el sí del dueño): salida «PRUEBA – borrar» en el 14, una
+>   cuadra ya recorrida, «Parcial»; llegaron 1 resultado y 1 marca, 0 errores.
+>   Después se borraron las tres filas (`scripts/limpieza/borrar-prueba-informe.sql`,
+>   copias `-e` antes y `-f` con la prueba) y la base quedó igual a `-e`. De
+>   ahí salió un arreglo: la tarjeta de «Hoy» no se actualizaba al cerrar el
+>   informe (`3fc1226`). Lo que sigue es la nota vieja:
 >   El envío final del informe no se probó: en la simulación
 >   está bloqueado y en producción no había una salida de prueba para usar.
 >   En la vista del hermano ya no quedan carteles del navegador; quedan el de
