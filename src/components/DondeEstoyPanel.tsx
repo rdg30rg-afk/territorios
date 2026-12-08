@@ -32,6 +32,8 @@ export function PanelDondeEstoy({
   onTocar: () => void
   onVolver: () => void
 }) {
+  const hayTexto = Boolean(vista.titulo || vista.detalle)
+  const signo = vista.signo ?? SIGNO[vista.clase]
   return (
     <>
       <button
@@ -49,25 +51,33 @@ export function PanelDondeEstoy({
         </svg>
         <span>{vista.boton}</span>
       </button>
-      <div className="dondeEstoyEstado" role="status" aria-live="polite" data-clase={vista.clase}>
-        {vista.titulo ? (
-          <p className="dondeEstoyTitulo">
-            {/* La flecha apunta de verdad (vista.signo); si no hay, el signo del estado. */}
-            {(vista.signo ?? SIGNO[vista.clase]) ? (
-              <span className="dondeEstoySigno" aria-hidden="true">{vista.signo ?? SIGNO[vista.clase]}</span>
-            ) : null}
-            {vista.titulo}
-          </p>
+      {/* Un solo cartel: lo que pasa y, si hace falta, cómo volver. Antes eran
+          dos piezas sueltas con dos estilos (tarjeta con raya y botón con borde). */}
+      <div
+        className="dondeEstoyAviso"
+        data-vacio={!hayTexto && !volver ? 'si' : undefined}
+        data-solo={!hayTexto && volver ? 'si' : undefined}
+      >
+        <div className="dondeEstoyEstado" role="status" aria-live="polite" data-clase={vista.clase}>
+          {hayTexto ? (
+            <>
+              {/* La flecha apunta de verdad (vista.signo); si no hay, el signo del estado. */}
+              {signo ? <span className="dondeEstoySigno" aria-hidden="true">{signo}</span> : null}
+              <div className="dondeEstoyTexto">
+                {vista.titulo ? <p className="dondeEstoyTitulo">{vista.titulo}</p> : null}
+                {vista.detalle ? <p className="dondeEstoyDetalle">{vista.detalle}</p> : null}
+              </div>
+            </>
+          ) : null}
+        </div>
+        {/* También aparece con el GPS apagado, si se arrastró lejos. */}
+        {volver ? (
+          <button type="button" className="dondeEstoyVolver" onClick={onVolver}>
+            <Icono nombre="territorios" tamaño={22} />
+            Volver al territorio
+          </button>
         ) : null}
-        {vista.detalle ? <p className="dondeEstoyDetalle">{vista.detalle}</p> : null}
       </div>
-      {/* Fuera del cartel: también aparece con el GPS apagado, si se arrastró lejos. */}
-      {volver ? (
-        <button type="button" className="dondeEstoyVolver" onClick={onVolver}>
-          <Icono nombre="territorios" tamaño={22} />
-          Volver al territorio
-        </button>
-      ) : null}
     </>
   )
 }

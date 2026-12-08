@@ -353,7 +353,7 @@ test('B y C: la flecha de «fuera» apunta de verdad hacia el territorio, con pa
   )
   assert.equal(v.clase, 'fuera')
   assert.equal(v.signo, '↓')
-  assert.equal(v.detalle, 'Queda hacia el sur ↓.')
+  assert.equal(v.detalle, 'Queda hacia el sur.')
 })
 
 test('C y B: con el punto fuera de la vista se avisa y se señala hacia dónde quedó', () => {

@@ -519,7 +519,8 @@ function describirSinPunto(
         const debil = lectura.precision > PRECISION_DEBIL_M ? `Señal de GPS débil (${precision}).` : ''
         // La flecha apunta de verdad hacia el territorio (antes era «↗» fija).
         const hacia = contexto.rumboAlTerritorio != null ? flechaDeRumbo(contexto.rumboAlTerritorio) : null
-        const camino = hacia ? `Queda hacia ${hacia.hacia} ${hacia.flecha}.` : ''
+        // La flecha va una sola vez, en el signo del cartel.
+        const camino = hacia ? `Queda hacia ${hacia.hacia}.` : ''
         return {
           ...base,
           clase,
