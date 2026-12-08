@@ -316,3 +316,13 @@ test('M13: al pedir un territorio ocupado se muestra el motivo de la base', asyn
   const sql = leer('supabase/migrations/20261113030000_reservas_bloquear_territorio_asignado.sql')
   assert.ok(sql.includes(`raise exception '${ocupado}'`))
 })
+
+// ------------------------------------------- «Deshacer» sobrevive a «Listo» (M10)
+
+test('M10: «Listo» no vacía «Deshacer»; cambiar de territorio sí', () => {
+  const efecto = pagina.match(/useEffect\(\(\) => \{\s*pila\.current = \[\]\s*setHayParaDeshacer\(false\)\s*\}, \[([^\]]*)\]\)/)
+  assert.ok(efecto, 'falta el efecto que vacía la pila')
+  assert.equal(efecto[1].trim(), 'miTerritorio?.id')
+  // Ningún otro lugar vacía la pila (deshacer la achica de a una).
+  assert.equal(pagina.match(/pila\.current = \[\]/g).length, 1)
+})

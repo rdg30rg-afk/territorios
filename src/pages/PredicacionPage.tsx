@@ -1382,11 +1382,13 @@ export function PredicacionPage() {
     cadena.current = turno.catch(() => {})
     return turno
   }, [])
-  // Las marcas para deshacer son de este territorio y de esta vez que se marca.
+  // Las marcas para deshacer son de este territorio. «Listo» no vacía la pila:
+  // si se da cuenta después, vuelve a entrar y deshace (auditoría del
+  // marcado, M10). Se vacía al cambiar de territorio.
   useEffect(() => {
     pila.current = []
     setHayParaDeshacer(false)
-  }, [miTerritorio?.id, editando])
+  }, [miTerritorio?.id])
 
   const informar = useCallback(
     (afectados: Lado[], alcance: Alcance, senal?: { mapa: L.Map; donde: L.LatLngExpression; letra: string }) => {
