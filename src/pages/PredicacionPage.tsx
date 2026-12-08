@@ -423,7 +423,8 @@ const mananaISO = () => {
 }
 
 function nombreDeEstado(estado: string) {
-  return estado === 'recorrido' ? 'Recorrida' : estado === 'no_accesible' ? 'No accesible' : estado === 'revisitar' ? 'Para revisitar' : 'Sin dato'
+  // Las palabras de la barra de marcado: una sola manera de decir cada cosa.
+  return estado === 'recorrido' ? 'Recorrida' : estado === 'no_accesible' ? 'No se pudo' : estado === 'revisitar' ? 'Volver a pasar' : 'Sin dato'
 }
 
 function textoCuadras(n: number) {
@@ -3481,13 +3482,13 @@ function HojaHistorial({
                 {cierresSinRecorrer.no_accesible > 0 && (
                   <li className="histDeshecho">
                     <b>✕</b>
-                    <span>{textoCuadras(cierresSinRecorrer.no_accesible)} marcada{cierresSinRecorrer.no_accesible === 1 ? '' : 's'} como no accesible{cierresSinRecorrer.no_accesible === 1 ? '' : 's'}</span>
+                    <span>{textoCuadras(cierresSinRecorrer.no_accesible)} marcada{cierresSinRecorrer.no_accesible === 1 ? '' : 's'} como «No se pudo»</span>
                   </li>
                 )}
                 {cierresSinRecorrer.revisitar > 0 && (
                   <li className="histDeshecho">
                     <b>↻</b>
-                    <span>{textoCuadras(cierresSinRecorrer.revisitar)} para revisitar</span>
+                    <span>{textoCuadras(cierresSinRecorrer.revisitar)} para volver a pasar</span>
                   </li>
                 )}
                 {cierresSinRecorrer.sin_dato > 0 && (

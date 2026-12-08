@@ -7,11 +7,12 @@ import type { CoverageQueuedEvent } from './coverageOutbox.ts'
 type ManzanaLite = { id: string; label: string }
 type LadoLite = { id: string; manzana_id: string; orden: number }
 
+// Las mismas palabras de la barra de marcado.
 const ESTADO: Record<string, string> = {
   recorrido: 'recorrida',
-  no_accesible: 'no accesible',
-  revisitar: 'para revisitar',
-  sin_dato: 'sin dato',
+  no_accesible: 'no se pudo',
+  revisitar: 'volver a pasar',
+  sin_dato: 'sin marca',
 }
 
 export function describirCuadra(

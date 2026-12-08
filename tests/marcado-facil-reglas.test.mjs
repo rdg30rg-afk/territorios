@@ -229,8 +229,10 @@ test('D6: en la barra el único botón negro es «Listo»; lo elegido va teñido
 test('D6: los estados miden según su palabra (una fila de 60 px) y hay 12 px entre filas de botones', () => {
   assert.match(barraCss, /\.vh \.barraEstados \{ display: flex; gap: 12px; \}/)
   assert.match(barraCss, /\.vh \.barraEstados \.barraBoton \{ flex: 1 1 auto; min-width: var\(--tap\); \}/)
-  // Una palabra sola no se parte: «Recorrida» y «Revisitar» no se achican.
-  assert.match(barraCss, /\.vh \.barraEstados \.estado-recorrido,\n\.vh \.barraEstados \.estado-revisitar \{ flex-shrink: 0; \}/)
+  // Una palabra sola no se parte: «Recorrida» no se achica. «Volver a pasar»
+  // (antes «Revisitar») son tres palabras: puede ir en dos renglones.
+  assert.match(barraCss, /\.vh \.barraEstados \.estado-recorrido \{ flex-shrink: 0; \}/)
+  assert.doesNotMatch(barraCss, /\.estado-revisitar \{ flex-shrink: 0; \}/)
   assert.match(barraCss, /\.vh \.barraEstados,\n\.vh \.barraFila \{ margin-top: 4px; \}/)
   // Con letra grande (y por debajo de 300 px), de a dos y con el icono al lado.
   assert.match(barraCss, /@media \(max-width: 299px\) \{\n\s+\.vh \.barraEstados \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/)

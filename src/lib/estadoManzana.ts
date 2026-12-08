@@ -60,22 +60,23 @@ export function avanceDeManzanas(resumenes: readonly ResumenDeManzana[]) {
 }
 
 /**
- * Las cuadras de una manzana dichas completas: «0 recorridas · 1 no accesible ·
- * 3 sin marcar». Antes decía «1 de 4 cuadras», que se leía como recorrida
- * cuando era una no accesible o para revisitar.
+ * Las cuadras de una manzana dichas completas: «0 recorridas · 1 que no se
+ * pudo · 3 sin marcar». Antes decía «1 de 4 cuadras», que se leía como
+ * recorrida cuando era una «No se pudo» o una «Volver a pasar». Las palabras
+ * son las de la barra de marcado.
  */
 export function textoDeCuadras(r: Pick<ResumenDeManzana, 'total' | 'recorridas' | 'noAccesibles' | 'revisitar' | 'sinDato'>): string {
   if (r.total === 0) return 'sin cuadras cargadas'
   const partes = [`${r.recorridas} ${r.recorridas === 1 ? 'recorrida' : 'recorridas'}`]
-  if (r.noAccesibles > 0) partes.push(`${r.noAccesibles} no ${r.noAccesibles === 1 ? 'accesible' : 'accesibles'}`)
-  if (r.revisitar > 0) partes.push(`${r.revisitar} para revisitar`)
+  if (r.noAccesibles > 0) partes.push(`${r.noAccesibles} que no se ${r.noAccesibles === 1 ? 'pudo' : 'pudieron'}`)
+  if (r.revisitar > 0) partes.push(`${r.revisitar} para volver a pasar`)
   if (r.sinDato > 0) partes.push(`${r.sinDato} sin marcar`)
   return partes.join(' · ')
 }
 
 /**
  * La leyenda del mapa: una muestra y una palabra por cada estado que se ve.
- * Las palabras son las de la barra de marcado («No se pudo», «Revisitar»): la
+ * Las palabras son las de la barra de marcado («No se pudo», «Volver a pasar»): la
  * misma cosa no puede llamarse de dos maneras en la misma pantalla.
  */
 export type ClaveDeLeyenda = 'recorrida' | 'empezada' | 'sin_marcar' | 'no_se_pudo' | 'revisitar'
@@ -85,7 +86,7 @@ export const LEYENDA_DE_ESTADOS: ReadonlyArray<{ clave: ClaveDeLeyenda; texto: s
   { clave: 'empezada', texto: 'Empezada', signo: '' },
   { clave: 'sin_marcar', texto: 'Sin marcar', signo: '' },
   { clave: 'no_se_pudo', texto: 'No se pudo', signo: '✕' },
-  { clave: 'revisitar', texto: 'Revisitar', signo: '↻' },
+  { clave: 'revisitar', texto: 'Volver a pasar', signo: '↻' },
 ]
 
 /**

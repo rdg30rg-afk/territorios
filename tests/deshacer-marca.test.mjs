@@ -90,8 +90,9 @@ test('el aviso dice lo que se hizo con las palabras de la persona', () => {
   assert.equal(describirAlcance({ tipo: 'manzana', etiqueta: '  ' }), 'una manzana sin rótulo')
   assert.equal(textoDeMarca('recorrido', manzana), 'Marcaste la manzana B')
   assert.equal(textoDeMarca('recorrido', cuadra), 'Marcaste la cuadra 2 de la manzana B')
-  assert.equal(textoDeMarca('no_accesible', manzana), 'Marcaste la manzana B como no accesible')
-  assert.equal(textoDeMarca('revisitar', manzana), 'Marcaste la manzana B para revisitar')
+  // Una sola palabra para cada cosa, la de la barra (auditoría C3 y decisión 4).
+  assert.equal(textoDeMarca('no_accesible', manzana), 'Marcaste la manzana B como «No se pudo»')
+  assert.equal(textoDeMarca('revisitar', manzana), 'Marcaste la manzana B como «Volver a pasar»')
   assert.equal(textoDeMarca('sin_dato', manzana), 'Quitaste la marca de la manzana B')
   assert.equal(TEXTO_DESHECHO, 'Listo, quedó como estaba')
 })

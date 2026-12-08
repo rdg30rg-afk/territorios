@@ -115,8 +115,8 @@ export function textoDeMarca(estado: EstadoDeCobertura, alcance: Alcance) {
   const donde = describirAlcance(alcance)
   switch (estado) {
     case 'recorrido': return `Marcaste ${donde}`
-    case 'no_accesible': return `Marcaste ${donde} como no accesible`
-    case 'revisitar': return `Marcaste ${donde} para revisitar`
+    case 'no_accesible': return `Marcaste ${donde} como «No se pudo»`
+    case 'revisitar': return `Marcaste ${donde} como «Volver a pasar»`
     case 'sin_dato': return `Quitaste la marca de ${donde}`
   }
 }
@@ -131,8 +131,8 @@ export function textoSinCambio(estado: EstadoDeCobertura, alcance: Alcance) {
   const inicio = donde.charAt(0).toUpperCase() + donde.slice(1)
   switch (estado) {
     case 'recorrido': return `${inicio} ya estaba recorrida: no cambió nada`
-    case 'no_accesible': return `${inicio} ya estaba como no accesible: no cambió nada`
-    case 'revisitar': return `${inicio} ya estaba para revisitar: no cambió nada`
+    case 'no_accesible': return `${inicio} ya estaba en «No se pudo»: no cambió nada`
+    case 'revisitar': return `${inicio} ya estaba en «Volver a pasar»: no cambió nada`
     case 'sin_dato': return `${inicio} no tenía marca: no cambió nada`
   }
 }

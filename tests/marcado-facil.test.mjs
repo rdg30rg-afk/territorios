@@ -120,12 +120,16 @@ test('6: una manzana con cuadras recorridas y una para revisitar es mixta, no «
 // ------------------------------------------- la barra
 
 test('la barra tiene los cuatro estados y los dos modos, cada uno con palabra e icono', () => {
-  assert.deepEqual(ESTADOS_DE_LA_BARRA.map((e) => e.texto), ['Recorrida', 'Revisitar', 'No se pudo', 'Quitar'])
+  // «Revisitar» pasó a «Volver a pasar» (decisión del dueño, 7-dic-2026); en la base sigue 'revisitar'.
+  assert.deepEqual(ESTADOS_DE_LA_BARRA.map((e) => e.texto), ['Recorrida', 'Volver a pasar', 'No se pudo', 'Quitar'])
+  assert.deepEqual(ESTADOS_DE_LA_BARRA.map((e) => e.valor), ['recorrido', 'revisitar', 'no_accesible', 'sin_dato'])
   assert.deepEqual(MODOS_DE_LA_BARRA.map((m) => m.texto), ['Manzana', 'Cuadra'])
   for (const b of [...ESTADOS_DE_LA_BARRA, ...MODOS_DE_LA_BARRA]) {
     assert.ok(b.texto && b.icono && b.activo, `Botón sin palabra o sin icono: ${b.valor}`)
   }
-  assert.equal(textoDelModoActivo('no_accesible', 'lado'), 'No se pudo (no accesible) · una cuadra')
+  // Una sola palabra: «No se pudo», sin «(no accesible)» (auditoría C3).
+  assert.equal(textoDelModoActivo('no_accesible', 'lado'), 'No se pudo · una cuadra')
+  assert.equal(textoDelModoActivo('revisitar', 'manzana'), 'Volver a pasar · la manzana entera')
   assert.equal(textoDelModoActivo('recorrido', 'manzana'), 'Recorrida · la manzana entera')
 })
 
@@ -219,8 +223,8 @@ test('8: el conductor ve «Manzanas A y B enteras · 2 cuadras de la E», no «1
 test('8: el aviso del conductor dice «Elegiste» (todavía no se guardó) o «Sacaste»', () => {
   const mz = { tipo: 'manzana', etiqueta: 'e' }
   assert.equal(textoDeBorrador('recorrido', mz, false), 'Elegiste la manzana E como recorrida')
-  assert.equal(textoDeBorrador('revisitar', mz, false), 'Elegiste la manzana E para revisitar')
-  assert.equal(textoDeBorrador('no_accesible', mz, false), 'Elegiste la manzana E como no accesible')
+  assert.equal(textoDeBorrador('revisitar', mz, false), 'Elegiste la manzana E como «Volver a pasar»')
+  assert.equal(textoDeBorrador('no_accesible', mz, false), 'Elegiste la manzana E como «No se pudo»')
   assert.equal(textoDeBorrador('sin_dato', mz, false), 'Vas a quitar la marca de la manzana E')
   assert.equal(textoDeBorrador('recorrido', mz, true), 'Sacaste la manzana E de lo elegido')
 })

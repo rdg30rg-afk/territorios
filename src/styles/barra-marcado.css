@@ -78,11 +78,11 @@
 /* Cada estado mide según su palabra: así «No se pudo» entra en un renglón y
    la fila baja de 76 a 60 px (el mapa gana lo que la barra suelta). En un
    teléfono de 320 px siguen los cuatro en una fila: ninguno baja de 56 px,
-   las palabras enteras no se achican y «No se pudo» pasa a dos renglones. */
+   «Recorrida», que es una palabra sola, no se achica, y «Volver a pasar» y
+   «No se pudo» pasan a dos renglones cuando no entran. */
 .vh .barraEstados { display: flex; gap: 12px; }
 .vh .barraEstados .barraBoton { flex: 1 1 auto; min-width: var(--tap); }
-.vh .barraEstados .estado-recorrido,
-.vh .barraEstados .estado-revisitar { flex-shrink: 0; }
+.vh .barraEstados .estado-recorrido { flex-shrink: 0; }
 @media (max-width: 374px) {
   .vh .barraEstados .barraBoton { padding-inline: 3px; }
   .vh .barraEstados .barraBoton[aria-pressed='true'] { padding-inline: 2px; }

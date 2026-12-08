@@ -114,7 +114,7 @@ test('D7: la leyenda nombra solo los estados que se ven, con las palabras de la 
   // Una cuadra «no se pudo» en una manzana apenas empezada se ve (trazo de puntos): se explica.
   assert.deepEqual(estadosALaVista([r(['a', 'b', 'c'], { a: 'no_accesible' })]), ['empezada', 'no_se_pudo'])
   const barra = leer('src/lib/marcadoFacil.ts')
-  for (const texto of ['Recorrida', 'No se pudo', 'Revisitar']) {
+  for (const texto of ['Recorrida', 'No se pudo', 'Volver a pasar']) {
     assert.ok(LEYENDA_DE_ESTADOS.some((e) => e.texto === texto))
     assert.match(barra, new RegExp(`texto: '${texto}'`))
   }

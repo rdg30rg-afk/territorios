@@ -24,7 +24,7 @@ export function CoverageCorrectionForm({onSubmit,onCancel,disabled=false}:{
     <p>Agrega un nuevo evento. El original no se modifica ni se borra. Si corregís una marca antigua, este nuevo estado pasa a ser el último informado del lado.</p>
     <label>Estado corregido<Desplegable className="vh-desplegable" etiqueta="Estado corregido" valor={state} deshabilitado={disabled||busy} alElegir={value=>setState(value as CoverageState)} opciones={[
       {valor:'sin_dato',texto:'Sin dato'}, {valor:'recorrido',texto:'Recorrido'},
-      {valor:'revisitar',texto:'Revisitar'}, {valor:'no_accesible',texto:'No accesible'},
+      {valor:'revisitar',texto:'Volver a pasar'}, {valor:'no_accesible',texto:'No se pudo'},
     ]}/></label>
     <label>Motivo de la corrección<textarea required minLength={2} rows={3} value={note} disabled={disabled||busy} onChange={e=>setNote(e.target.value)}/></label>
     {error?<p role="alert">{error}</p>:null}

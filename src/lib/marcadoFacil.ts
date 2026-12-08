@@ -14,7 +14,11 @@ export type ModoDeMarca = 'manzana' | 'lado'
 /**
  * Los botones de la barra. Cada estado lleva palabra, icono y signo: el color
  * nunca va solo. «No se pudo» es «No accesible» dicho como lo dice quien
- * vuelve de la calle. «Quitar» devuelve la cuadra a «sin dato».
+ * vuelve de la calle, y es la única palabra para eso en toda la vista del
+ * hermano (auditoría del marcado, C3). «Volver a pasar» es «revisitar» en la
+ * base: para un Testigo una revisita es volver a ver a una persona, no pasar
+ * de nuevo por una cuadra (decisión del dueño, 7-dic-2026). «Quitar» devuelve
+ * la cuadra a «sin dato».
  */
 export const ESTADOS_DE_LA_BARRA: ReadonlyArray<{
   valor: EstadoDeMarca
@@ -24,8 +28,8 @@ export const ESTADOS_DE_LA_BARRA: ReadonlyArray<{
   activo: string
 }> = [
   { valor: 'recorrido', texto: 'Recorrida', icono: 'completo', activo: 'Recorrida' },
-  { valor: 'revisitar', texto: 'Revisitar', icono: 'reintentar', activo: 'Para revisitar' },
-  { valor: 'no_accesible', texto: 'No se pudo', icono: 'error', activo: 'No se pudo (no accesible)' },
+  { valor: 'revisitar', texto: 'Volver a pasar', icono: 'reintentar', activo: 'Volver a pasar' },
+  { valor: 'no_accesible', texto: 'No se pudo', icono: 'error', activo: 'No se pudo' },
   { valor: 'sin_dato', texto: 'Quitar', icono: 'eliminar', activo: 'Quitar la marca' },
 ]
 
@@ -71,7 +75,7 @@ export function contadorDeManzanas(hechas: number, total: number): string {
  *
  * La verdadera es la de «hechas». Una manzana está hecha cuando no le queda
  * ninguna cuadra sin marcar: porque se recorrió entera o porque lo que no se
- * recorrió quedó dicho («No se pudo», «Revisitar»). Es la única que cierra
+ * recorrió quedó dicho («No se pudo», «Volver a pasar»). Es la única que cierra
  * con el título: hechas + faltan = total, así «Te faltan 7 manzanas» y «5 de
  * 12 manzanas hechas» dicen lo mismo, y un territorio con un barrio cerrado
  * puede llegar a «Terminaste». Contar solo las recorridas enteras dejaba una
@@ -212,8 +216,8 @@ export function textoDeBorrador(estado: EstadoDeMarca, alcance: Alcance, sacada:
   if (sacada) return `Sacaste ${donde} de lo elegido`
   switch (estado) {
     case 'recorrido': return `Elegiste ${donde} como recorrida`
-    case 'revisitar': return `Elegiste ${donde} para revisitar`
-    case 'no_accesible': return `Elegiste ${donde} como no accesible`
+    case 'revisitar': return `Elegiste ${donde} como «Volver a pasar»`
+    case 'no_accesible': return `Elegiste ${donde} como «No se pudo»`
     case 'sin_dato': return `Vas a quitar la marca de ${donde}`
   }
 }
