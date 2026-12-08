@@ -184,7 +184,7 @@ export function Bienvenida({ saludo, nombre, paso, alElegirTamanio, etiquetas, l
                 <svg className="bv-estrella" viewBox="-14 -14 28 28" width="30" aria-hidden="true" focusable="false">
                   <path d="M0,-13 Q2,-2 13,0 Q2,2 0,13 Q-2,2 -13,0 Q-2,-2 0,-13Z" fill="#fff" />
                 </svg>
-                <PinCompanero className="bv-amigo" ancho={236} suelo="blanco" camino sonrisa={1.12} />
+                <PinCompanero className="bv-amigo" ancho={236} suelo="blanco" camino sonrisa={1.12} gesto="saluda" />
                 <svg className="bv-loma" viewBox="0 0 375 44" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                   <path d="M0,30 C50,6 120,2 190,18 C250,32 315,26 375,6 V44 H0Z" fill="#f6f4ee" />
                 </svg>
@@ -311,7 +311,7 @@ export function Bienvenida({ saludo, nombre, paso, alElegirTamanio, etiquetas, l
                 </p>
               )}
               <div className="bv-tuyo">
-                <PinCompanero className="bv-asoma" pose="asoma" ancho={132} sonrisa={1.05} />
+                <PinCompanero className="bv-asoma" pose="asoma" ancho={132} sonrisa={1.05} gesto="asoma" />
                 <ol className="bv-lista">
                   {tuyas.map((id, i) => (
                     <li key={id}>

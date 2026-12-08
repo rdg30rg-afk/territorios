@@ -353,7 +353,7 @@ export function CierreDelRepaso({ titulo, detalle, lista, hechas, alSeguir, alRe
     <div className="guia-capa">
       <i className="guia-velo" style={{ inset: 0 }} />
       <section className="cierre" role="dialog" aria-modal="true" aria-label={titulo}>
-        <PinCompanero className="cierre-pin" ancho={150} suelo="lima" sonrisa={1.3} mirada={[4, -12]} />
+        <PinCompanero className="cierre-pin" ancho={150} suelo="lima" sonrisa={1.3} mirada={[4, -12]} gesto="festeja" />
         <div className="cierre-cuerpo">
           <h2>
             {antes}{' '}

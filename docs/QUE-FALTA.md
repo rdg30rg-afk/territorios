@@ -349,6 +349,20 @@ los corre juntos sobre las 605 manzanas y falla si se separan.
       **no se probó un registro de verdad** (crea una cuenta en producción);
       la pantalla final se vio con datos de ejemplo. Las pantallas de espera
       de después de entrar no se tocaron.
+- [x] **El pin se mueve** (7-dic-2026, rama `v2`). Siempre está vivo:
+      respira, se balancea sobre la punta, parpadea, mira para un costado y el
+      bolso le cuelga con retraso. Y hace un gesto cuando pasa algo: salta y
+      saluda al entrar y en la bienvenida; se asoma en cada pregunta del
+      registro (se agacha y vuelve con los anteojos en la de la contraseña);
+      mueve la cabeza con cara de «uy» cuando hay un error; no mira mientras
+      se escribe la contraseña (cierra los ojos en la entrada, se los tapa con
+      las manos en el registro) y festeja al terminar. Sin librerías: motor
+      en `src/lib/movimiento.ts`, coreografía en `src/lib/pinVivo.ts`, dibujo
+      en `src/components/PinCompanero.tsx`; el método y las reglas están en
+      `src/components/MOTION.md`. Con «reducir movimiento» del teléfono queda
+      quieto, y no corre si no está a la vista. Pruebas en
+      `tests/pin-vivo.test.mjs`. Queda: **verlo en un teléfono de verdad**
+      (un iPhone y un Android lento).
 
 ---
 

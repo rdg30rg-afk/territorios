@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import { accessLanding } from '../lib/access'
@@ -155,6 +155,9 @@ export function LoginPage() {
   const [login, setLogin] = useState(() => fin?.usuario ?? '')
   const [password, setPassword] = useState('')
   const [verClave, setVerClave] = useState(false)
+  // Mientras se escribe la contraseña sin verla, el pin no mira.
+  const [claveEnFoco, setClaveEnFoco] = useState(false)
+  const noMira = claveEnFoco && !verClave
   const [fullName, setFullName] = useState('')
   const [username, setUsername] = useState('')
   // El usuario se sugiere a partir del nombre hasta que la persona lo cambia.
@@ -169,6 +172,26 @@ export function LoginPage() {
       : null,
   )
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Lo último que le pasó al pin: se asomó a una pregunta nueva o vio un error.
+  // Mientras no pasa nada, cada pantalla tiene su gesto de entrada.
+  const [reaccion, setReaccion] = useState<{ gesto: 'asoma' | 'niega'; n: number } | null>(null)
+  // Mientras vuelve a asomar todavía no se tapa los ojos: las manos esperan a la cabeza.
+  const [asomando, setAsomando] = useState(false)
+  const finDeAsomar = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(finDeAsomar.current), [])
+  const reaccionar = (gesto: 'asoma' | 'niega') => {
+    setReaccion((antes) => ({ gesto, n: (antes?.n ?? 0) + 1 }))
+    if (gesto === 'asoma') {
+      setAsomando(true)
+      window.clearTimeout(finDeAsomar.current)
+      finDeAsomar.current = window.setTimeout(() => setAsomando(false), 780)
+    }
+  }
+  /** Muestra un error y el pin lo acusa. */
+  const fallar = (texto: string | null) => {
+    setError(texto)
+    if (texto) reaccionar('niega')
+  }
   const [letra] = useState(() => {
     try { return tamanioGuardado(localStorage.getItem(TAMANIO_GUARDADO)) } catch { return 1 }
   })
@@ -185,6 +208,7 @@ export function LoginPage() {
   const irA = (modo: 'login' | 'register' | 'olvide') => {
     setMode(modo)
     setError(null)
+    setReaccion(null)
     setVerClave(false)
     if (modo !== 'login') setMessage(null)
     setFin(null)
@@ -204,9 +228,9 @@ export function LoginPage() {
 
     try {
       const result = await signIn(login, password)
-      setError(getFriendlyAuthError(result.error))
+      fallar(getFriendlyAuthError(result.error))
     } catch {
-      setError('No pudimos ingresar. Revisá la conexión y volvé a intentar.')
+      fallar('No pudimos ingresar. Revisá la conexión y volvé a intentar.')
     } finally {
       setIsSubmitting(false)
     }
@@ -224,7 +248,7 @@ export function LoginPage() {
         // Cada error vuelve al paso donde se arregla.
         const donde = errorDeRegistro(result.error)
         setPaso(donde.paso)
-        setError(donde.texto ?? getFriendlyAuthError(result.error))
+        fallar(donde.texto ?? getFriendlyAuthError(result.error))
         return
       }
       const tipo = finDeRegistro(result)
@@ -249,7 +273,7 @@ export function LoginPage() {
       setGroupCode('')
       window.scrollTo(0, 0)
     } catch {
-      setError('No pudimos confirmar el envío. Revisá la conexión antes de volver a intentar.')
+      fallar('No pudimos confirmar el envío. Revisá la conexión antes de volver a intentar.')
     } finally {
       setIsSubmitting(false)
     }
@@ -260,13 +284,14 @@ export function LoginPage() {
     if (isSubmitting) return
     const falta = faltaEnElPaso(paso, datos)
     if (falta) {
-      setError(falta)
+      fallar(falta)
       return
     }
     setError(null)
     if (paso === 1 && !usuarioPropio) setUsername(sugerirUsuario(fullName))
     if (paso < PASOS_DE_REGISTRO) {
       setPaso((paso + 1) as PasoRegistro)
+      reaccionar('asoma')
       setVerClave(false)
       window.scrollTo(0, 0)
       return
@@ -277,7 +302,10 @@ export function LoginPage() {
   const volver = () => {
     setError(null)
     if (paso === 1) irA('login')
-    else setPaso((paso - 1) as PasoRegistro)
+    else {
+      setPaso((paso - 1) as PasoRegistro)
+      reaccionar('asoma')
+    }
   }
 
   const escala = { ['--step' as string]: letra.toFixed(2) } as CSSProperties
@@ -313,7 +341,7 @@ export function LoginPage() {
         {cabecera()}
         <main className="entrada-cuerpo">
           <div className="entrada-tarjeta">
-            <PinCompanero className="entrada-asoma" pose="asoma" ancho={132} sonrisa={1.05} />
+            <PinCompanero className="entrada-asoma" pose="asoma" ancho={132} sonrisa={1.05} gesto="asoma" />
             <div className="entrada-tarjeta-cuerpo">
               {isConfigured ? (
                 <OlvideContrasena inicial={login} alVolver={() => irA('login')} />
@@ -340,7 +368,7 @@ export function LoginPage() {
       <>
         {cabecera()}
         <main className="entrada-cuerpo">
-          <PinCompanero className="entrada-feliz" ancho={128} suelo="lima" sonrisa={1.3} mirada={[4, -12]} />
+          <PinCompanero className="entrada-feliz" ancho={128} suelo="lima" sonrisa={1.3} mirada={[4, -12]} gesto="festeja" />
           <h1 className="bv-titulo">
             {cierre.saludo}{fin.nombre ? `, ${fin.nombre}` : ''}.
             {' '}
@@ -437,13 +465,15 @@ export function LoginPage() {
                 </>
               )}
 
-              <div className="entrada-tarjeta">
+              <div className="entrada-tarjeta" data-tapa={paso === 3 && noMira && !asomando ? '' : undefined}>
                 <PinCompanero
                   className="entrada-asoma"
                   pose="asoma"
                   ancho={132}
                   gafas={paso === 3}
                   mirada={paso === 3 ? [-4, 12] : [-9, -11]}
+                  gesto={reaccion?.gesto ?? 'asoma'}
+                  gestoClave={reaccion?.n ?? 0}
                 />
                 <div className="entrada-tarjeta-cuerpo" key={paso}>
                   {paso === 1 && (
@@ -503,6 +533,8 @@ export function LoginPage() {
                           autoFocus
                           value={password}
                           onChange={(event) => setPassword(event.target.value)}
+                          onFocus={() => setClaveEnFoco(true)}
+                          onBlur={() => setClaveEnFoco(false)}
                           placeholder="Mínimo 6 caracteres"
                           minLength={LARGO_MINIMO_DE_CLAVE}
                         />
@@ -569,7 +601,14 @@ export function LoginPage() {
             <ChispasDelPin abajo />
           </span>
         </h1>
-        <PinCompanero className="entrada-pin" ancho={132} sonrisa={1.12} />
+        <PinCompanero
+          className="entrada-pin"
+          ancho={132}
+          sonrisa={1.12}
+          gesto={reaccion?.gesto === 'niega' ? 'niega' : 'saluda'}
+          gestoClave={reaccion?.n ?? 0}
+          noMira={noMira}
+        />
       </header>
 
       <main className="entrada-hoja">
@@ -598,6 +637,8 @@ export function LoginPage() {
                   autoCapitalize="none"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
+                  onFocus={() => setClaveEnFoco(true)}
+                  onBlur={() => setClaveEnFoco(false)}
                   required
                 />
               </label>

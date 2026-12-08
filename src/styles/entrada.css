@@ -144,6 +144,13 @@
 .vh .entrada-mano { position: absolute; top: -13px; z-index: 2; pointer-events: none; }
 .vh .entrada-mano.uno { right: 106px; }
 .vh .entrada-mano.dos { right: 4px; }
+/* Mientras se escribe la contraseña sin verla, se tapa los ojos con las manos. */
+.vh .entrada-mano { transition: transform .32s cubic-bezier(.77, 0, .175, 1); }
+.vh .entrada-tarjeta[data-tapa] .entrada-mano.uno { transform: translate(30px, -21px) scale(1.2); }
+.vh .entrada-tarjeta[data-tapa] .entrada-mano.dos { transform: translate(-28px, -21px) scale(1.2); }
+@media (prefers-reduced-motion: reduce) {
+  .vh .entrada-mano { transition: none; }
+}
 
 .vh .entrada-paso > .entrada-aviso { margin-top: 16px; }
 .vh .entrada-pie { margin-top: 18px; }

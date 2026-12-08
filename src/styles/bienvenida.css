@@ -24,6 +24,11 @@
 .vh .bv-pildora.lima { background: var(--lime); color: var(--ink); }
 .vh .bv-chispas { position: absolute; right: -30px; top: -17px; transform: rotate(3deg); pointer-events: none; }
 .vh .bv-chispas.abajo { right: -38px; top: 16px; transform: rotate(42deg); }
+/* Las chispas se dibujan una vez al aparecer, de a una, y se quedan. */
+.vh .bv-chispas path { stroke-dasharray: 18; animation: bv-chispa .42s cubic-bezier(.23, 1, .32, 1) .45s both; }
+.vh .bv-chispas path:nth-child(2) { animation-delay: .53s; }
+.vh .bv-chispas path:nth-child(3) { animation-delay: .61s; }
+@keyframes bv-chispa { from { stroke-dashoffset: 18; } to { stroke-dashoffset: 0; } }
 
 .vh .bv-boton {
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -185,6 +190,13 @@
 .vh .bv-mano { position: absolute; top: -13px; z-index: 2; }
 .vh .bv-mano.uno { right: 106px; }
 .vh .bv-mano.dos { right: 4px; }
+/* Las manos se agarran del borde un instante antes de que asome la cabeza. */
+.vh .bv-mano, .vh .entrada-mano { animation: bv-agarra .26s cubic-bezier(.23, 1, .32, 1) .05s backwards; }
+.vh .bv-mano.dos, .vh .entrada-mano.dos { animation-delay: .13s; }
+@keyframes bv-agarra { from { opacity: 0; transform: translateY(5px) scale(.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .vh .bv-chispas path, .vh .bv-mano, .vh .entrada-mano { animation: none; }
+}
 .vh .bv-nota.suelta { flex: none; margin: 16px 4px 0; }
 
 /* Teléfono bajo: el pin lector deja el lugar a las opciones. */

@@ -84,7 +84,7 @@ test('el final guardado se lee con cuidado: lo roto o ajeno no se muestra', () =
 test('la entrada usa las piezas del pin y cada final tiene sus pasos', () => {
   const pagina = leer('src/pages/LoginPage.tsx')
   assert.match(pagina, /className=\{`vh entrada \$\{clase\}`\}/)
-  assert.match(pagina, /<PinCompanero className="entrada-pin"/)
+  assert.match(pagina, /<PinCompanero\s+className="entrada-pin"/)
   for (const tipo of ['grupo', 'lista', 'correo', "'codigo-malo'"]) {
     assert.match(pagina, new RegExp(`\\n  ${tipo}: \\{\\n    saludo: `), `falta el cierre «${tipo}»`)
   }
