@@ -2607,7 +2607,9 @@ export function PredicacionPage() {
           canCorrect={Boolean(contexto?.puede_abrir_panel)}
           yaInformada={Boolean(informe.salida.id && informadas.has(informe.salida.id))}
           puedeNoRealizada={canMarkSalidaNotHeld(profile, informe.salida.driverId, contexto?.puede_abrir_panel)}
-          onClose={() => setInforme(null)}
+          // Al cerrar se vuelven a leer los informes: si no, la tarjeta sigue
+          // diciendo «Todavía sin informar» hasta recargar la página.
+          onClose={() => { setInforme(null); setRevision((value) => value + 1) }}
         />
       )}
     </div>
