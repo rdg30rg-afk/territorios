@@ -1,0 +1,290 @@
+/* ==========================================================
+   LA BIENVENIDA Y EL REPASO DEL PIN
+
+   Vive adentro de .vh: usa sus colores, su letra y su perilla
+   de tamaño (--step). Las tres reglas de la vista del hermano
+   siguen valiendo acá:
+     1. Ningún texto baja de 16 px.
+     2. Todo lo que se toca mide 56 px o más.
+     3. El color nunca va solo: lo elegido lleva tilde y borde.
+   ========================================================== */
+
+.vh {
+  --coral: #ff6b4a;
+  --papel-pin: #fffdf6;
+}
+
+/* ------------------------------------------- piezas compartidas */
+.vh .bv-pildora {
+  display: inline-block; position: relative; max-width: 100%;
+  padding: 0 15px 5px; margin: 2px 0 0 -6px;
+  border-radius: 22px; transform: rotate(-3deg);
+}
+.vh .bv-pildora.tinta { background: var(--ink); color: var(--lime); margin-left: -10px; border-radius: 26px; padding: 1px 18px 7px; }
+.vh .bv-pildora.lima { background: var(--lime); color: var(--ink); }
+.vh .bv-chispas { position: absolute; right: -30px; top: -17px; transform: rotate(3deg); pointer-events: none; }
+.vh .bv-chispas.abajo { right: -38px; top: 16px; transform: rotate(42deg); }
+
+.vh .bv-boton {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 60px; padding: 10px 22px;
+  border: 0; border-radius: 30px; cursor: pointer;
+  background: var(--ink); color: #fff; text-align: center;
+  font: 700 min(calc(19px * var(--step)), 6vw)/1.15 Urbanist, sans-serif;
+}
+.vh .bv-boton:active { background: #2b3037; }
+.vh .bv-boton svg { flex: none; }
+.vh .bv-ahora-no {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 56px; padding: 6px 16px;
+  border: 0; background: none; cursor: pointer; color: var(--fg-2);
+  font: 700 min(calc(18px * var(--step)), 5.6vw)/1.2 Urbanist, sans-serif;
+}
+
+.vh .bv-lista { list-style: none; margin: 0; padding: 6px 14px; }
+.vh .bv-lista li { min-height: 72px; padding: 8px 0; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); }
+.vh .bv-lista li:first-child { border-top: 0; }
+.vh .bv-lista b { flex: 1; min-width: 0; font-size: calc(19px * var(--step)); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; color: var(--ink); }
+.vh .bv-lista small { display: block; margin-top: 3px; font-size: var(--t-label); font-weight: 600; color: var(--fg-3); letter-spacing: 0; }
+.vh .bv-numero {
+  flex: none; width: 34px; height: 34px; border-radius: 17px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--olive-bg); color: var(--olive-ink);
+  font-size: 18px; font-weight: 800; line-height: 1;
+}
+.vh .bv-numero.ok { background: var(--ink); color: var(--lime); }
+
+.vh .bv-nota { margin: 0; font-size: var(--t-label); line-height: 1.4; font-weight: 600; color: var(--fg-3); }
+
+.vh .bv-redondel {
+  flex: none; width: 30px; height: 30px; border-radius: 15px;
+  border: 2px solid #9a9688; background: #fff;
+  display: flex; align-items: center; justify-content: center;
+}
+.vh .bv-redondel.on { border-color: var(--ink); background: var(--ink); color: var(--lime); }
+
+/* ------------------------------------------------ la bienvenida */
+.vh .bv {
+  position: fixed; inset: 0; z-index: 70; overflow: hidden;
+  display: flex; justify-content: center;
+  background: var(--canvas); color: var(--ink);
+}
+.vh .bv-1 { background: var(--lime); }
+.vh .bv-columna {
+  position: relative; width: 100%; max-width: 520px; height: 100%;
+  display: flex; flex-direction: column; min-height: 0;
+}
+.vh .bv-cab {
+  flex: none; position: relative; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 56px; padding: env(safe-area-inset-top, 0px) 24px 0;
+  margin-top: 8px;
+}
+.vh .bv-marca { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; letter-spacing: -.01em; }
+.vh .bv-volver {
+  min-height: 56px; padding: 0 0 0 18px; border: 0; background: none; cursor: pointer;
+  color: var(--ink); font: 700 max(17px, var(--t-label))/1 Urbanist, sans-serif;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
+}
+.vh .bv-cuerpo {
+  flex: 1; min-height: 0; position: relative;
+  display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  padding: 0 24px 12px;
+}
+.vh .bv-titulo {
+  flex: none; position: relative; z-index: 3; margin: 14px 0 0;
+  font-weight: 800; letter-spacing: -.028em; line-height: 1.07;
+  font-size: min(calc(40px * var(--step)), 11.2vw, 58px);
+  outline: none;
+}
+/* El título recibe el foco al cambiar de pantalla (para el lector de
+   pantalla), pero no es un botón: no lleva el marco de foco. */
+.vh .bv .bv-titulo:focus-visible { outline: none; }
+.vh .bv-titulo.grande { font-size: min(calc(49px * var(--step)), 13.4vw, 70px); line-height: 1.03; }
+.vh .bv-sub {
+  flex: none; position: relative; z-index: 3; margin: 15px 0 0;
+  font-size: var(--t-body); line-height: 1.4; font-weight: 500; color: var(--fg-2);
+  text-wrap: pretty;
+}
+/* Si en un teléfono bajo no entra todo, lo de abajo se va apagando en vez de
+   cortarse por la mitad de un renglón: se entiende que sigue. */
+.vh .bv:not(.bv-1) .bv-cuerpo {
+  padding-bottom: 24px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+}
+.vh .bv-pie { flex: none; position: relative; z-index: 3; padding: 8px 24px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.vh .bv-puntos { display: flex; gap: 7px; justify-content: center; margin-bottom: 14px; }
+.vh .bv-puntos i { width: 8px; height: 8px; border-radius: 4px; background: var(--ink); opacity: .22; }
+.vh .bv-puntos i.on { width: 26px; opacity: 1; }
+
+/* 1 · el saludo, sobre lima */
+.vh .bv-1 .bv-cuerpo { padding-bottom: 0; }
+.vh .bv-1 .bv-sub { color: #2c3320; font-weight: 600; font-size: calc(19px * var(--step)); max-width: 30ch; }
+.vh .bv-1 .bv-sub.fuerte { font-weight: 800; color: var(--ink); margin-top: 10px; }
+.vh .bv-1 .bv-pie { background: var(--canvas); padding-top: 4px; }
+/* El pie de papel llega de borde a borde aunque la columna sea angosta. */
+.vh .bv-1 .bv-pie::before { content: ''; position: absolute; top: 0; bottom: 0; left: -100vw; right: -100vw; background: var(--canvas); z-index: -1; }
+.vh .bv-lazo { position: absolute; right: 0; top: 62px; width: 84px; height: auto; z-index: 2; pointer-events: none; }
+.vh .bv-escena { flex: 1 0 292px; position: relative; margin: 6px -24px 0; min-height: 292px; }
+.vh .bv-manzanas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 46%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 46%);
+}
+.vh .bv-casita { position: absolute; left: 14px; bottom: 118px; }
+.vh .bv-estrella { position: absolute; right: 22px; top: 34px; }
+.vh .bv-amigo { position: absolute; left: 50%; bottom: 26px; margin-left: -72px; overflow: visible; }
+.vh .bv-loma { position: absolute; left: 0; bottom: -1px; width: 100%; height: 40px; }
+
+/* 2 y 3 · las opciones */
+.vh .bv-opciones { flex: none; display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.vh .bv-letra,
+.vh .bv-nivel {
+  display: flex; align-items: center; width: 100%; text-align: left; cursor: pointer;
+  background: #fff; color: var(--ink);
+  border: 2px solid transparent; box-shadow: 0 1px 2px rgba(60, 55, 35, .12);
+  font-family: Urbanist, sans-serif;
+}
+.vh .bv-letra.on,
+.vh .bv-nivel.on { border-color: var(--ink); }
+.vh .bv-letra { min-height: 64px; gap: 14px; padding: 6px 18px; border-radius: 22px; font-weight: 700; }
+.vh .bv-letra > b { flex: none; width: 58px; font-weight: 800; color: var(--fg-3); letter-spacing: -.02em; line-height: 1; }
+.vh .bv-letra > span:not(.bv-redondel) { flex: 1; min-width: 0; letter-spacing: -.01em; line-height: 1.1; }
+.vh .bv-lector { flex: none; display: flex; align-items: flex-end; gap: 10px; margin-top: auto; padding-top: 16px; }
+.vh .bv-lector .bv-nota { flex: 1; min-width: 0; padding-bottom: 26px; }
+.vh .bv-lector svg { flex: none; overflow: visible; margin-right: -8px; }
+
+.vh .bv-nivel { min-height: 88px; gap: 8px; padding: 10px 14px 10px 6px; border-radius: 26px; }
+.vh .bv-nivel-pin { flex: none; overflow: visible; }
+.vh .bv-nivel-texto { flex: 1; min-width: 0; display: block; }
+.vh .bv-nivel-texto b { display: block; font-size: calc(19px * var(--step)); font-weight: 800; letter-spacing: -.015em; line-height: 1.15; }
+.vh .bv-nivel-texto span { display: block; margin-top: 4px; font-size: var(--t-label); line-height: 1.3; font-weight: 500; color: var(--fg-2); }
+.vh .bv-nivel-texto em { display: block; margin-top: 6px; font-style: normal; font-size: var(--t-label); line-height: 1.25; font-weight: 700; color: var(--olive-ink); }
+.vh .bv-saltear {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 56px; padding: 6px 10px;
+  border: 0; background: none; cursor: pointer; color: var(--fg-2);
+  /* Es la salida chica: crece con la letra, pero no pasa de un renglón largo. */
+  font: 600 max(16px, min(var(--t-label), 5vw))/1.25 Urbanist, sans-serif; text-align: center;
+  text-decoration: underline; text-underline-offset: 4px;
+}
+
+/* 4 · lo tuyo */
+.vh .bv-etiquetas { flex: none; position: relative; z-index: 3; margin: 16px 0 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.vh .bv-etiquetas span {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 16px;
+  background: var(--olive-bg); color: var(--olive-ink);
+  font-size: var(--t-label); font-weight: 700; line-height: 1.15;
+}
+.vh .bv-tuyo { flex: none; position: relative; margin-top: 94px; transform: rotate(-1.2deg); }
+.vh .bv-tuyo .bv-lista li { min-height: 60px; }
+.vh .bv-tuyo .bv-lista { position: relative; z-index: 1; background: #fff; border-radius: 26px; box-shadow: 0 10px 24px rgba(60, 55, 35, .10), 0 1px 2px rgba(60, 55, 35, .08); }
+.vh .bv-asoma { position: absolute; right: 6px; top: -88px; z-index: 0; }
+.vh .bv-mano { position: absolute; top: -13px; z-index: 2; }
+.vh .bv-mano.uno { right: 106px; }
+.vh .bv-mano.dos { right: 4px; }
+.vh .bv-nota.suelta { flex: none; margin: 16px 4px 0; }
+
+/* Teléfono bajo: el pin lector deja el lugar a las opciones. */
+@media (max-height: 700px) {
+  .vh .bv-lector svg { display: none; }
+  .vh .bv-lector .bv-nota { padding-bottom: 0; }
+}
+@media (min-width: 560px) {
+  .vh .bv-loma { display: none; }
+  .vh .bv-escena { margin-bottom: 0; }
+}
+
+/* --------------------------------------- el pin sobre la pantalla */
+/* La capa no recibe toques: los frenan el velo y la tapa. Así, en un paso
+   de «tocar», lo iluminado es lo único que responde. */
+.vh .guia-capa { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.vh .guia-velo { position: fixed; display: block; background: rgba(22, 25, 29, .68); pointer-events: auto; }
+.vh .guia-tapa { position: fixed; display: block; pointer-events: auto; }
+.vh .guia-aro { position: fixed; display: block; border-radius: 18px; box-shadow: 0 0 0 3.5px #fff; pointer-events: none; }
+.vh .guia-ruta { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.vh .guia {
+  position: fixed; left: 12px; right: 12px; z-index: 2; pointer-events: auto;
+  max-width: 496px; margin-inline: auto;
+}
+.vh .guia.abajo { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+.vh .guia.arriba { top: calc(84px + env(safe-area-inset-top, 0px)); }
+.vh .guia-asoma { position: absolute; right: 10px; top: -71px; z-index: 0; }
+.vh .guia-mano { position: absolute; top: -13px; z-index: 2; }
+.vh .guia-mano.uno { right: 92px; }
+.vh .guia-mano.dos { right: 8px; }
+.vh .guia-hoja {
+  position: relative; z-index: 1;
+  max-height: 58vh; max-height: 58dvh; overflow-y: auto;
+  background: var(--papel-pin); color: var(--ink);
+  border-radius: 28px; padding: 18px 20px 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .28);
+}
+.vh .guia-paso { margin: 0; max-width: calc(100% - 118px); font-size: var(--t-label); font-weight: 700; color: var(--olive-ink); line-height: 1.25; }
+.vh .guia-orden { margin: 8px 0 0; font-size: min(calc(24px * var(--step)), 7.4vw, 36px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; text-wrap: balance; }
+.vh .guia-ayuda { margin: 8px 0 0; font-size: max(17px, var(--t-label)); line-height: 1.35; font-weight: 500; color: var(--fg-2); }
+.vh .guia-botones { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
+.vh .guia-salir {
+  min-height: 56px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--fg-2);
+  font: 700 max(17px, var(--t-label))/1.2 Urbanist, sans-serif;
+  text-decoration: underline; text-underline-offset: 4px;
+}
+.vh .guia-entendido {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 56px; padding: 0 22px; margin: 0 0 8px auto;
+  border: 0; border-radius: 28px; cursor: pointer;
+  background: var(--ink); color: #fff;
+  font: 700 max(18px, var(--t-body))/1.1 Urbanist, sans-serif;
+}
+
+/* El final de una lección: sube desde abajo, con el pin contento arriba. */
+.vh .cierre {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; pointer-events: auto;
+  max-width: 520px; margin-inline: auto;
+  background: var(--papel-pin); color: var(--ink);
+  border-radius: 34px 34px 0 0;
+  padding: 88px 24px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.vh .cierre-pin { position: absolute; left: 50%; top: -84px; margin-left: -75px; overflow: visible; }
+.vh .cierre-cuerpo { max-height: calc(100vh - 230px); max-height: calc(100dvh - 230px); overflow-y: auto; overflow-x: hidden; padding: 4px 6px 0; margin: 0 -6px; }
+.vh .cierre h2 { margin: 0; font-size: min(calc(36px * var(--step)), 10.4vw, 50px); font-weight: 800; letter-spacing: -.028em; line-height: 1.08; }
+.vh .cierre p { margin: 12px 0 0; font-size: var(--t-body); line-height: 1.4; font-weight: 500; color: var(--fg-2); }
+.vh .cierre .bv-lista { margin: 14px 0 16px; padding: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.vh .cierre .bv-lista li { min-height: 60px; }
+
+/* ------------------------------------------------- «Cómo se usa» */
+.vh .usa { z-index: 65; }
+.vh .usa-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 18px var(--pad) calc(28px + env(safe-area-inset-bottom, 0px)); }
+.vh .usa-cuerpo > * { max-width: 520px; margin-inline: auto; }
+.vh .usa-cabeza { display: flex; align-items: flex-end; gap: 6px; }
+.vh .usa-cabeza p { flex: 1; min-width: 0; margin: 0 0 14px; font-size: var(--t-body); line-height: 1.4; font-weight: 500; color: var(--fg-2); }
+.vh .usa-cabeza svg { flex: none; overflow: visible; }
+.vh .usa-lista { list-style: none; margin: 8px auto 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.vh .usa-leccion {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px;
+  padding: 10px 16px; text-align: left; cursor: pointer;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 20px;
+  font-family: Urbanist, sans-serif;
+}
+.vh .usa-leccion:active { background: var(--olive-bg); }
+.vh .usa-leccion b { flex: 1; min-width: 0; font-size: calc(19px * var(--step)); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.vh .usa-leccion small { display: block; margin-top: 3px; font-size: var(--t-label); font-weight: 600; color: var(--fg-3); letter-spacing: 0; }
+.vh .usa-leccion > svg { flex: none; color: var(--fg-3); }
+.vh .boton.secundario.usa-todo { margin-top: 14px; }
+.vh .usa-ritmo { margin-top: 24px; text-align: center; }
+.vh .usa-ritmo strong { color: var(--ink); font-weight: 800; }
+.vh .usa .bv-ahora-no { margin-top: 6px; text-decoration: underline; text-underline-offset: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vh .guia-hoja, .vh .cierre { animation: guia-sube .22s ease-out both; }
+  .vh .guia-aro { animation: guia-late 1.6s ease-in-out infinite; }
+}
+@keyframes guia-sube { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes guia-late {
+  0%, 100% { box-shadow: 0 0 0 3.5px #fff; }
+  50% { box-shadow: 0 0 0 3.5px #fff, 0 0 0 9px rgba(255, 255, 255, .28); }
+}

@@ -373,7 +373,7 @@ export function HojaMiGrupo({ contexto, abierto, onCerrar, onCambio }: HojaMiGru
         ) : null}
 
         {pendientes.length > 0 ? (
-          <section className="panel">
+          <section className="panel" data-guia="grupo-esperan">
             <h2>Esperan confirmación</h2>
             {pendientes.map((m) => (
               <article key={m.id} className="panel panel-plano">
@@ -446,7 +446,7 @@ export function HojaMiGrupo({ contexto, abierto, onCerrar, onCambio }: HojaMiGru
               </button>
             </>
           ) : (
-            <button type="button" className="boton secundario" onClick={() => setEditandoPunto(true)}>
+            <button type="button" className="boton secundario" data-guia="grupo-punto" onClick={() => setEditandoPunto(true)}>
               <Icono nombre="punto" tamaño={18} />
               {contexto.punto_grupo_nombre ? 'Cambiar el punto' : 'Cargar el punto'}
             </button>
@@ -454,7 +454,7 @@ export function HojaMiGrupo({ contexto, abierto, onCerrar, onCambio }: HojaMiGru
           <GestionSalidasGrupo contexto={contexto} onCambio={onCambio} />
         </section>
 
-        <section className="panel">
+        <section className="panel" data-guia="grupo-codigo">
           <h2>Código para sumarse</h2>
           <p className="codigo-grande">{codigo ?? '————'}</p>
           <button type="button" className="boton principal" disabled={!codigo} onClick={compartir}>

@@ -48,6 +48,7 @@ export function ElegirTerritorio({
       <button
         type="button"
         className="boton secundario elegir-territorio"
+        data-guia="elegir-territorio"
         disabled={deshabilitado}
         aria-haspopup="dialog"
         aria-expanded={abierto}

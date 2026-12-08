@@ -12,7 +12,8 @@ const [predicacion, miCuenta, css] = await Promise.all([
 test('Mi cuenta vive en la barra y conserva una variante compacta accesible', () => {
   const barra = predicacion.match(/<header className="barra">([\s\S]*?)<\/header>/)?.[1]
   assert.ok(barra, 'no se encontró la barra de la vista hermano')
-  assert.match(barra, /<MiCuenta key=\{profile\?\.id\} compact \/>/)
+  // Sigue compacta en la barra; ahora también abre «Cómo se usa».
+  assert.match(barra, /<MiCuenta key=\{profile\?\.id\} compact [^\n]*\/>/)
   assert.match(barra, /className="btnIcono btnTamanio"/)
   assert.match(miCuenta, /compact\?: boolean/)
   assert.match(miCuenta, /className=\{compact \? 'miCuenta compacto' : 'panel'\}/)

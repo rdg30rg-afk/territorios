@@ -165,7 +165,7 @@ export function GestionSalidasGrupo({ contexto, onCambio }: {
   }, [abierto])
 
   return (
-    <div className="gestion-salidas-grupo">
+    <div className="gestion-salidas-grupo" data-guia="grupo-salidas">
       <div className="gestion-salidas-grupo-cabecera">
         <div>
           <h3>Próximas salidas</h3>

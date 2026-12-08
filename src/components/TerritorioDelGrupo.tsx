@@ -152,7 +152,7 @@ export function TerritorioDelGrupo({
   if (falloCarga) {
     if (!groupId) return null
     return (
-      <section className="panel territorio-grupo" aria-label="El territorio de tu grupo">
+      <section className="panel territorio-grupo" data-guia="territorio-del-grupo" aria-label="El territorio de tu grupo">
         <h2>El territorio de tu grupo</h2>
         <p className="territorio-grupo-aviso" role="alert">
           <Icono nombre="error" tamaño={22} />
@@ -175,7 +175,7 @@ export function TerritorioDelGrupo({
   if (territorios.length === 0 && !gestiona) return null
 
   return (
-    <section className="panel territorio-grupo" aria-label="El territorio de tu grupo">
+    <section className="panel territorio-grupo" data-guia="territorio-del-grupo" aria-label="El territorio de tu grupo">
       {territorios.length === 0 ? (
         <>
           <h2>El territorio de tu grupo</h2>

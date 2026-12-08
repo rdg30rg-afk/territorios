@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CampoCodigoGrupo } from './CampoCodigoGrupo'
 import { ConfirmarCerrarSesion } from './ConfirmarCerrarSesion'
 import { InstalarApp } from './InstalarApp'
+import { PinMarca } from './PinCompanero'
 import { useAuth } from '../context/useAuth'
 import { supabase } from '../lib/supabase'
 import { comoErrorDeLaBase, decirElError } from '../lib/decirElError'
@@ -10,6 +11,8 @@ import { Icono } from './Icono'
 
 type MiCuentaProps = {
   compact?: boolean
+  /** Abre «Cómo se usa»: el repaso del pin. Sin esto, el botón no aparece. */
+  alAbrirComoSeUsa?: () => void
 }
 
 function nombreDelRol(rol: ContextoHermano['rol_en_grupo']) {
@@ -88,7 +91,7 @@ function HojaGrupoCodigo({
   )
 }
 
-export function MiCuenta({ compact = false }: MiCuentaProps) {
+export function MiCuenta({ compact = false, alAbrirComoSeUsa }: MiCuentaProps) {
   const { profile, contexto, retryAuth } = useAuth()
   const [nombre, setNombre] = useState(profile?.full_name ?? '')
   const [busy, setBusy] = useState(false)
@@ -149,7 +152,7 @@ export function MiCuenta({ compact = false }: MiCuentaProps) {
   // sesion. Antes eran seis controles del mismo peso en una sola columna.
   return <>
     <details ref={detalles} className={compact ? 'miCuenta compacto' : 'panel'}>
-      <summary className="boton secundario cuenta-resumen" aria-label="Abrir Mi cuenta">
+      <summary className="boton secundario cuenta-resumen" data-guia="mi-cuenta" aria-label="Abrir Mi cuenta">
         {compact && <span className="cuentaIcono" aria-hidden="true">
           <Icono nombre="persona" tamaño={20} />
         </span>}
@@ -196,6 +199,21 @@ export function MiCuenta({ compact = false }: MiCuentaProps) {
           <Icono nombre="grupo" tamaño={18} />
           {contexto?.group_id ? 'Cambiar de grupo' : 'Sumarme a un grupo'}
         </button>
+
+        {alAbrirComoSeUsa && (
+          <button
+            className="boton secundario"
+            type="button"
+            onClick={(event) => {
+              // Igual que los otros: el popover se cierra para no apilar capas.
+              event.currentTarget.closest('details')?.removeAttribute('open')
+              alAbrirComoSeUsa()
+            }}
+          >
+            <PinMarca alto={22} />
+            Cómo se usa
+          </button>
+        )}
 
         <InstalarApp />
 

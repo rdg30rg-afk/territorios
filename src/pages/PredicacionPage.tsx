@@ -111,6 +111,7 @@ import {
 import { altoDelMapaMarcando, hayQueEncuadrar, ENCUADRE_CON_FRANJA, ENCUADRE_SIN_FRANJA } from '../lib/encuadreMapa'
 import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
 import { BarraDeMarcado, BarraParaEmpezar, type PreguntaDeLaBarra } from '../components/BarraDeMarcado'
+import { RepasoDelPin } from '../components/RepasoDelPin'
 import { useModoDeEnvio } from '../lib/marcasPendientes'
 import { bloquearFondo, enfocarSinMover } from '../lib/vistaHermanoFondo'
 import { usePantallaEncendida } from '../lib/pantallaEncendida'
@@ -545,7 +546,7 @@ function BotonesComoLlegar({ salida }: { salida: Salida }) {
   if (!sePuedeLlegar(salida)) return null
   const donde = salida.lugar ?? 'el punto de encuentro'
   return (
-    <div className="paresLlegar">
+    <div className="paresLlegar" data-guia="como-llegar">
       <p className="paresLlegarTitulo">Cómo llegar</p>
       <button
         className="boton principal"
@@ -913,6 +914,8 @@ export function PredicacionPage() {
   const [informe, setInforme] = useState<{ salida: Salida; action: InformePredicacionAction } | null>(null)
   const [historial, setHistorial] = useState(false)
   const [hojaGrupo, setHojaGrupo] = useState(false)
+  // «Cómo se usa»: el repaso del pin, que se abre desde «Mi cuenta».
+  const [comoSeUsa, setComoSeUsa] = useState(false)
   // «Guardado», dicho al tocar «Listo». Se va al volver a marcar.
   const [guardado, setGuardado] = useState<string | null>(null)
   const [confirmaDevolver, setConfirmaDevolver] = useState(false)
@@ -1760,6 +1763,30 @@ export function PredicacionPage() {
   }
 
   const escala = { ['--step' as string]: paso.toFixed(2) } as React.CSSProperties
+  const elegirTamanio = (n: number) => {
+    try { localStorage.setItem(TAMANIO_GUARDADO, String(n)) } catch { /* sin almacenamiento */ }
+    setPaso(n)
+  }
+  // Lo que hace cada pestaña de abajo. También lo usa el repaso del pin.
+  const irAVista = (id: 'hoy' | 'salidas' | 'territorio') => {
+    // «Mi territorio» es el propio: el del grupo se abre desde «Hoy».
+    if (id === 'territorio' && deGrupo) {
+      setDeGrupo(null)
+      setMiTerritorio(territorios.find((t) => reservas.some((r) => r.status === 'activa' && r.assigned_to === profile?.id && r.territory_id === t.id)) ?? null)
+    }
+    setVista(id)
+    window.scrollTo(0, 0)
+  }
+  // El repaso empieza con todo cerrado: ni mapa grande, ni grupo, ni historial.
+  const despejarParaElRepaso = () => {
+    setHoja(null)
+    setMarcando(false)
+    setHojaGrupo(false)
+    setHistorial(false)
+    setInforme(null)
+  }
+  const miReservaActiva = reservas.find((r) => r.status === 'activa' && r.assigned_to === profile?.id)
+  const nombreDeMiTerritorio = miReservaActiva ? territorios.find((t) => t.id === miReservaActiva.territory_id)?.name ?? null : null
 
   // Que no haya manzanas no es un logro: es que nadie lo dibujo todavia.
   const sinDibujo = dibujoListo && manzanas.length === 0
@@ -1876,17 +1903,12 @@ export function PredicacionPage() {
           Territorios
         </span>
         <div className="barra-controles">
-          <MiCuenta key={profile?.id} compact />
+          <MiCuenta key={profile?.id} compact alAbrirComoSeUsa={() => setComoSeUsa(true)} />
           <button
             className="btnIcono btnTamanio"
+            data-guia="letra"
             aria-label={botonDeTamanio(paso).etiqueta}
-            onClick={() =>
-              setPaso((p) => {
-                const n = siguienteTamanio(p)
-                try { localStorage.setItem(TAMANIO_GUARDADO, String(n)) } catch { /* sin almacenamiento */ }
-                return n
-              })
-            }
+            onClick={() => elegirTamanio(siguienteTamanio(paso))}
           >
             {/* Siempre dice «Letra» y, abajo, cómo está ahora. */}
             <span>{botonDeTamanio(paso).texto}</span>
@@ -1978,7 +2000,7 @@ export function PredicacionPage() {
                 </p>
                 {/* Un solo botón, igual que en la tarjeta de la salida: «solo el
                     resultado» y «no se realizó» se eligen adentro del informe. */}
-                <button className="boton principal" onClick={() => setInforme({ salida: s, action: sinMapaLaSalida(s) ? 'resultado' : 'recorrido' })}>
+                <button className="boton principal" data-guia="informar" onClick={() => setInforme({ salida: s, action: sinMapaLaSalida(s) ? 'resultado' : 'recorrido' })}>
                   <Icono nombre="marcar" tamaño={18} />
                   Informar la salida
                 </button>
@@ -2035,7 +2057,7 @@ export function PredicacionPage() {
                   <p>{tituloSalida(s, contexto)}</p>
                   <EstadoInforme dato={informeDe(s)} />
                   {yaEmpezo(s) && s.id ? (
-                    <button className="boton principal" onClick={() => setInforme({ salida: s, action: sinMapaLaSalida(s) ? 'resultado' : 'recorrido' })}>
+                    <button className="boton principal" data-guia="informar" onClick={() => setInforme({ salida: s, action: sinMapaLaSalida(s) ? 'resultado' : 'recorrido' })}>
                       <Icono nombre="marcar" tamaño={18} />
                       Informar la salida
                     </button>
@@ -2069,7 +2091,7 @@ export function PredicacionPage() {
         />
 
         {paneles.includes('sinGrupo') ? (
-          <section className="panel">
+          <section className="panel" data-guia="codigo-grupo">
             <h2>Todavía no estás en un grupo</h2>
             <p className="sub">Pedile el código al superintendente y ponelo acá.</p>
             <EsperaAprobacionGrupo vuelta={pedidosDeGrupo} alAprobar={retryAuth} />
@@ -2098,7 +2120,7 @@ export function PredicacionPage() {
               {contexto?.group_number ? `Grupo ${contexto.group_number}` : contexto?.group_name} · tocá para
               confirmar hermanos y el punto de encuentro.
             </p>
-            <button type="button" className="boton principal" onClick={() => setHojaGrupo(true)}>
+            <button type="button" className="boton principal" data-guia="tu-grupo" onClick={() => setHojaGrupo(true)}>
               <Icono nombre="grupo" tamaño={18} />
               Abrir mi grupo
             </button>
@@ -2215,7 +2237,7 @@ export function PredicacionPage() {
             ) : null}
           </div>
         )}
-        <div id="lista-salidas">
+        <div id="lista-salidas" data-guia="lista-salidas">
           <ListaSalidas
             salidas={salidasVisibles}
             contexto={contexto}
@@ -2343,6 +2365,7 @@ export function PredicacionPage() {
               ) : (
                 <button
                   className="boton principal"
+                  data-guia="pedir"
                   disabled={solicitando || !puedePedirTerritorio(contexto)}
                   onClick={() => void solicitarTerritorio()}
                 >
@@ -2389,7 +2412,7 @@ export function PredicacionPage() {
                   <span>{guardado}</span>
                 </p>
                 {puedeMarcar && (
-                  <button className="boton principal" onClick={abrirParaMarcar}>
+                  <button className="boton principal" data-guia="marcar" onClick={abrirParaMarcar}>
                     <Icono nombre="marcar" tamaño={20} />
                     Marcar lo que recorrí
                   </button>
@@ -2459,7 +2482,7 @@ export function PredicacionPage() {
                   Historial
                 </button>
                 {asignado && (
-                  <button className="boton secundario" disabled={devolviendo || cola.sending} onClick={preguntarDevolver}>
+                  <button className="boton secundario" data-guia="devolver" disabled={devolviendo || cola.sending} onClick={preguntarDevolver}>
                     <Icono nombre="mover" tamaño={18} />
                     {devolviendo ? 'Devolviendo…' : 'Devolver territorio'}
                   </button>
@@ -2512,8 +2535,27 @@ export function PredicacionPage() {
         />
       )}
 
+      {/* El pin: la bienvenida la primera vez, el repaso sobre estas mismas
+          pantallas y «Cómo se usa». No guarda nada en la base. */}
+      <RepasoDelPin
+        key={profile?.id ?? 'sin-cuenta'}
+        usuario={profile?.id ?? null}
+        nombre={profile?.full_name?.trim().split(/\s+/)[0] || null}
+        saludo={h < 13 ? 'Buen día' : h < 20 ? 'Buenas tardes' : 'Buenas noches'}
+        contexto={contexto}
+        territorio={nombreDeMiTerritorio}
+        listo={!cargando}
+        paso={paso}
+        alElegirTamanio={elegirTamanio}
+        vista={vista}
+        irA={irAVista}
+        despejar={despejarParaElRepaso}
+        comoSeUsa={comoSeUsa}
+        alCerrarComoSeUsa={() => setComoSeUsa(false)}
+      />
+
       {/* ------------------------------------------------------- pestañas */}
-      <nav className="pestanias" aria-label="Secciones">
+      <nav className="pestanias" aria-label="Secciones" data-guia="pestanias">
         {([
           ['hoy', 'Hoy', 'inicio'],
           ['salidas', 'Salidas', 'salidas'],
@@ -2521,15 +2563,8 @@ export function PredicacionPage() {
         ] as const).map(([id, texto, icono]) => (
           <button
             key={id}
-            onClick={() => {
-              // «Mi territorio» es el propio: el del grupo se abre desde «Hoy».
-              if (id === 'territorio' && deGrupo) {
-                setDeGrupo(null)
-                setMiTerritorio(territorios.find((t) => reservas.some((r) => r.status === 'activa' && r.assigned_to === profile?.id && r.territory_id === t.id)) ?? null)
-              }
-              setVista(id)
-              window.scrollTo(0, 0)
-            }}
+            data-guia={`pestania-${id}`}
+            onClick={() => irAVista(id)}
             {...(vista === id ? { 'aria-current': 'page' as const } : {})}
           >
             <Icono nombre={icono} tamaño={24} className="pestaniaIcono" />
@@ -2810,7 +2845,7 @@ function AccionesConduccion({
 }) {
   return <section className="acciones-conduccion" aria-label="Conducción">
     <h3>Conducción</h3>
-    <button type="button" className="boton principal" onClick={() => onInformar(sinMapa ? 'resultado' : 'recorrido')}>
+    <button type="button" className="boton principal" data-guia="informar" onClick={() => onInformar(sinMapa ? 'resultado' : 'recorrido')}>
       <Icono nombre="marcar" tamaño={20} />Informar la salida
     </button>
   </section>
@@ -2863,7 +2898,7 @@ function TarjetaDestacada({
   const conduce = quienConduce(salida, miDriverId)
   const quienLaConduce = conduce.esMia ? '' : conduce.texto
   return (
-    <section className="tarjeta">
+    <section className="tarjeta" data-guia="salida-de-hoy">
       <p className="rotulo">{yaEmpezo(salida) ? `${rotulo} · ya pasó` : rotulo}</p>
       <p className="numeroGrande">
         <span className="numeroHora">{salida.hora}</span> <small>{apodo}</small>
@@ -3709,7 +3744,7 @@ function HojaMapa({
         </h2>
       </div>
       <div className="sobreCuerpo">
-        <div className="mapaGrande" ref={caja} />
+        <div className="mapaGrande" data-guia="mapa-marcar" ref={caja} />
         {ubicacion.control}
         {/* Marcando, los avisos van adentro de la barra, no encima del mapa. */}
         {propio && avisos && !marcandoAca && <div className="avisosCalle enMapa">{avisos}</div>}

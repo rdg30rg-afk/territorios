@@ -322,6 +322,18 @@ los corre juntos sobre las 605 manzanas y falla si se separan.
       sesiones. Los modos "Manzana entera" y "Por cuadra" pasan a estar
       adentro del mapa grande, donde se marca.
 
+- [x] Bienvenida y repaso con el pin (rama `v2`, 7 de diciembre de 2026). La
+      primera vez que una cuenta entra en ese teléfono: saludo, «¿Leés bien
+      esta letra?», «¿Cómo te llevás con el teléfono?» (tres frases para
+      reconocerse; las tres llevan al repaso, cambia el ritmo) y «Esto es lo
+      tuyo» según cargo, grupo y territorio. El repaso corre sobre las
+      pantallas de verdad y **no guarda nada en la base**: marcar, pedir,
+      devolver, confirmar e informar se miran; solo se toca lo que abre o
+      cierra. Queda en «Mi cuenta» → «Cómo se usa». Lo visto se guarda en el
+      teléfono (`vh-bienvenida:<cuenta>`). Lógica en `src/lib/bienvenida.ts`,
+      pruebas en `tests/bienvenida.test.mjs`. Queda: que el dueño lo pruebe
+      con hermanos de verdad, y el icono de la app sigue siendo el anterior.
+
 ---
 
 ## 4. Pendiente

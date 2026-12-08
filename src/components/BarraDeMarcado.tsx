@@ -94,7 +94,7 @@ export function BarraDeMarcado({
           <span>Marcando: <strong>{textoDelModoActivo(estado, modo)}</strong></span>
         </p>
         {onTerminar ? (
-          <button type="button" className="barraTerminar" onClick={onTerminar}>
+          <button type="button" className="barraTerminar" data-guia="listo" onClick={onTerminar}>
             <Icono nombre="tilde" tamaño={20} />
             {textoTerminar}
           </button>
@@ -129,7 +129,7 @@ export function BarraDeMarcado({
             </button>
           ))}
         </div>
-        <button type="button" className="barraBoton barraDeshacer" disabled={!puedeDeshacer} onClick={deshacerBlindado(onDeshacer)}>
+        <button type="button" className="barraBoton barraDeshacer" data-guia="deshacer" disabled={!puedeDeshacer} onClick={deshacerBlindado(onDeshacer)}>
           <Icono nombre="deshacer" tamaño={22} />
           Deshacer
         </button>
