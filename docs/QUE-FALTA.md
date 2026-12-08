@@ -16,9 +16,9 @@
 >   `b09a73b`), con las dos migraciones de grupo aplicadas en producción.
 >   Detalle, lo que no se probó y cómo volver atrás: primera entrada de
 >   `docs/DEPLOY-HOSTINGER.md`. Falta: probar en el sitio real marcar, pedir
->   entrar a un grupo y el territorio del grupo; un teléfono de verdad; el
->   aviso «No se pudo guardar todo el mapa» en navegadores que también usan
->   el panel (teselas opacas, ver esa entrada).
+>   entrar a un grupo y el territorio del grupo; un teléfono de verdad. (El
+>   aviso «No se pudo guardar todo el mapa» por teselas opacas quedó arreglado
+>   y publicado el mismo día: `publicacion-2026-12-07b`.)
 > - **Versión 1** = etiqueta `v1` (`b2dda16`), lo publicado el 5/12. **Versión 2** =
 >   rama `v2`, publicada pero sin subir al repositorio. No se fusiona en `dev`
 >   ni se sube sin el visto bueno del dueño. El plan entero está en

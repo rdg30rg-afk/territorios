@@ -39,8 +39,14 @@ abre pantallas del panel con mapa (`/mapas`, `/puntos`), «Mi territorio»
 avisa «No se pudo guardar todo el mapa para usar sin señal». Causa: Leaflet
 pide las teselas como `<img>` sin CORS y el service worker las guarda opacas;
 después la precarga y MapLibre piden la misma dirección con CORS y esa copia
-opaca falla. A un hermano que solo usa su vista no le pasa. Arreglo pendiente:
-`crossOrigin: 'anonymous'` en `ponerFondo` (`src/lib/fondoMapa.ts`).
+opaca falla. A un hermano que solo usa su vista no le pasa.
+
+**Arreglado el mismo 7/12, publicación `publicacion-2026-12-07b` (`d17e4fd`):**
+`crossOrigin: 'anonymous'` en `ponerFondo` (`src/lib/fondoMapa.ts`) y una
+limpieza única de las copias opacas al arrancar
+(`src/lib/limpiarTeselasOpacas.ts`; no toca lo guardado con CORS). 139 de 139
+archivos coinciden. Comprobado en el sitio real: de 2.212 copias opacas quedó
+0 y «Mi territorio» dice «Listo para usar sin señal». Sin migraciones.
 
 ## Publicación del 5 de diciembre de 2026 — mapas del hermano
 
