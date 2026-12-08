@@ -12,9 +12,16 @@
 
 > **Versión 2, estado al 7 de diciembre de 2026.** Leer esto primero.
 >
+> - **VERSIÓN 2 PUBLICADA el 7/12** (etiqueta `publicacion-2026-12-07`,
+>   `b09a73b`), con las dos migraciones de grupo aplicadas en producción.
+>   Detalle, lo que no se probó y cómo volver atrás: primera entrada de
+>   `docs/DEPLOY-HOSTINGER.md`. Falta: probar en el sitio real marcar, pedir
+>   entrar a un grupo y el territorio del grupo; un teléfono de verdad; el
+>   aviso «No se pudo guardar todo el mapa» en navegadores que también usan
+>   el panel (teselas opacas, ver esa entrada).
 > - **Versión 1** = etiqueta `v1` (`b2dda16`), lo publicado el 5/12. **Versión 2** =
->   rama `v2`, sin publicar y sin subir al repositorio. No se fusiona en `dev`
->   ni se publica sin el visto bueno del dueño. El plan entero está en
+>   rama `v2`, publicada pero sin subir al repositorio. No se fusiona en `dev`
+>   ni se sube sin el visto bueno del dueño. El plan entero está en
 >   `docs/PLAN-VERSION-2.md` (en el checkout principal).
 > - **Qué trae `v2`:** mapa del hermano con una sola línea por lado; «Mi
 >   territorio» con un solo botón («Marcar lo que recorrí») y «Guardado»; una
@@ -34,7 +41,7 @@
 >   borrar los datos de prueba) y `respaldos/2026-12-06-completo/` (datos por la API más
 >   `catalogo-y-auth.json` con funciones, políticas, disparadores y usuarios).
 >   Ver `docs/COPIAS-DE-SEGURIDAD.md`.
-> - **Para publicar la versión 2, en este orden:** (1) copia nueva; (2) aplicar
+> - **(Hecho el 7/12.) Para publicar la versión 2, en este orden:** (1) copia nueva; (2) aplicar
 >   `20261206020000_grupo_territorio.sql` y `20261206030000_grupo_codigo_espera.sql`
 >   (reemplazan `informar_cobertura` y cambian qué pasa al usar un código de
 >   grupo: no aplicarlas con la versión 1 publicada y gente marcando);

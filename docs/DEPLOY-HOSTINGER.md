@@ -1,5 +1,47 @@
 # Desarrollo en Hostinger
 
+## Publicación del 7 de diciembre de 2026 — versión 2
+
+Etiqueta `publicacion-2026-12-07`, commit `b09a73b` de la rama `v2` (sin subir
+a GitHub ni fusionar en `dev`). Publicado desde un checkout limpio de la
+etiqueta con `node scripts/publicar-hostinger.mjs --ejecutar --sin-podar`:
+139 de 139 archivos coinciden, `/`, `/mapas` y `/login` responden 200 y
+`version.json` muestra la etiqueta nueva.
+
+**Sí se aplicaron migraciones en producción (`rkmioktcsgqqjshrlkmy`), antes de
+subir el programa:** `20261206020000_grupo_territorio.sql` y
+`20261206030000_grupo_codigo_espera.sql`. No cambian datos: reemplazan
+`informar_cobertura`, `unirme_a_grupo`, `confirmar_miembro` y
+`es_del_grupo_que_superviso`, y agregan funciones, dos triggers, una política
+y dos columnas en `grupo_territorio`. Antes se comprobó que las cuatro
+funciones de producción eran iguales a las del catálogo del 6/12.
+
+- Copia de la base antes: `respaldos/2026-12-07-pre-v2` (checkout principal).
+- Respaldo del sitio: `/home/u800479702/backups/congregacion-dev-20261207-publicacion-2026-12-07-pre`.
+- Después de publicar, las tablas siguen iguales a la copia, fila por fila:
+  salidas 1.891, salida_resultados 2, cobertura_eventos 299, puntos_encuentro
+  273, grupo_miembros 10, profiles 11, grupo_territorio 0. Sin errores nuevos
+  en `errores_cliente`.
+- Mirado en el sitio real con la sesión del dueño, sin escribir nada: «Hoy»,
+  «Mi territorio», «Mi grupo», «El territorio de tu grupo» (lista de libres),
+  `/puntos`, `/salidas` y `/mapas`. **No se probó** en el sitio real: marcar,
+  pedir entrar a un grupo con código, asignar territorio al grupo, ni un
+  teléfono de verdad.
+- El teléfono muestra «Hay una versión nueva»: hay que tocar «Actualizar».
+
+**Volver atrás:** publicar de nuevo `publicacion-2026-12-05` y correr
+`scripts/v2/volver-atras-migraciones-grupo.sql` en el editor SQL (devuelve las
+cuatro funciones, saca los dos triggers y la política; no borra tablas,
+columnas ni datos).
+
+**Visto al probar, no es de esta publicación:** en un navegador que también
+abre pantallas del panel con mapa (`/mapas`, `/puntos`), «Mi territorio»
+avisa «No se pudo guardar todo el mapa para usar sin señal». Causa: Leaflet
+pide las teselas como `<img>` sin CORS y el service worker las guarda opacas;
+después la precarga y MapLibre piden la misma dirección con CORS y esa copia
+opaca falla. A un hermano que solo usa su vista no le pasa. Arreglo pendiente:
+`crossOrigin: 'anonymous'` en `ponerFondo` (`src/lib/fondoMapa.ts`).
+
 ## Publicación del 5 de diciembre de 2026 — mapas del hermano
 
 - Etiqueta `publicacion-2026-12-05`, commit `2160230` (en `version.json` figura el árbol de la copia limpia `216023048ba9`).
