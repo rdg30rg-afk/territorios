@@ -17,7 +17,7 @@ import { trazoCuadra } from '../lib/trazoCuadra'
 import { ladoSobreElBorde } from '../lib/bordeCuadra'
 import { ENCUADRE_CON_FRANJA } from '../lib/encuadreMapa'
 import { ubicarLetras, type ManzanaEnPantalla } from '../lib/ubicarLetras'
-import { elegirCuadraDelLado, preguntaToqueDudoso } from '../lib/toqueCuadra'
+import { elegirCuadraDelLado, opcionDeCuadraDudosa, preguntaToqueDudoso } from '../lib/toqueCuadra'
 import { dibujarTrazo, estadoDelTrazo, estiloMarco, prepararTrazos, RELLENO_AL_MARCAR } from '../lib/estiloTrazo'
 import { DURACION_DESHACER_MS, DURACION_DESHECHA_MS, TEXTO_DESHECHO, type Alcance, type MarcaReciente } from '../lib/deshacerMarca'
 import {
@@ -471,7 +471,7 @@ export function SalidaCoverageForm({
     ? {
         texto: preguntaToqueDudoso(duda.etiquetas),
         opciones: duda.opciones.map((o) => ({
-          texto: `Manzana ${o.etiqueta}`,
+          texto: opcionDeCuadraDudosa(o.etiqueta),
           alElegir: () => {
             setDuda(null)
             elegirUnaCuadra(o.side)

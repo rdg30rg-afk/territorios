@@ -66,14 +66,14 @@ export function BarraDeMarcado({
   fija?: boolean
   /** Los avisos de la calle (Deshacer, marcas pendientes), justo arriba de los botones. */
   avisos?: ReactNode
-  /** «¿La d o la e?»: el toque cayó entre dos manzanas. */
+  /** «¿Cuál cuadra tocaste?»: el toque cayó entre dos manzanas. */
   pregunta?: PreguntaDeLaBarra | null
 }) {
   const activo = ESTADOS_DE_LA_BARRA.find((e) => e.valor === estado) ?? ESTADOS_DE_LA_BARRA[0]
   return (
     <section className={fija ? 'barraMarcado fija' : 'barraMarcado'} aria-label="Marcar en el mapa">
       {pregunta ? (
-        <div className="barraPregunta" role="group" aria-label="Elegí la manzana">
+        <div className="barraPregunta" role="group" aria-label="Elegí la cuadra">
           <p className="barraPreguntaTexto" role="status">
             <Icono nombre="pendiente" tamaño={22} />
             <span>{pregunta.texto}</span>

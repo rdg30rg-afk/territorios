@@ -192,3 +192,13 @@ test('B1: la frase de la tarjeta se calcula con la cola de ahora, no la del toqu
   assert.match(pagina, /const fraseTarjeta = terminoDeMarcar \? fraseDeLaTarjeta\(porEnviar\) : null/)
   assert.match(pagina, /<p className="guardado" role="status" hidden=\{!fraseTarjeta\}>/)
 })
+
+// ------------------------------------------------ la pregunta en modo Cuadra (C8)
+
+test('C8: el toque dudoso pregunta «¿Cuál cuadra tocaste?» con «La de la manzana D» y «La de la manzana E»', async () => {
+  const t = await import('../src/lib/toqueCuadra.ts')
+  assert.equal(t.preguntaToqueDudoso(['d', 'e']), '¿Cuál cuadra tocaste?')
+  assert.equal(t.opcionDeCuadraDudosa('d'), 'La de la manzana D')
+  assert.match(leer('src/components/BarraDeMarcado.tsx'), /aria-label="Elegí la cuadra"/)
+  assert.match(leer('src/components/SalidaCoverageForm.tsx'), /texto: opcionDeCuadraDudosa\(o\.etiqueta\)/)
+})

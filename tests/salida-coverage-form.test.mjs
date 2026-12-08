@@ -770,10 +770,11 @@ test('el toque decide por el lado de la calle; justo sobre el eje pregunta en la
   assert.equal(h.saveButton().props.disabled, true)
   assert.equal(h.mapMock.avisos.length, 0, 'ya no hay cartel sobre el mapa')
   const pregunta = h.barra().pregunta
-  assert.equal(pregunta.texto, '¿Qué manzana querés marcar: la D o la E?')
-  assert.deepEqual(pregunta.opciones.map((o) => o.texto).sort(), ['Manzana D', 'Manzana E'])
-  // El botón «Manzana D» marca la cuadra de la d que estaba bajo el dedo.
-  pregunta.opciones.find((o) => o.texto === 'Manzana D').alElegir()
+  // C8: marcando cuadras se pregunta por la cuadra, no por la manzana.
+  assert.equal(pregunta.texto, '¿Cuál cuadra tocaste?')
+  assert.deepEqual(pregunta.opciones.map((o) => o.texto).sort(), ['La de la manzana D', 'La de la manzana E'])
+  // El botón «La de la manzana D» marca la cuadra de la d que estaba bajo el dedo.
+  pregunta.opciones.find((o) => o.texto === 'La de la manzana D').alElegir()
   await h.settle()
   assert.equal(h.barra().pregunta, null)
   assert.match(h.resumen(), /Manzana D entera · 1 cuadra elegida/)

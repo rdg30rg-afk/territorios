@@ -119,7 +119,8 @@ test('dudoso trae una opción por manzana con su cuadra más cercana (los botone
   const r = elegirCuadraDelLado({ x: 100, y: 50 }, m)
   assert.equal(r.tipo, 'dudoso')
   assert.deepEqual(r.opciones.map((o) => `${o.manzana}:${o.cuadra}`).sort(), ['d:d-este', 'e:e-oeste'])
-  assert.equal(preguntaToqueDudoso(['d', 'e']), '¿Qué manzana querés marcar: la d o la e?')
+  // C8: marcando cuadras se pregunta por la cuadra, no por la manzana.
+  assert.equal(preguntaToqueDudoso(['d', 'e']), '¿Cuál cuadra tocaste?')
 })
 
 for (const zoom of [16, 17]) {

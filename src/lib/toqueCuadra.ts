@@ -30,10 +30,22 @@ export const MARGEN_LINEA_PX = 3
 
 export const TEXTO_TOQUE_DUDOSO = 'Tocá más cerca de la manzana'
 
-/** La pregunta corta de la barra de marcado, con un botón por manzana. */
-export function preguntaToqueDudoso(etiquetas: readonly string[]): string {
-  const [a, b] = etiquetas.filter(Boolean)
-  return a && b ? `¿Qué manzana querés marcar: la ${a} o la ${b}?` : '¿Qué manzana querés marcar?'
+/**
+ * La pregunta corta de la barra de marcado, con un botón por manzana. Solo
+ * aparece marcando cuadras (en «Manzana» se elige la de abajo del dedo), así
+ * que pregunta por la cuadra: antes ofrecía «Manzana D» y «Manzana E» y
+ * parecía que iba a marcar la manzana entera (auditoría del marcado, C8).
+ */
+export const PREGUNTA_CUADRA_DUDOSA = '¿Cuál cuadra tocaste?'
+
+export function preguntaToqueDudoso(_etiquetas?: readonly string[]): string {
+  return PREGUNTA_CUADRA_DUDOSA
+}
+
+/** El botón de cada opción: «La de la manzana D». */
+export function opcionDeCuadraDudosa(etiqueta: string): string {
+  const rotulo = etiqueta.trim().toUpperCase()
+  return rotulo ? `La de la manzana ${rotulo}` : 'La de la manzana sin rótulo'
 }
 
 /** El aviso cuando el toque cayó entre dos manzanas: nombra las dos. */

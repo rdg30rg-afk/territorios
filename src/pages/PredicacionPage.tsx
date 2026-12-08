@@ -136,6 +136,7 @@ import { bordeDeLado } from '../lib/bordeCuadra'
 import {
   elegirCuadraDelLado,
   largoTipicoDeCuadra,
+  opcionDeCuadraDudosa,
   preguntaToqueDudoso,
   textoToqueSinCuadra,
   TEXTO_TOQUE_SIN_MANZANA,
@@ -1573,7 +1574,7 @@ export function PredicacionPage() {
     ? {
         texto: preguntaToqueDudoso(dudaDelToque.etiquetas),
         opciones: dudaDelToque.opciones.map((o) => ({
-          texto: `Manzana ${o.etiqueta}`,
+          texto: opcionDeCuadraDudosa(o.etiqueta),
           alElegir: () => {
             setDudaDelToque(null)
             marcarLado(o.lado, dudaDelToque.mapa)
