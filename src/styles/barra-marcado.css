@@ -64,6 +64,10 @@
 }
 .vh .barraMarcado .avisosCalle.enBarra > .marcasPendientes.pendientes { color: var(--warn-fg); }
 .vh .barraMarcado .avisosCalle.enBarra > .marcasPendientes.enviado { color: var(--good-fg); }
+/* Lo que no se guardó (M6) y lo que no se pudo guardar (M7): en rojo oscuro,
+   siempre con su icono y sus palabras. */
+.vh .barraMarcado .avisosCalle.enBarra > .avisoRechazadas,
+.vh .barraMarcado .avisosCalle.enBarra > .avisoDeshacer.conError { color: #6e2020; }
 /* Su «Deshacer» no va: el de la barra está siempre en el mismo lugar. */
 .vh .barraMarcado .avisoDeshacer .avisoCalleBoton { display: none; }
 /* «Reintentar» del envío sí: 56 px, como todo lo que se toca. */

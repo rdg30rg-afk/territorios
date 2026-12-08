@@ -125,7 +125,7 @@ test('M2: cuando una marca pisa otras se dice, con «Deshacer», y el aviso qued
   // La página guarda la marca como fija y el reloj de 12 s no corre mientras se marca.
   assert.match(pagina, /texto: textoDeMarca\(estado, alcance, cambios\)/)
   assert.match(pagina, /fija: Boolean\(textoDePisada\(estado, cambios\)\)/)
-  assert.match(pagina, /if \(reciente\.fija && reciente\.fase === 'reciente' && editando\) return/)
+  assert.match(pagina, /if \(reciente\.fija && reciente\.fase !== 'deshecha' && editando\) return/)
 })
 
 // --------------------------------- toques que no aciertan y doble toque (M3, M4)
@@ -189,7 +189,7 @@ test('B5: lo que falta enviar se cuenta en lo que se tocó, y «marcas» no apar
 
 test('B1: la frase de la tarjeta se calcula con la cola de ahora, no la del toque en «Listo»', () => {
   assert.doesNotMatch(pagina, /textoDeGuardado|setGuardado\(/)
-  assert.match(pagina, /const fraseTarjeta = terminoDeMarcar \? fraseDeLaTarjeta\(porEnviar\) : null/)
+  assert.match(pagina, /const fraseTarjeta = terminoDeMarcar \? fraseDeLaTarjeta\(porEnviar, conteoRechazadas\) : null/)
   assert.match(pagina, /<p className="guardado" role="status" hidden=\{!fraseTarjeta\}>/)
 })
 
@@ -234,4 +234,46 @@ test('C6: sin avisos, la barra dice qué tocar según el modo', async () => {
   assert.equal((pagina.match(/guia=\{guiaParaMarcar\(modoMarcar\)\}/g) ?? []).length, 2)
   // Las frases viejas del pie, que nunca se veían marcando, ya no están.
   assert.doesNotMatch(pagina, /Tocá una manzana para marcarla entera/)
+})
+
+// ------------------------- errores y rechazos en la barra; «✓» después de guardar (M6, M7)
+
+test('M7: la señal «✓ C» va después de guardar y el error se dice en la barra', async () => {
+  const { TEXTO_MARCA_NO_GUARDADA, TEXTO_NO_SE_DESHIZO } = await import('../src/lib/deshacerMarca.ts')
+  assert.equal(TEXTO_MARCA_NO_GUARDADA, 'No se pudo guardar esta marca. Probá de nuevo.')
+  assert.match(TEXTO_NO_SE_DESHIZO, /Probá de nuevo/)
+  const informar = pagina.slice(pagina.indexOf('const informar = useCallback('), pagina.indexOf('const deshacerUltima = useCallback('))
+  const guardar = informar.indexOf('await enqueueAll(conOrigenAdmin(entradasDeMarca(')
+  const senales = [...informar.matchAll(/mostrarSenalDeMarca\(/g)].map((m) => m.index)
+  // Una señal para «ya estaba así» (no hay nada que guardar) y la otra, después de guardar.
+  assert.equal(senales.length, 2)
+  assert.ok(senales[1] > guardar, 'la señal de la marca nueva va después de guardar')
+  assert.ok(senales[0] < informar.indexOf('textoSinCambio(estado, alcance)'))
+  // El error ya no va a la página (detrás del mapa): va al aviso de la barra, y queda.
+  assert.doesNotMatch(informar, /setAviso\(failure/)
+  assert.match(informar, /fase: 'error', fija: true/)
+  assert.match(informar, /avisarFalla\(TEXTO_MARCA_NO_GUARDADA\)/)
+  assert.match(leer('src/components/AvisoDeshacer.tsx'), /marca\?\.fase === 'error' && \(\s*<>\s*<Icono nombre="error"/)
+})
+
+test('M6: lo rechazado se dice en la barra y en la tarjeta, con «Ver cuáles»; «dibujo» está en el filtro', async () => {
+  const { fraseDeLaTarjeta, textoDeRechazadas } = await import('../src/lib/marcasPendientes.ts')
+  const { motivoHumano } = await import('../src/lib/marcasRechazadas.ts')
+  assert.equal(motivoHumano('El dibujo cambió. Volvé a cargar el mapa.'), 'El dibujo del territorio cambió después de marcar.')
+  assert.equal(textoDeRechazadas({ manzanas: 0, cuadras: 2 }), '2 cuadras no se guardaron')
+  assert.equal(textoDeRechazadas({ manzanas: 1, cuadras: 0 }), '1 manzana no se guardó')
+  // En la tarjeta, en vez de «Guardado»: las palabras de la auditoría, y abre la lista.
+  const conRechazo = fraseDeLaTarjeta({ manzanas: 0, cuadras: 0 }, { manzanas: 0, cuadras: 2 })
+  assert.deepEqual(conRechazo, { texto: '2 cuadras no se guardaron. Tocá para ver cuáles.', icono: 'error', verCuales: true })
+  assert.match(pagina, /const fraseTarjeta = terminoDeMarcar \? fraseDeLaTarjeta\(porEnviar, conteoRechazadas\) : null/)
+  assert.match(pagina, /<button type="button" className="guardadoVerCuales" onClick=\{\(\) => setVerRechazadas\(true\)\}>/)
+  // En la barra, con los otros avisos.
+  assert.match(pagina, /<AvisoRechazadas rechazadas=\{enMapa \? conteoRechazadas : CONTEO_VACIO\} onVer=\{\(\) => setVerRechazadas\(true\)\} \/>/)
+  const aviso = leer('src/components/AvisoRechazadas.tsx')
+  assert.match(aviso, /role="status" hidden=\{!hay\}/)
+  assert.match(aviso, /<Icono nombre="buscar"[^>]*\/>\s*Ver cuáles/)
+  // La lista se abre en un <dialog> (se ve encima del mapa grande) y es la misma de arriba de la página.
+  assert.match(pagina, /abierto=\{verRechazadas && rechazadas\.length > 0\}[\s\S]{0,200}\{listaDeRechazadas\}/)
+  assert.match(pagina, /<summary>[\s\S]{0,80}\{textoDeRechazadas\(conteoRechazadas\)\}\s*<\/summary>\s*\{listaDeRechazadas\}/)
+  assert.doesNotMatch(pagina, /marcas que no se pudieron enviar|¿Descartar esta marca\?/)
 })

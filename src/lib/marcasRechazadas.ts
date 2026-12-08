@@ -32,7 +32,9 @@ export function describirCuadra(
 export function motivoHumano(error: string | null | undefined): string {
   const texto = (error ?? '').toLowerCase()
   if (/reserva|reservation|assigned|asignad|permission|permiso|not allowed|42501/.test(texto)) return 'Ya no tenés este territorio asignado.'
-  if (/geometr|versi[oó]n|version|vigente|retirad/.test(texto)) return 'El dibujo del territorio cambió después de marcar.'
+  // La base dice «El dibujo cambió…» (auditoría del marcado, M6): sin
+  // «dibujo» acá se mostraba «El servidor no la aceptó.».
+  if (/geometr|versi[oó]n|version|vigente|retirad|dibujo/.test(texto)) return 'El dibujo del territorio cambió después de marcar.'
   if (/identificador|uuid/.test(texto)) return 'El servidor no confirmó la marca.'
   return 'El servidor no la aceptó.'
 }

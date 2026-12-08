@@ -18,6 +18,7 @@ const componentes = {
   'AvisoDeshacer.tsx': leer('src/components/AvisoDeshacer.tsx'),
   'MarcasPendientes.tsx': leer('src/components/MarcasPendientes.tsx'),
   'MapaSinSenal.tsx': leer('src/components/MapaSinSenal.tsx'),
+  'AvisoRechazadas.tsx': leer('src/components/AvisoRechazadas.tsx'),
 }
 
 // ----------------------------------------------------------- medir el CSS
@@ -210,7 +211,7 @@ test('regla 3: cada botón nuevo lleva un <Icono> y su palabra', () => {
       assert.ok(/\p{L}{4,}/u.test(sinIcono) || /\{[\w.]*etiqueta\}/.test(sinIcono), `${archivo}: un botón sin palabra: ${sinIcono}`)
     }
   }
-  assert.equal(botones, 3, 'Deshacer, Reintentar (marcas) y el botón del mapa guardado')
+  assert.equal(botones, 4, 'Deshacer, Reintentar (envío), el botón del mapa guardado y «Ver cuáles» (rechazadas)')
 })
 
 test('regla 3: cada aviso muestra su icono junto a su texto, no uno de los dos', () => {

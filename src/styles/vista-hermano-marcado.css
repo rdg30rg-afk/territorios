@@ -46,17 +46,33 @@
 .vh .rechazadas > summary::-webkit-details-marker { display: none; }
 .vh .rechazadas > summary::after { content: '▾'; margin-left: auto; }
 .vh .rechazadas[open] > summary::after { content: '▴'; }
-.vh .rechazadas .rechazadasCuerpo { padding: 0 16px 16px; display: grid; gap: 10px; }
-.vh .rechazadas .grupoRechazado { border-top: 1px solid var(--line); padding-top: 10px; }
-.vh .rechazadas .grupoRechazado h3 { margin: 0 0 6px; font-size: var(--t-body); }
-.vh .rechazadas .marcaRechazada { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: var(--t-label); color: var(--fg-2); line-height: 1.35; }
-.vh .rechazadas .marcaRechazada span { flex: 1; min-width: 0; }
-.vh .rechazadas .botonChico {
-  flex: 0 0 auto; min-height: var(--tap); padding: 0 16px; border-radius: 12px; cursor: pointer;
+/* La lista va plegada arriba de la página y también en una hoja propia, que
+   se abre desde la barra de marcado o la tarjeta (auditoría del marcado, M6):
+   por eso sus reglas no dependen de estar adentro de .rechazadas. */
+.vh .rechazadasCuerpo { display: grid; gap: 10px; }
+.vh .rechazadas .rechazadasCuerpo { padding: 0 16px 16px; }
+.vh .grupoRechazado { border-top: 1px solid var(--line); padding-top: 10px; }
+.vh .grupoRechazado h3 { margin: 0 0 6px; font-size: var(--t-body); }
+.vh .marcaRechazada { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: var(--t-label); color: var(--fg-2); line-height: 1.35; }
+.vh .marcaRechazada span { flex: 1; min-width: 0; }
+.vh .rechazadasCuerpo .botonChico {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  min-height: var(--tap); padding: 0 16px; border-radius: 12px; cursor: pointer;
   border: 2px solid var(--ink); background: #fff; color: var(--ink); font: 700 var(--t-label)/1 Urbanist, sans-serif;
 }
-.vh .rechazadas .botonesRechazadas { display: flex; flex-wrap: wrap; gap: 10px; }
-.vh .rechazadas .botonesRechazadas .boton { width: auto; flex: 1 1 200px; margin-top: 0; }
+.vh .botonesRechazadas { display: flex; flex-wrap: wrap; gap: 10px; }
+.vh .botonesRechazadas .boton { width: auto; flex: 1 1 200px; margin-top: 0; }
+
+/* «2 cuadras no se guardaron. Tocá para ver cuáles.» en la tarjeta de «Mi
+   territorio» (M6): un botón del ancho de la tarjeta, con icono y palabras. */
+.vh .guardado .guardadoVerCuales {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap);
+  padding: 8px 12px; border: 2px solid currentColor; border-radius: 14px; cursor: pointer;
+  background: transparent; color: inherit; font: inherit; text-align: left;
+}
+.vh .guardado:has(.guardadoVerCuales) { color: #ffd2cc; }
+.vh .tarjetaAvance.consulta .guardado:has(.guardadoVerCuales) { color: #6e2020; }
+.vh .guardadoVerCuales svg { flex: 0 0 auto; }
 
 /* ----------------------------------------- marcar y terminar de marcar */
 /* Antes eran dos botones verdes iguales. Empezar es un botón con borde

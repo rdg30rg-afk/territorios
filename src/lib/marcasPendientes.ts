@@ -97,14 +97,26 @@ export function textoDeEnvio(
   return { texto: `Enviando ${cuanto}`, icono: 'guardar' }
 }
 
+/** «2 cuadras no se guardaron», «1 manzana no se guardó» (M6). */
+export function textoDeRechazadas(rechazadas: Conteo): string {
+  return `${decirConteo(rechazadas)} no se ${totalDelConteo(rechazadas) === 1 ? 'guardó' : 'guardaron'}`
+}
+
 /**
  * La frase de la tarjeta de «Mi territorio» después de «Listo» (auditoría
  * del marcado, B1). Antes decía «Guardado · 4 cuadras quedan por enviar» una
  * vez y quedaba fija: no pasaba a «Todo enviado» ni decía qué hacer, y quien
  * guardaba el teléfono sin señal creía que había llegado. Ahora se calcula con
- * cada cambio de la cola.
+ * cada cambio de la cola. Si la base rechazó algo, eso va primero, con
+ * `verCuales` para abrir la lista (M6: antes la tarjeta decía «Guardado»).
  */
-export function fraseDeLaTarjeta(porEnviar: Conteo): { texto: string; icono: IconoNombre } {
+export function fraseDeLaTarjeta(
+  porEnviar: Conteo,
+  rechazadas: Conteo = CONTEO_VACIO,
+): { texto: string; icono: IconoNombre; verCuales?: boolean } {
+  if (totalDelConteo(rechazadas) > 0) {
+    return { texto: `${textoDeRechazadas(rechazadas)}. Tocá para ver cuáles.`, icono: 'error', verCuales: true }
+  }
   const total = totalDelConteo(porEnviar)
   if (total === 0) return { texto: 'Todo enviado.', icono: 'completo' }
   const solas = total === 1 ? 'se envía sola' : 'se envían solas'

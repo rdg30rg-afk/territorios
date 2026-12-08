@@ -94,7 +94,10 @@ import {
   textoDeMarca,
   textoSinCambio,
   textoDePisada,
+  TEXTO_MARCA_NO_GUARDADA,
+  TEXTO_NO_SE_DESHIZO,
   type Alcance,
+  type CambioDeMarca,
   type MarcaReciente,
 } from '../lib/deshacerMarca'
 import { estadosEnPantalla } from '../lib/conciliarCobertura'
@@ -116,7 +119,16 @@ import { altoDelMapaMarcando, hayQueEncuadrar, ENCUADRE_CON_FRANJA, ENCUADRE_SIN
 import { mostrarSenalDeMarca } from '../lib/senalDeMarca'
 import { BarraDeMarcado, BarraParaEmpezar, type PreguntaDeLaBarra } from '../components/BarraDeMarcado'
 import { RepasoDelPin } from '../components/RepasoDelPin'
-import { contarCuadras, decirConteo, fraseDeLaTarjeta, useModoDeEnvio } from '../lib/marcasPendientes'
+import {
+  CONTEO_VACIO,
+  contarCuadras,
+  decirConteo,
+  fraseDeLaTarjeta,
+  textoDeRechazadas,
+  totalDelConteo,
+  useModoDeEnvio,
+} from '../lib/marcasPendientes'
+import { AvisoRechazadas } from '../components/AvisoRechazadas'
 import { bloquearFondo, enfocarSinMover } from '../lib/vistaHermanoFondo'
 import { usePantallaEncendida } from '../lib/pantallaEncendida'
 import { useMapaSinSenal } from '../lib/useMapaSinSenal'
@@ -837,6 +849,8 @@ export function PredicacionPage() {
   const [solicitando, setSolicitando] = useState(false)
   const [devolviendo, setDevolviendo] = useState(false)
   const [confirmaDescartar, setConfirmaDescartar] = useState(false)
+  // La lista de lo que la base rechazó, abierta desde la barra o la tarjeta (M6).
+  const [verRechazadas, setVerRechazadas] = useState(false)
   const [reservas, setReservas] = useState<ReservaPropia[]>([])
   const [revision, setRevision] = useState(0)
 
@@ -1000,7 +1014,7 @@ export function PredicacionPage() {
   // hay aviso si ya no se puede marcar.
   useEffect(() => {
     if (!reciente) return
-    if (reciente.fija && reciente.fase === 'reciente' && editando) return
+    if (reciente.fija && reciente.fase !== 'deshecha' && editando) return
     const timer = window.setTimeout(
       () => setReciente(null),
       reciente.fase === 'reciente' ? DURACION_DESHACER_MS : DURACION_DESHECHA_MS,
@@ -1377,20 +1391,34 @@ export function PredicacionPage() {
       const territorioId = miTerritorio.id
       const userId = profile.id
       const estado = estadoElegido
+      // Lo que falla se dice en la barra, donde se está mirando (M7): antes iba
+      // arriba de la página, detrás del mapa grande. Queda hasta el toque siguiente.
+      const avisarFalla = (texto: string) =>
+        setReciente({ id: ++numeroDeMarca.current, texto, cambios: [], fase: 'error', fija: true })
       void enFila(async () => {
+        let cambios: CambioDeMarca[]
         try {
           // Se revisan todas antes de encolar: una cuadra sin versión de
           // dibujo no deja la manzana a medio marcar.
-          const cambios = cambiosParaMarcar(afectados, estado, estadosAlDia.current)
-          if (senal) mostrarSenalDeMarca(senal.mapa, senal.donde, `${signoDeEstado(estado)} ${senal.letra}`)
+          cambios = cambiosParaMarcar(afectados, estado, estadosAlDia.current)
+        } catch (failure) {
+          avisarFalla(failure instanceof Error ? failure.message : TEXTO_MARCA_NO_GUARDADA)
+          return
+        }
+        try {
           setAviso(null)
           if (!cambios.length) {
             // Ya estaba así: se dice, para que un toque que cayó en la manzana
-            // de al lado no pase sin que nadie se entere.
+            // de al lado no pase sin que nadie se entere. No hay nada que
+            // guardar: la señal va enseguida.
+            if (senal) mostrarSenalDeMarca(senal.mapa, senal.donde, `${signoDeEstado(estado)} ${senal.letra}`)
             setReciente({ id: ++numeroDeMarca.current, texto: textoSinCambio(estado, alcance), cambios, fase: 'sin-cambio' })
             return
           }
           await enqueueAll(conOrigenAdmin(entradasDeMarca(cambios, estado, territorioId, userId), comoAdmin))
+          // El «✓ C» sobre el lugar va DESPUÉS de guardar en el teléfono (M7):
+          // antes se veía aunque el guardado fallara.
+          if (senal) mostrarSenalDeMarca(senal.mapa, senal.donde, `${signoDeEstado(estado)} ${senal.letra}`)
           const alDia = { ...estadosAlDia.current }
           for (const c of cambios) alDia[c.ladoId] = estado
           estadosAlDia.current = alDia
@@ -1411,8 +1439,8 @@ export function PredicacionPage() {
           // después vuelve solo a «Recorrida», y el aviso lo dice.
           const siguiente = estadoDespuesDeMarcar(estado)
           if (siguiente !== estado) setEstadoElegido(siguiente)
-        } catch (failure) {
-          setAviso(failure instanceof Error ? failure.message : 'No se pudo conservar la marca. Las anteriores siguen pendientes.')
+        } catch {
+          avisarFalla(TEXTO_MARCA_NO_GUARDADA)
         } finally {
           void sync()
         }
@@ -1440,8 +1468,9 @@ export function PredicacionPage() {
         setHayParaDeshacer(resto.length > 0)
         setAviso(null)
         setReciente({ ...reciente, fase: 'deshecha' })
-      } catch (failure) {
-        setAviso(failure instanceof Error ? failure.message : 'No se pudo deshacer la marca. Probá de nuevo.')
+      } catch {
+        // En la barra, como el error al marcar (M7).
+        setReciente({ id: ++numeroDeMarca.current, texto: TEXTO_NO_SE_DESHIZO, cambios: [], fase: 'error', fija: true })
       } finally {
         void sync()
       }
@@ -1765,6 +1794,8 @@ export function PredicacionPage() {
   // Marcas rechazadas para siempre: no cuentan como «pendientes».
   const rechazadas = cola.events.filter((event) => event.status === 'error')
   const enCamino = cola.events.length - rechazadas.length
+  // Dichas en manzanas y cuadras, como lo que falta enviar (B5, M6).
+  const conteoRechazadas = contarCuadras(rechazadas, cuadrasDe)
 
   // Devolver se pregunta en una hoja propia, con «Cancelar» a la vista. Lo
   // que impide devolver (marcas sin enviar) se dice antes de preguntar.
@@ -1909,7 +1940,43 @@ export function PredicacionPage() {
   // contador). Antes iba uno solo por vez y, sin señal, el de la marca tapaba
   // el «Sin señal» y la cuenta de marcas sin enviar (ronda «después», D).
   // La frase de la tarjeta después de «Listo», viva: pasa sola a «Todo enviado.».
-  const fraseTarjeta = terminoDeMarcar ? fraseDeLaTarjeta(porEnviar) : null
+  // Si la base rechazó algo lo dice primero, en vez de «Guardado» (M6).
+  const fraseTarjeta = terminoDeMarcar ? fraseDeLaTarjeta(porEnviar, conteoRechazadas) : null
+  // Lo que la base rechazó, por manzana, con «Descartar». Va plegado arriba de
+  // la página y en una hoja propia que se abre desde la barra o la tarjeta.
+  const listaDeRechazadas = (
+    <div className="rechazadasCuerpo">
+      <p className="sub">No se guardaron en la base. Podés intentar de nuevo o descartarlas; lo demás sigue su camino.</p>
+      {agruparRechazadas(rechazadas, manzanas).map((g) => (
+        <div className="grupoRechazado" key={g.clave}>
+          <h3>{g.titulo}</h3>
+          {rechazadas.filter((e) => g.ids.includes(e.id)).map((e) => (
+            <p className="marcaRechazada" key={e.id}>
+              <span>
+                {describirCuadra(e, manzanas, lados)}. {e.origen === 'admin' && e.lastError === MENSAJE_FALTA_HABILITAR_ADMIN ? e.lastError : motivoHumano(e.lastError)}
+              </span>
+              <button type="button" className="botonChico" onClick={() => void cola.discard([e.id])}>
+                <Icono nombre="eliminar" tamaño={18} />
+                Descartar
+              </button>
+            </p>
+          ))}
+        </div>
+      ))}
+      <div className="botonesRechazadas">
+        <button className="boton secundario" disabled={cola.sending} onClick={() => void cola.retry()}>
+          <Icono nombre="reintentar" tamaño={18} />Intentar de nuevo
+        </button>
+        <button
+          className="boton secundario"
+          onClick={() => setConfirmaDescartar(true)}
+        >
+          <Icono nombre="eliminar" tamaño={18} />
+          Descartar todas
+        </button>
+      </div>
+    </div>
+  )
   const avisosCalle = (
     <>
       <AvisoDeCopia copia={copiaALaVista({ enMapa, copia: copiaVisible, enLinea: online })} />
@@ -1923,6 +1990,8 @@ export function PredicacionPage() {
         onReintentar={() => void cola.retry()}
       />
       <AvisoDeshacer marca={enMapa ? reciente : null} onDeshacer={() => void deshacerUltima()} />
+      {/* Lo que la base rechazó se dice también mientras se marca (M6). */}
+      <AvisoRechazadas rechazadas={enMapa ? conteoRechazadas : CONTEO_VACIO} onVer={() => setVerRechazadas(true)} />
     </>
   )
 
@@ -1996,35 +2065,9 @@ export function PredicacionPage() {
           <details className="rechazadas">
             <summary>
               <Icono nombre="error" tamaño={22} />
-              {rechazadas.length === 1 ? '1 marca que no se pudo enviar' : `${rechazadas.length} marcas que no se pudieron enviar`}
+              {textoDeRechazadas(conteoRechazadas)}
             </summary>
-            <div className="rechazadasCuerpo">
-              <p className="sub">El servidor no las aceptó. Podés intentar de nuevo o descartarlas; las demás marcas siguen su camino.</p>
-              {agruparRechazadas(rechazadas, manzanas).map((g) => (
-                <div className="grupoRechazado" key={g.clave}>
-                  <h3>{g.titulo}</h3>
-                  {rechazadas.filter((e) => g.ids.includes(e.id)).map((e) => (
-                    <p className="marcaRechazada" key={e.id}>
-                      <span>
-                        {describirCuadra(e, manzanas, lados)}. {e.origen === 'admin' && e.lastError === MENSAJE_FALTA_HABILITAR_ADMIN ? e.lastError : motivoHumano(e.lastError)}
-                      </span>
-                      <button type="button" className="botonChico" onClick={() => void cola.discard([e.id])}>Descartar</button>
-                    </p>
-                  ))}
-                </div>
-              ))}
-              <div className="botonesRechazadas">
-                <button className="boton secundario" disabled={cola.sending} onClick={() => void cola.retry()}>
-                  <Icono nombre="reintentar" tamaño={18} />Intentar de nuevo
-                </button>
-                <button
-                  className="boton secundario"
-                  onClick={() => setConfirmaDescartar(true)}
-                >
-                  Descartar todas
-                </button>
-              </div>
-            </div>
+            {listaDeRechazadas}
           </details>
         )}
         {enCamino > 0 && rechazadas.length > 0 && <p className="sub">El mapa puede incluir avance pendiente. No borres los datos del navegador hasta que termine el envío.</p>}
@@ -2467,12 +2510,18 @@ export function PredicacionPage() {
                 {/* Siempre vive (vacía no ocupa lugar): un role="status" que
                     aparece junto con su texto no se anuncia. */}
                 <p className="guardado" role="status" hidden={!fraseTarjeta}>
-                  {fraseTarjeta && (
+                  {fraseTarjeta?.verCuales ? (
+                    // «2 cuadras no se guardaron. Tocá para ver cuáles.» (M6)
+                    <button type="button" className="guardadoVerCuales" onClick={() => setVerRechazadas(true)}>
+                      <Icono nombre={fraseTarjeta.icono} tamaño={22} />
+                      <span>{fraseTarjeta.texto}</span>
+                    </button>
+                  ) : fraseTarjeta ? (
                     <>
                       <Icono nombre={fraseTarjeta.icono} tamaño={22} />
                       <span>{fraseTarjeta.texto}</span>
                     </>
-                  )}
+                  ) : null}
                 </p>
                 {puedeMarcar && (
                   <button className="boton principal" data-guia="marcar" onClick={abrirParaMarcar}>
@@ -2641,10 +2690,19 @@ export function PredicacionPage() {
       {/* Era un cartel del navegador. Va acá, fuera de las tres vistas: el
           botón «Descartar todas» se ve en «Hoy», «Salidas» y «Territorio», y
           una hoja metida en una vista oculta no se dibuja. */}
+      {/* Lo que no se guardó, abierto desde la barra o la tarjeta (M6). Es un
+          <dialog>: se ve también encima del mapa grande. */}
+      <Modal
+        abierto={verRechazadas && rechazadas.length > 0}
+        alCerrar={() => setVerRechazadas(false)}
+        titulo={rechazadas.length ? textoDeRechazadas(conteoRechazadas) : 'Todo se guardó'}
+      >
+        {listaDeRechazadas}
+      </Modal>
       <Modal
         abierto={confirmaDescartar && rechazadas.length > 0}
         alCerrar={() => setConfirmaDescartar(false)}
-        titulo={rechazadas.length === 1 ? '¿Descartar esta marca?' : `¿Descartar estas ${rechazadas.length} marcas?`}
+        titulo={`¿Descartar ${decirConteo(conteoRechazadas)} que no se ${totalDelConteo(conteoRechazadas) === 1 ? 'guardó' : 'guardaron'}?`}
       >
         <p className="devolverTexto">
           No se envían y el mapa vuelve a como está guardado.

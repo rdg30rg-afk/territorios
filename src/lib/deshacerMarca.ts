@@ -198,6 +198,14 @@ export function textoSinCambio(estado: EstadoDeCobertura, alcance: Alcance) {
 
 export const TEXTO_DESHECHO = 'Listo, quedó como estaba'
 
+/**
+ * Cuando el teléfono no pudo guardar la marca (memoria llena, navegación
+ * privada): se dice en la barra, donde se está mirando, y no arriba de la
+ * página, detrás del mapa (auditoría del marcado, M7).
+ */
+export const TEXTO_MARCA_NO_GUARDADA = 'No se pudo guardar esta marca. Probá de nuevo.'
+export const TEXTO_NO_SE_DESHIZO = 'No se pudo deshacer. Probá de nuevo.'
+
 export type MarcaReciente = {
   id: number
   texto: string
@@ -206,11 +214,12 @@ export type MarcaReciente = {
    * `deshecha`: ya se apretó el botón; se muestra la confirmación y nada más.
    * `sin-cambio`: el toque cayó en algo que ya estaba así; se dice y no hay
    * nada que deshacer.
+   * `error`: no se pudo guardar (o deshacer) en el teléfono (M7).
    */
-  fase: 'reciente' | 'deshecha' | 'sin-cambio'
+  fase: 'reciente' | 'deshecha' | 'sin-cambio' | 'error'
   /**
-   * La marca pisó otras (M2): el aviso no se va a los 12 segundos, se queda
-   * hasta el toque siguiente mientras se marca.
+   * La marca pisó otras (M2), o es un error: el aviso no se va a los 12
+   * segundos, se queda hasta el toque siguiente mientras se marca.
    */
   fija?: boolean
 }

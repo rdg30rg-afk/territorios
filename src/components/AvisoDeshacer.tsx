@@ -20,7 +20,7 @@ export function AvisoDeshacer({
   // La región vive siempre: un role="status" que aparece junto con su texto
   // no se anuncia. Vacía y oculta no ocupa lugar.
   return (
-    <div className="avisoCalle avisoDeshacer" role="status" hidden={!marca}>
+    <div className={marca?.fase === 'error' ? 'avisoCalle avisoDeshacer conError' : 'avisoCalle avisoDeshacer'} role="status" hidden={!marca}>
       {marca?.fase === 'reciente' && (
         <>
           <Icono nombre="completo" tamaño={24} className="avisoCalleIcono" />
@@ -34,6 +34,12 @@ export function AvisoDeshacer({
       {marca?.fase === 'sin-cambio' && (
         <>
           <Icono nombre="pendiente" tamaño={24} className="avisoCalleIcono" />
+          <span className="avisoCalleTexto">{marca.texto}</span>
+        </>
+      )}
+      {marca?.fase === 'error' && (
+        <>
+          <Icono nombre="error" tamaño={24} className="avisoCalleIcono" />
           <span className="avisoCalleTexto">{marca.texto}</span>
         </>
       )}
