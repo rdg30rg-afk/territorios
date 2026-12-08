@@ -100,7 +100,8 @@ test('cambio de sesión detiene cola sin eliminar pendientes', async () => {
 test('sin Web Locks ni wrapper no afirma persistencia segura', async () => {
   if(globalThis.navigator?.locks)return
   const options=setup();delete options.lock
-  await assert.rejects(CreateOutbox(options).enqueue(input()),/entre pestañas/)
+  // Habla del teléfono y dice qué hacer (auditoría del marcado, C9 y M8).
+  await assert.rejects(CreateOutbox(options).enqueue(input()),/Este teléfono no puede marcar desde la app\. Pedile a tu encargado que marque por vos\./)
 })
 
 test('falla por mala señal: sigue pendiente, espera creciente y no bloquea a las otras cuadras', async () => {

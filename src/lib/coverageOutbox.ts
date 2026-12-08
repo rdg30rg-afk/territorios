@@ -51,7 +51,10 @@ export function CreateOutbox(options: Options) {
   if (!options.projectRef || !options.userId) throw new Error('Falta proyecto o usuario')
   const key = `coverage-outbox:v1:${encodeURIComponent(options.projectRef)}:${encodeURIComponent(options.userId)}`
   const lock: Lock = options.lock ?? (async (name, task) => {
-    if (!globalThis.navigator?.locks) throw new Error('Este navegador no permite guardar marcas de forma segura entre pestañas.')
+    // Se lee arriba de «Mi territorio» (auditoría del marcado, C9 y M8): habla
+    // del teléfono y dice qué hacer, no de «pestañas». Dejar marcar igual en
+    // estos teléfonos es de la tanda 2.
+    if (!globalThis.navigator?.locks) throw new Error('Este teléfono no puede marcar desde la app. Pedile a tu encargado que marque por vos.')
     return globalThis.navigator.locks.request(name, task)
   })
   const uuid = options.uuid ?? (() => {

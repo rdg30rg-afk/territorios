@@ -10,7 +10,9 @@ export function pendingBeforeLogout(storage: LocalStore, project: string, user: 
       if (box.version !== 1 || box.projectRef !== project || box.userId !== user || !Array.isArray(box.events)) throw Error('Formato inválido')
       // Las rechazadas para siempre (status 'error') no se van a enviar solas:
       // no frenan el cierre de sesión. Se ven y se descartan desde la pantalla.
-      coverage = box.events.filter((e: { status?: unknown } | null) => e?.status !== 'error').length
+      // Se cuentan cuadras, no eventos: marcar y deshacer la misma es una.
+      const vivas = box.events.filter((e: { status?: unknown } | null) => e?.status !== 'error')
+      coverage = new Set(vivas.map((e: { lado_id?: unknown } | null, i: number) => (typeof e?.lado_id === 'string' ? e.lado_id : `#${i}`))).size
     }
     const prefix = `territorios:result-attempt:v1:${project}:${user}:`
     for (let i = 0; i < storage.length; i++) {
@@ -18,7 +20,13 @@ export function pendingBeforeLogout(storage: LocalStore, project: string, user: 
       if (key?.startsWith(prefix) && storage.getItem(key) !== null) results++
     }
     if (!coverage && !results) return null
-    return `Tenés ${coverage} marcas y ${results} resultados de salida sin confirmar. Se conservan en este dispositivo para esta cuenta; salir no los envía ni los borra. ¿Querés cerrar sesión igualmente?`
+    // Con las palabras del hermano (auditoría del marcado, C9): cuadras, no
+    // «marcas»; informes, no «resultados»; teléfono, no «dispositivo».
+    const partes = [
+      coverage ? `${coverage} ${coverage === 1 ? 'cuadra' : 'cuadras'}` : '',
+      results ? `${results} ${results === 1 ? 'informe de salida' : 'informes de salida'}` : '',
+    ].filter(Boolean)
+    return `Todavía falta enviar ${partes.join(' y ')}. Si cerrás sesión quedan en este teléfono y se envían cuando vuelvas a entrar con tu cuenta. ¿Cerrás igual?`
   } catch {
     return 'No pudimos comprobar los envíos pendientes de este dispositivo. No borres los datos del navegador. ¿Querés cerrar sesión igualmente?'
   }

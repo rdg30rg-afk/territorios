@@ -19,6 +19,11 @@ type ErrorDeLaBase = { message?: string; code?: string; details?: string } | nul
 const ESTILO_POSTGRES =
   /violates|duplicate key|constraint|relation ".*"|column ".*"|null value|invalid input|syntax error|does not exist|could not|schema cache|permission denied|row-level security|jwt|failed to fetch|networkerror|load failed|timeout|unexpected|undefined|\bfunction\b.*\b(arguments|exist)/i
 
+/** ¿Es un mensaje escrito por Postgres (o por la red) para quien programa? */
+export function pareceDePostgres(texto: string): boolean {
+  return ESTILO_POSTGRES.test(texto)
+}
+
 /** Pasa cualquier cosa que se haya lanzado (Error, objeto de Supabase, texto) a la forma que entiende decirElError. */
 export function comoErrorDeLaBase(valor: unknown): ErrorDeLaBase {
   if (!valor) return null

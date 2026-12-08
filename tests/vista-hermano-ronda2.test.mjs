@@ -47,7 +47,8 @@ test('cerrar sesión cuenta las marcas en camino pero no las rechazadas', () => 
     return { length: 1, key: () => 'coverage-outbox:v1:dev:u1', getItem: (k) => m.get(k) ?? null }
   }
   assert.equal(pendingBeforeLogout(s([ev('error')]), 'dev', 'u1'), null)
-  assert.match(pendingBeforeLogout(s([ev('error'), ev('pending'), ev('sending')]), 'dev', 'u1'), /2 marcas/)
+  // Se dice en cuadras (auditoría del marcado, C9).
+  assert.match(pendingBeforeLogout(s([ev('error'), ev('pending'), ev('sending')]), 'dev', 'u1'), /Todavía falta enviar 2 cuadras\./)
 })
 
 test('administrador que marca: solo admin_territorios o superadmin activos, solo el territorio pedido', () => {

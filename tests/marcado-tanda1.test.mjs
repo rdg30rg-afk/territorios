@@ -288,3 +288,31 @@ test('C11: al salir del informe el botón resaltado es «Seguir con el informe»
   assert.match(aviso, /<button type="button" className="boton secundario" onClick=\{onClose\}>\s*<Icono nombre="eliminar"[^>]*\/>\s*\{stage === 'coverage' \? 'Salir y perder lo marcado'/)
   assert.doesNotMatch(aviso, /Salir sin guardar/)
 })
+
+// ------------------------------------- palabras de programador y pedir un territorio (C9, M13)
+
+test('C9: los textos dicen qué pasa y qué hacer, sin «Actualizar», «pestañas» ni «datos del navegador»', () => {
+  assert.match(pagina, /const AVISO_COBERTURA_FALLO = 'No pudimos cargar lo que ya está marcado\.'/)
+  // Con su botón, salvo en «Mi territorio», donde el título ya trae uno.
+  assert.match(pagina, /\{aviso === AVISO_COBERTURA_FALLO && !\(vista === 'territorio' && mapaFallo === miTerritorio\?\.id\) && \(\s*<div className="hoja">\s*<button className="boton principal" onClick=\{[^\n]*\}>\s*<Icono nombre="reintentar"[^>]*\/>\s*Volver a intentar/)
+  assert.match(pagina, /Hay marcas que todavía no se enviaron\. No desinstales la app hasta que diga «Todo enviado»\./)
+  assert.doesNotMatch(pagina, /Tocá Actualizar|No borres los datos del navegador hasta que termine/)
+  assert.doesNotMatch(leer('src/lib/coverageOutbox.ts'), /entre pestañas/)
+})
+
+test('M13: al pedir un territorio ocupado se muestra el motivo de la base', async () => {
+  const { textoDelPedidoFallido, TEXTO_YA_PEDIDO, TEXTO_PEDIDO_FALLO } = await import('../src/lib/pedirTerritorio.ts')
+  const ocupado = 'Este territorio ya está asignado a otra persona. Pedile a tu encargado otro territorio.'
+  assert.equal(textoDelPedidoFallido({ code: '23505', message: ocupado }), ocupado)
+  assert.equal(textoDelPedidoFallido({ code: '22023', message: 'Ya tenés este territorio asignado' }), 'Ya tenés este territorio asignado')
+  // El índice único crudo: ya hay un pedido esperando.
+  assert.equal(textoDelPedidoFallido({ code: '23505', message: 'duplicate key value violates unique constraint "x"' }), TEXTO_YA_PEDIDO)
+  // La red o un mensaje técnico: lo de siempre.
+  assert.equal(textoDelPedidoFallido({ message: 'TypeError: Failed to fetch' }), TEXTO_PEDIDO_FALLO)
+  assert.equal(textoDelPedidoFallido({ code: 'PGRST202', message: 'Could not find the function' }), TEXTO_PEDIDO_FALLO)
+  assert.equal(textoDelPedidoFallido(null), TEXTO_PEDIDO_FALLO)
+  assert.match(pagina, /setAviso\(textoDelPedidoFallido\(error\)\)/)
+  // La base sigue diciendo exactamente eso.
+  const sql = leer('supabase/migrations/20261113030000_reservas_bloquear_territorio_asignado.sql')
+  assert.ok(sql.includes(`raise exception '${ocupado}'`))
+})

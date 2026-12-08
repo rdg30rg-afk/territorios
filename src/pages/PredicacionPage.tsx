@@ -128,6 +128,7 @@ import {
   totalDelConteo,
   useModoDeEnvio,
 } from '../lib/marcasPendientes'
+import { textoDelPedidoFallido } from '../lib/pedirTerritorio'
 import { AvisoRechazadas } from '../components/AvisoRechazadas'
 import { bloquearFondo, enfocarSinMover } from '../lib/vistaHermanoFondo'
 import { usePantallaEncendida } from '../lib/pantallaEncendida'
@@ -222,7 +223,9 @@ const MENSAJE_CARGA_PROGRAMA_LENTA = 'La carga del programa tardó demasiado.'
 // quedaban en pantalla aunque ya estuviera todo al día).
 const AVISO_PROGRAMA_LENTO = 'El programa tardó demasiado en cargar. Revisá la conexión y tocá Actualizar programa.'
 const AVISO_PROGRAMA_FALLO = 'No pudimos actualizar el programa y tus asignaciones. Revisá la conexión y tocá Actualizar programa.'
-const AVISO_COBERTURA_FALLO = 'No pudimos cargar la cobertura. Tocá Actualizar para volver a intentar.'
+// Antes mandaba a tocar un botón «Actualizar» que en «Mi territorio» no
+// existe (auditoría del marcado, C9). Va con su «Volver a intentar».
+const AVISO_COBERTURA_FALLO = 'No pudimos cargar lo que ya está marcado.'
 const sinAvisoDeCarga = (visto: string | null, ...retirar: string[]) => (visto && retirar.includes(visto) ? null : visto)
 
 const TAMANIO_GUARDADO = 'vh-tamanio-del-texto'
@@ -1780,11 +1783,8 @@ export function PredicacionPage() {
     const { error } = await supabase.rpc('solicitar_territorio', { p_territory_id: miTerritorio.id })
     setSolicitando(false)
     if (error) {
-      setAviso(
-        error.code === '23505'
-          ? 'Ya pediste este territorio. Está esperando respuesta.'
-          : 'No se pudo enviar el pedido. Probá de nuevo en un rato.',
-      )
+      // El motivo de la base, si lo dio («ya está asignado a otra persona»): M13.
+      setAviso(textoDelPedidoFallido(error))
       return
     }
     setRevision((value) => value + 1)
@@ -2052,6 +2052,15 @@ export function PredicacionPage() {
         <Icono nombre="pendiente" tamaño={20} />
         <span>{aviso}</span>
       </p>
+      {/* En «Mi territorio» el título ya trae su «Volver a intentar». */}
+      {aviso === AVISO_COBERTURA_FALLO && !(vista === 'territorio' && mapaFallo === miTerritorio?.id) && (
+        <div className="hoja">
+          <button className="boton principal" onClick={() => { setMapaFallo(null); setRevision((value) => value + 1) }}>
+            <Icono nombre="reintentar" tamaño={18} />
+            Volver a intentar
+          </button>
+        </div>
+      )}
       {/* Arriba de la página solo lo que hay que resolver: un error de la cola o
           marcas rechazadas. Lo que está en camino lo dice el aviso de abajo
           («Enviando…», «Todo enviado»). Antes este bloque aparecía y se iba con
@@ -2070,7 +2079,7 @@ export function PredicacionPage() {
             {listaDeRechazadas}
           </details>
         )}
-        {enCamino > 0 && rechazadas.length > 0 && <p className="sub">El mapa puede incluir avance pendiente. No borres los datos del navegador hasta que termine el envío.</p>}
+        {enCamino > 0 && rechazadas.length > 0 && <p className="sub">Hay marcas que todavía no se enviaron. No desinstales la app hasta que diga «Todo enviado».</p>}
       </div>
 
       {/* ------------------------------------------------------------ HOY */}
