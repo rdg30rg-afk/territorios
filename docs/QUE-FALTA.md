@@ -333,6 +333,22 @@ los corre juntos sobre las 605 manzanas y falla si se separan.
       teléfono (`vh-bienvenida:<cuenta>`). Lógica en `src/lib/bienvenida.ts`,
       pruebas en `tests/bienvenida.test.mjs`. Queda: que el dueño lo pruebe
       con hermanos de verdad, y el icono de la app sigue siendo el anterior.
+- [x] **La entrada y el registro, con el pin** (7-dic-2026, rama `v2`). La
+      pantalla de ingreso tiene al pin sobre lima y campos grandes; ingresar
+      funciona igual. Ya no hay pestañas «Ingresar / Solicitar acceso»: crear
+      la cuenta es una tarjeta aparte que lleva a **cuatro pasos de una
+      pregunta** (nombre, correo, usuario y contraseña, código del grupo), con
+      los mismos datos de antes. El usuario se sugiere a partir del nombre.
+      Cada error dice qué hacer y vuelve al paso donde se arregla. Al terminar
+      hay una pantalla «Lo que sigue» con los pasos numerados, que se guarda
+      mientras dure la pestaña (`entrada:fin`). Arreglo de paso: con un código
+      de grupo equivocado la cuenta se creaba igual y solo se veía un error;
+      ahora `signUp` avisa `cuentaCreada` y se le dice cómo poner el código
+      después. Lógica en `src/lib/registro.ts`, estilos en
+      `src/styles/entrada.css`, pruebas en `tests/registro.test.mjs`. Queda:
+      **no se probó un registro de verdad** (crea una cuenta en producción);
+      la pantalla final se vio con datos de ejemplo. Las pantallas de espera
+      de después de entrar no se tocaron.
 
 ---
 

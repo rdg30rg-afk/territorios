@@ -4,7 +4,7 @@ import { LECCIONES, NIVELES, loTuyo, type IdLeccion, type NivelTelefono, type Re
 import { bloquearFondo } from '../lib/vistaHermanoFondo'
 import { TAMANIOS_TEXTO, nombreDeTamanio } from '../lib/vistaHermanoSalidas'
 import { Icono } from './Icono'
-import { ManoDelPin, PinCompanero, PinMarca } from './PinCompanero'
+import { ChispasDelPin as Chispas, ManoDelPin, PinCompanero, PinMarca } from './PinCompanero'
 
 /**
  * LA PRIMERA ENTRADA
@@ -24,18 +24,6 @@ const LETRAS = [
   { paso: TAMANIOS_TEXTO[1], nombre: 'Grande' },
   { paso: TAMANIOS_TEXTO[2], nombre: 'Muy grande' },
 ] as const
-
-function Chispas({ abajo = false }: { abajo?: boolean }) {
-  return (
-    <svg className={abajo ? 'bv-chispas abajo' : 'bv-chispas'} viewBox="0 0 40 40" width="34" height="34" aria-hidden="true" focusable="false">
-      <g fill="none" stroke="#ff6b4a" strokeWidth="5" strokeLinecap="round">
-        <path d="M8,26 L4,14" />
-        <path d="M19,22 L24,8" />
-        <path d="M28,30 L38,24" />
-      </g>
-    </svg>
-  )
-}
 
 /** Las manzanas del fondo de la primera pantalla: el mismo mapa del icono. */
 function Manzanas() {

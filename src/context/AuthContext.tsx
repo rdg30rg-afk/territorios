@@ -589,6 +589,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           error: /ningún grupo|ningun grupo|22023/i.test(joinError.message)
             ? 'Ese código no es de ningún grupo. Fijate si lo copiaste bien.'
             : joinError.message,
+          // La cuenta ya quedó hecha: lo que falló fue el código. Quien
+          // muestra el error tiene que decirlo, porque «crear» de nuevo
+          // contestaría que ese correo ya está en uso.
+          cuentaCreada: true,
         }
       }
       return { error: null, joined: true, confirmed: true }

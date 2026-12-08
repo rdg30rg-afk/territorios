@@ -217,3 +217,16 @@ export function PinMarca({ alto = 27 }: { alto?: number }) {
     </svg>
   )
 }
+
+/** Las tres rayitas de entusiasmo que acompañan una palabra resaltada. */
+export function ChispasDelPin({ abajo = false }: { abajo?: boolean }) {
+  return (
+    <svg className={abajo ? 'bv-chispas abajo' : 'bv-chispas'} viewBox="0 0 40 40" width="34" height="34" aria-hidden="true" focusable="false">
+      <g fill="none" stroke={BASE} strokeWidth="5" strokeLinecap="round">
+        <path d="M8,26 L4,14" />
+        <path d="M19,22 L24,8" />
+        <path d="M28,30 L38,24" />
+      </g>
+    </svg>
+  )
+}

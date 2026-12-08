@@ -1,0 +1,187 @@
+/* LA PUERTA: entrar, crear la cuenta y recuperar la contraseña.
+   Usa los colores, la letra y las piezas del pin (bienvenida.css). Las reglas
+   de siempre: texto de 16 px o más, 56 px lo que se toca, y nada que se
+   entienda solo por el color (los avisos llevan su dibujo).
+   La página va en el flujo normal, sin capas fijas: cuando sube el teclado
+   del teléfono, se puede correr con el dedo y el botón queda a mano. */
+
+.vh.entrada {
+  box-sizing: border-box; min-height: 100dvh; padding-bottom: 0;
+  display: flex; justify-content: center;
+  background: var(--canvas); color: var(--ink);
+}
+.vh .entrada-columna {
+  width: 100%; max-width: 520px; min-width: 0; min-height: 100dvh;
+  display: flex; flex-direction: column;
+}
+
+/* ------------------------------------------------ entrar */
+.vh.entrada-ingreso { background: var(--lime); }
+.vh .entrada-heroe {
+  flex: none; position: relative;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 24px 30px;
+}
+.vh .entrada-heroe .bv-marca { min-height: 56px; }
+.vh .entrada-heroe .bv-titulo { margin-top: 8px; }
+/* Un punto más chico que en la bienvenida: al lado va el pin, y entre la
+   palabra y él tienen que entrar las chispas sin tocar a ninguno. */
+.vh .entrada-heroe .bv-titulo.grande { font-size: min(calc(46px * var(--step)), 12.2vw, 66px); }
+.vh .entrada-pin {
+  position: absolute; right: 10px; bottom: -14px; z-index: 2;
+  width: min(132px, 36vw); height: auto; overflow: visible; pointer-events: none;
+}
+/* Las chispas quedan entre la palabra y el pin, sin tocar a ninguno. */
+.vh .entrada-heroe .bv-chispas.abajo { right: -31px; top: 15px; width: 27px; height: 27px; }
+@media (max-width: 350px) {
+  .vh .entrada-heroe .bv-chispas { display: none; }
+}
+
+.vh .entrada-hoja {
+  flex: 1; position: relative; z-index: 1;
+  display: flex; flex-direction: column; gap: 18px;
+  padding: 26px 24px calc(22px + env(safe-area-inset-bottom, 0px));
+  background: var(--canvas); border-radius: 34px 34px 0 0;
+}
+
+.vh .entrada-form { display: flex; flex-direction: column; gap: 16px; }
+
+/* Un campo: el nombre arriba, grande, y la caja con borde que se ve. */
+.vh.entrada .entrada-campo,
+.vh.entrada .ingreso-paso label {
+  display: flex; flex-direction: column; gap: 8px;
+  font-size: var(--t-body); line-height: 1.25; font-weight: 700; color: var(--ink);
+}
+.vh.entrada .entrada-campo input,
+.vh.entrada .ingreso-paso input {
+  width: 100%; min-height: 60px; padding: 12px 18px;
+  border: 2px solid #8f8b7c; border-radius: 18px;
+  background: #fff; color: var(--ink);
+  font: 600 calc(19px * var(--step))/1.25 Urbanist, sans-serif;
+}
+/* El ejemplo va más chico que lo escrito: tiene que entrar entero aunque la
+   letra esté en «Muy grande». */
+.vh.entrada .entrada-campo input::placeholder,
+.vh.entrada .ingreso-paso input::placeholder {
+  color: var(--fg-3); font-weight: 500; opacity: 1;
+  font-size: max(16px, min(1em, 4.7vw));
+}
+.vh.entrada .entrada-campo input:focus,
+.vh.entrada .ingreso-paso input:focus {
+  border-color: var(--ink); outline: 3px solid var(--lime-deep); outline-offset: 2px;
+}
+.vh .entrada-campo small {
+  font-size: var(--t-label); line-height: 1.35; font-weight: 500; color: var(--fg-2);
+}
+.vh.entrada input.entrada-codigo {
+  font-size: calc(26px * var(--step)); font-weight: 800; letter-spacing: .22em; text-align: center;
+}
+
+.vh.entrada .entrada-casilla {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 56px; margin: -8px 0;
+  font-size: var(--t-body); line-height: 1.25; font-weight: 600; color: var(--ink); cursor: pointer;
+}
+.vh.entrada .entrada-casilla input {
+  flex: none; width: 28px; height: 28px; min-height: 28px; margin: 0;
+  border-color: #8f8b7c;
+}
+.vh.entrada label.entrada-casilla input:checked { border-color: var(--ink); }
+
+/* Un aviso: fondo tenue, borde y dibujo. No depende del color. */
+.vh .entrada-aviso,
+.vh.entrada .ingreso-paso .form-feedback {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 0; padding: 14px 16px; border-radius: 18px;
+  font-size: var(--t-body); line-height: 1.35; font-weight: 600;
+}
+.vh .entrada-aviso svg { flex: none; margin-top: 1px; }
+.vh .entrada-aviso span { flex: 1; min-width: 0; }
+.vh .entrada-aviso.error,
+.vh.entrada .ingreso-paso .form-feedback.error { background: var(--warn-bg); border: 2px solid var(--warn-line); color: #6f3d04; }
+.vh .entrada-aviso.bien,
+.vh.entrada .ingreso-paso .form-feedback.success { background: var(--good-bg); border: 2px solid var(--good-line); color: var(--good-fg); }
+
+.vh.entrada .ingreso-enlace { color: var(--ink); font-size: max(17px, var(--t-label)); font-weight: 700; }
+
+/* «¿Es tu primera vez?»: una tarjeta entera que se toca, aparte del ingreso. */
+.vh.entrada .entrada-nuevo {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 78px; margin-top: auto; padding: 12px 14px 12px 22px;
+  border: 2px solid var(--lime-deep); border-radius: 26px; cursor: pointer;
+  background: var(--lime); color: var(--ink); text-align: left;
+  font-family: Urbanist, sans-serif;
+}
+.vh.entrada .entrada-nuevo:active { background: var(--lime-deep); }
+.vh .entrada-nuevo-texto { flex: 1; min-width: 0; display: block; }
+.vh .entrada-nuevo-texto span { display: block; font-size: var(--t-label); line-height: 1.25; font-weight: 600; color: #2c3320; }
+.vh .entrada-nuevo-texto b { display: block; margin-top: 3px; font-size: var(--t-lead); line-height: 1.15; font-weight: 800; letter-spacing: -.015em; }
+.vh .entrada-nuevo-flecha {
+  flex: none; width: 44px; height: 44px; border-radius: 22px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--ink); color: var(--lime);
+}
+.vh.entrada .bv-boton:disabled,
+.vh.entrada .entrada-nuevo:disabled { opacity: .6; cursor: wait; }
+
+/* ------------------------------------------------ crear la cuenta */
+.vh.entrada .bv-cab { padding-left: 24px; padding-right: 24px; }
+.vh .entrada-cuerpo {
+  flex: 1; display: flex; flex-direction: column;
+  padding: 0 24px calc(28px + env(safe-area-inset-bottom, 0px));
+}
+.vh .entrada-paso { display: flex; flex-direction: column; }
+.vh.entrada .bv-titulo { margin-top: 10px; }
+
+/* La tarjeta donde se escribe, con el pin que se asoma a mirar. */
+.vh .entrada-tarjeta { position: relative; margin-top: 100px; }
+.vh .entrada-tarjeta-cuerpo {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 20px 18px 16px; border-radius: 26px; background: #fff;
+  box-shadow: 0 10px 24px rgba(60, 55, 35, .10), 0 1px 2px rgba(60, 55, 35, .08);
+}
+.vh .entrada-asoma { position: absolute; right: 6px; top: -88px; z-index: 0; pointer-events: none; }
+.vh .entrada-mano { position: absolute; top: -13px; z-index: 2; pointer-events: none; }
+.vh .entrada-mano.uno { right: 106px; }
+.vh .entrada-mano.dos { right: 4px; }
+
+.vh .entrada-paso > .entrada-aviso { margin-top: 16px; }
+.vh .entrada-pie { margin-top: 18px; }
+.vh .entrada-despues { margin-top: 14px; text-align: center; }
+
+/* ------------------------------------------------ el final */
+.vh .entrada-feliz { align-self: center; margin-top: 4px; overflow: visible; }
+.vh .entrada-sigue { margin: 24px 0 10px; font-size: var(--t-lead); line-height: 1.2; font-weight: 800; letter-spacing: -.015em; }
+.vh .entrada-lista {
+  margin-bottom: 22px; border-radius: 26px; background: #fff;
+  box-shadow: 0 10px 24px rgba(60, 55, 35, .10), 0 1px 2px rgba(60, 55, 35, .08);
+}
+.vh .entrada-lista li { min-height: 64px; }
+
+/* ------------------------------------------------ recuperar la contraseña */
+.vh.entrada .ingreso-paso {
+  display: flex; flex-direction: column; gap: 16px; padding: 0;
+  grid-column: auto; grid-row: auto;
+}
+.vh.entrada .ingreso-titulo {
+  margin: 0; color: var(--ink);
+  font-size: min(calc(29px * var(--step)), 8.4vw); line-height: 1.12; font-weight: 800; letter-spacing: -.022em;
+}
+.vh.entrada .ingreso-texto { font-size: var(--t-body); line-height: 1.4; font-weight: 500; color: var(--fg-2); }
+.vh.entrada .ingreso-aparte { border-top-color: var(--line); }
+.vh.entrada .ingreso-paso .primary-button {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 60px; margin: 0; padding: 10px 22px;
+  border: 0; border-radius: 30px; cursor: pointer; box-shadow: none;
+  background: var(--ink); color: #fff; text-align: center;
+  font: 700 min(calc(19px * var(--step)), 6vw)/1.15 Urbanist, sans-serif;
+}
+.vh.entrada .ingreso-paso .primary-button:hover:not(:disabled) { background: #2b3037; color: #fff; }
+.vh.entrada .ingreso-paso .primary-button:disabled { opacity: .6; cursor: wait; }
+
+/* ------------------------------------------------ pantalla ancha */
+@media (min-width: 560px) {
+  .vh.entrada { align-items: flex-start; padding: 32px 0; }
+  .vh .entrada-columna { min-height: 0; }
+  .vh .entrada-hoja { flex: none; border-radius: 34px; }
+}
