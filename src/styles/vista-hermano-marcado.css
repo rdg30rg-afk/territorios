@@ -140,7 +140,8 @@
   background: var(--lime); border: 2px solid var(--ink); color: var(--ink); font-weight: 700;
   min-height: 36px;
 }
-.vh .salida.esMia { border-left: 6px solid var(--ink); }
+/* Sin raya de color al costado (auditoría del marcado, C15): lo dice el chip
+   «Conducís vos», con ícono y palabra. */
 .vh .estadoInforme {
   display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0;
   font-size: var(--t-label); font-weight: 600; line-height: 1.35;

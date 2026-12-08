@@ -326,3 +326,15 @@ test('M10: «Listo» no vacía «Deshacer»; cambiar de territorio sí', () => {
   // Ningún otro lugar vacía la pila (deshacer la achica de a una).
   assert.equal(pagina.match(/pila\.current = \[\]/g).length, 1)
 })
+
+// ------------------------------------------------------ sin raya al costado (C15)
+
+test('C15: la salida propia no lleva raya de color al costado; lo dice «Conducís vos»', () => {
+  const css = leer('src/styles/vista-hermano-marcado.css')
+  assert.doesNotMatch(css, /\.salida\.esMia\s*\{[^}]*border-left/)
+  // Ninguna raya gruesa al costado en las hojas de la vista del hermano.
+  for (const hoja of ['src/styles/vista-hermano.css', 'src/styles/vista-hermano-marcado.css', 'src/styles/barra-marcado.css']) {
+    assert.doesNotMatch(leer(hoja), /border-(left|inline-start)\s*:\s*([3-9]|\d\d)px/, hoja)
+  }
+  assert.match(pagina, /<span className="marca-chip mia">\s*<Icono nombre="conductor"[^>]*\/> Conducís vos/)
+})
