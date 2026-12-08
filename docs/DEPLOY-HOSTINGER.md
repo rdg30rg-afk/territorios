@@ -48,6 +48,12 @@ limpieza única de las copias opacas al arrancar
 archivos coinciden. Comprobado en el sitio real: de 2.212 copias opacas quedó
 0 y «Mi territorio» dice «Listo para usar sin señal». Sin migraciones.
 
+**Tercera del día, `publicacion-2026-12-07c` (`b2644a3`):** rediseño de los
+carteles de «Dónde estoy» (una sola tarjeta con «Volver al territorio»
+adentro, sin raya de color ni borde, «fuera» en teja). 139 de 139 archivos
+coinciden. Visto a 375 px en una página de prueba con los siete estados; **no
+se vio sobre el mapa real con el GPS andando**. Sin migraciones.
+
 ## Publicación del 5 de diciembre de 2026 — mapas del hermano
 
 - Etiqueta `publicacion-2026-12-05`, commit `2160230` (en `version.json` figura el árbol de la copia limpia `216023048ba9`).
