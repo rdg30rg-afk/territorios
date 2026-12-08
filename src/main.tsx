@@ -10,6 +10,7 @@ import './styles/theme-hermano.css'
 import App from './App.tsx'
 import { AuthProvider } from './context/AuthContext'
 import { AvisoActualizacion } from './components/AvisoActualizacion'
+import { limpiarTeselasOpacasDelNavegador } from './lib/limpiarTeselasOpacas'
 
 // Un worker instalado por una compilacion anterior puede seguir respondiendo
 // navegaciones de 127.0.0.1 aunque Vite tenga el PWA desactivado en desarrollo.
@@ -29,14 +30,26 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
   })
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <AuthProvider>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </AuthProvider>
-    {/* Fuera del router y de la sesión: avisa aunque estés en el login. */}
-    <AvisoActualizacion />
-  </StrictMode>,
-)
+// Teselas guardadas sin CORS por versiones viejas: rompen el mapa del hermano.
+// Se limpian antes de dibujar (una sola vez por navegador) para que el primer
+// mapa ya no reciba esas copias; si tarda, la app arranca igual a los 2 s.
+const limpieza = import.meta.env.DEV
+  ? Promise.resolve()
+  : Promise.race([
+      limpiarTeselasOpacasDelNavegador(),
+      new Promise((listo) => setTimeout(listo, 2000)),
+    ])
+
+void limpieza.finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <AuthProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </AuthProvider>
+      {/* Fuera del router y de la sesión: avisa aunque estés en el login. */}
+      <AvisoActualizacion />
+    </StrictMode>,
+  )
+})

@@ -92,6 +92,10 @@ export function ponerFondo(L: typeof import('leaflet'), mapa: L.Map) {
     maxNativeZoom: 19,
     maxZoom: 21,
     attribution: FONDO_MAPA.credito,
+    // Con CORS: sin esto el <img> trae una respuesta opaca, el service worker
+    // la guarda así y después la vista del hermano (MapLibre) y la precarga,
+    // que piden la misma tesela con CORS, fallan al recibir esa copia.
+    crossOrigin: 'anonymous',
   }).addTo(mapa)
   const contenedor = capa.getContainer()
   if (contenedor) contenedor.style.filter = FONDO_MAPA.filtro
