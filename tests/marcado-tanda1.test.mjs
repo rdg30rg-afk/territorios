@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { ESTADOS_DE_LA_BARRA, textoDeBorrador } from '../src/lib/marcadoFacil.ts'
-import { textoDeMarca, textoSinCambio } from '../src/lib/deshacerMarca.ts'
+import { ARRANQUE_DEL_MARCADO, ESTADOS_DE_LA_BARRA, estadoDespuesDeMarcar, textoDeBorrador } from '../src/lib/marcadoFacil.ts'
+import { nombreDelAlcance, textoDeMarca, textoSinCambio } from '../src/lib/deshacerMarca.ts'
 import { LEYENDA_DE_ESTADOS, textoDeCuadras } from '../src/lib/estadoManzana.ts'
 import { describirCuadra } from '../src/lib/marcasRechazadas.ts'
 
@@ -58,4 +58,36 @@ test('C3 y decisión 4: ningún texto de la vista del hermano dice «Revisitar»
     const malos = textos.filter((t) => /revisit|accesible/i.test(t))
     assert.deepEqual(malos, [], `${ruta} todavía dice: ${malos.join(' | ')}`)
   }
+})
+
+// ------------------------------- arranque y excepciones de un toque (M1, decisión 5)
+
+const pagina = leer('src/pages/PredicacionPage.tsx')
+
+test('M1a: entrar a marcar arranca siempre en «Recorrida» y «Manzana»', () => {
+  assert.deepEqual(ARRANQUE_DEL_MARCADO, { estado: 'recorrido', modo: 'manzana' })
+  const empezar = pagina.match(/const empezarAMarcar = \(\) => \{([\s\S]*?)\n {2}\}/)
+  assert.ok(empezar, 'falta empezarAMarcar')
+  assert.match(empezar[1], /setEstadoElegido\(ARRANQUE_DEL_MARCADO\.estado\)/)
+  assert.match(empezar[1], /setModoMarcar\(ARRANQUE_DEL_MARCADO\.modo\)/)
+  assert.match(empezar[1], /setMarcando\(true\)/)
+  // Las dos puertas («Marcar lo que recorrí» y «Empezar a marcar» del mapa grande) pasan por ahí.
+  assert.match(pagina, /const abrirParaMarcar = \(\) => \{\n\s+setHoja\(\{ propio: true \}\)\n\s+empezarAMarcar\(\)/)
+  assert.match(pagina, /onEmpezar=\{empezarAMarcar\}/)
+  assert.equal((pagina.match(/setMarcando\(true\)/g) ?? []).length, 1, 'otra puerta entra a marcar sin reiniciar la barra')
+})
+
+test('M1b y decisión 5: «No se pudo» y «Volver a pasar» valen para un toque y el aviso lo dice', () => {
+  for (const e of ['revisitar', 'no_accesible', 'sin_dato', 'recorrido']) assert.equal(estadoDespuesDeMarcar(e), 'recorrido')
+  const c = { tipo: 'manzana', etiqueta: 'c' }
+  assert.equal(textoDeMarca('no_accesible', c), 'Manzana C: no se pudo. Seguís marcando Recorrida.')
+  assert.equal(textoDeMarca('revisitar', c), 'Manzana C: volver a pasar. Seguís marcando Recorrida.')
+  assert.equal(textoDeMarca('recorrido', c), 'Marcaste la manzana C')
+  const cuadra = { tipo: 'cuadra', numero: 2, etiqueta: 'c', rumbo: 'de arriba' }
+  assert.equal(nombreDelAlcance(cuadra), 'Cuadra de arriba de la manzana C')
+  assert.equal(textoDeMarca('no_accesible', cuadra), 'Cuadra de arriba de la manzana C: no se pudo. Seguís marcando Recorrida.')
+  assert.equal(nombreDelAlcance({ tipo: 'manzana', etiqueta: ' ' }), 'Una manzana sin rótulo')
+  // La página y el formulario del conductor usan la misma regla.
+  assert.match(pagina, /const siguiente = estadoDespuesDeMarcar\(estado\)\n\s+if \(siguiente !== estado\) setEstadoElegido\(siguiente\)/)
+  assert.match(leer('src/components/SalidaCoverageForm.tsx'), /estadoDespuesDeMarcar\(state\)/)
 })

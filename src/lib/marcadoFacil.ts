@@ -6,7 +6,7 @@
  */
 import type { CoverageInput } from './coverageOutbox.ts'
 import type { IconoNombre } from './iconos.ts'
-import { describirAlcance, type Alcance } from './deshacerMarca.ts'
+import { describirAlcance, TEXTO_VUELVE_A_RECORRIDA, type Alcance } from './deshacerMarca.ts'
 
 export type EstadoDeMarca = CoverageInput['estado']
 export type ModoDeMarca = 'manzana' | 'lado'
@@ -46,12 +46,25 @@ export function textoDelModoActivo(estado: EstadoDeMarca, modo: ModoDeMarca): st
 }
 
 /**
- * «Quitar» es la excepción: se usa para una marca y vuelve sola a
- * «Recorrida». Quedarse pegado en «Quitar» (o en «Sin dato», como antes)
- * borraba sin querer lo que se tocaba después.
+ * Cómo arranca la barra cada vez que se entra a marcar: «Recorrida» y
+ * «Manzana», que es lo que se hace casi siempre. Antes seguía donde se había
+ * dejado, también otro día: lo dejaba en «No se pudo» el sábado y el martes
+ * lo primero que tocaba quedaba mal (auditoría del marcado, M1).
  */
-export function estadoDespuesDeMarcar(estado: EstadoDeMarca): EstadoDeMarca {
-  return estado === 'sin_dato' ? 'recorrido' : estado
+export const ARRANQUE_DEL_MARCADO: { readonly estado: EstadoDeMarca; readonly modo: ModoDeMarca } = {
+  estado: 'recorrido',
+  modo: 'manzana',
+}
+
+/**
+ * Lo que no es «Recorrida» vale para un toque y vuelve solo a «Recorrida»:
+ * «Quitar» ya lo hacía, y desde la auditoría del marcado (M1, decisión 5 del
+ * dueño) también «No se pudo» y «Volver a pasar». Quedarse pegado en uno de
+ * esos marcaba mal, sin que nadie se enterara, todo lo que se tocaba después
+ * (territorio 14: nueve cuadras «No se pudo» en 8 segundos).
+ */
+export function estadoDespuesDeMarcar(_estado: EstadoDeMarca): EstadoDeMarca {
+  return ARRANQUE_DEL_MARCADO.estado
 }
 
 /** El signo de la señal en el lugar: el mismo de la letra de la manzana. */
@@ -214,11 +227,12 @@ export function alternarEnBorrador(borrador: Borrador, ids: readonly string[], e
 export function textoDeBorrador(estado: EstadoDeMarca, alcance: Alcance, sacada: boolean): string {
   const donde = describirAlcance(alcance)
   if (sacada) return `Sacaste ${donde} de lo elegido`
+  // Lo que no es «Recorrida» vale para un toque: se dice que la barra volvió.
   switch (estado) {
     case 'recorrido': return `Elegiste ${donde} como recorrida`
-    case 'revisitar': return `Elegiste ${donde} como «Volver a pasar»`
-    case 'no_accesible': return `Elegiste ${donde} como «No se pudo»`
-    case 'sin_dato': return `Vas a quitar la marca de ${donde}`
+    case 'revisitar': return `Elegiste ${donde} como «Volver a pasar». ${TEXTO_VUELVE_A_RECORRIDA}`
+    case 'no_accesible': return `Elegiste ${donde} como «No se pudo». ${TEXTO_VUELVE_A_RECORRIDA}`
+    case 'sin_dato': return `Vas a quitar la marca de ${donde}. ${TEXTO_VUELVE_A_RECORRIDA}`
   }
 }
 

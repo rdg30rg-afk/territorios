@@ -479,7 +479,16 @@ test('«Quitar» sirve para una marca y la barra vuelve sola a «Recorrida»', a
   await h.openAndLoad()
   await h.elegirEstado('sin_dato')
   await h.tocar('A')
-  assert.equal(h.aviso().texto, 'Vas a quitar la marca de la manzana A-01')
+  assert.equal(h.aviso().texto, 'Vas a quitar la marca de la manzana A-01. Seguís marcando Recorrida.')
+  assert.equal(h.barra().estado, 'recorrido')
+})
+
+test('«No se pudo» también sirve para una marca: la barra vuelve sola a «Recorrida» y el aviso lo dice', async () => {
+  const h = harness()
+  await h.openAndLoad()
+  await h.elegirEstado('no_accesible')
+  await h.tocar('A')
+  assert.equal(h.aviso().texto, 'Elegiste la manzana A-01 como «No se pudo». Seguís marcando Recorrida.')
   assert.equal(h.barra().estado, 'recorrido')
 })
 

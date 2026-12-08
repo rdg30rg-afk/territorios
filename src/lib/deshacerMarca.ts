@@ -110,14 +110,28 @@ export function describirAlcance(alcance: Alcance) {
   return alcance.rumbo ? `la cuadra ${alcance.rumbo} de ${manzana}` : `la cuadra ${alcance.numero} de ${manzana}`
 }
 
-/** "Marcaste la manzana B", dicho según el estado informado. */
+/** Lo que se agrega al aviso cuando la barra volvió sola a «Recorrida». */
+export const TEXTO_VUELVE_A_RECORRIDA = 'Seguís marcando Recorrida.'
+
+/** «Manzana C», «Cuadra de arriba de la manzana C»: el alcance como sujeto. */
+export function nombreDelAlcance(alcance: Alcance) {
+  const donde = describirAlcance(alcance).replace(/^la /, '')
+  return donde.charAt(0).toUpperCase() + donde.slice(1)
+}
+
+/**
+ * "Marcaste la manzana B", dicho según el estado informado. «No se pudo»,
+ * «Volver a pasar» y «Quitar» valen para un toque y la barra vuelve sola a
+ * «Recorrida»: el aviso lo dice (auditoría del marcado, M1).
+ */
 export function textoDeMarca(estado: EstadoDeCobertura, alcance: Alcance) {
   const donde = describirAlcance(alcance)
+  const sigue = TEXTO_VUELVE_A_RECORRIDA
   switch (estado) {
     case 'recorrido': return `Marcaste ${donde}`
-    case 'no_accesible': return `Marcaste ${donde} como «No se pudo»`
-    case 'revisitar': return `Marcaste ${donde} como «Volver a pasar»`
-    case 'sin_dato': return `Quitaste la marca de ${donde}`
+    case 'no_accesible': return `${nombreDelAlcance(alcance)}: no se pudo. ${sigue}`
+    case 'revisitar': return `${nombreDelAlcance(alcance)}: volver a pasar. ${sigue}`
+    case 'sin_dato': return `Quitaste la marca de ${donde}. ${sigue}`
   }
 }
 

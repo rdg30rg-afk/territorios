@@ -102,6 +102,7 @@ import {
   cuentaDeAvance,
   desapilar,
   estadoDespuesDeMarcar,
+  ARRANQUE_DEL_MARCADO,
   frasesDeRumbo,
   rumboUnico,
   signoDeEstado,
@@ -812,7 +813,7 @@ export function PredicacionPage() {
   const [paso, setPaso] = useState(() => {
     try { return tamanioGuardado(localStorage.getItem(TAMANIO_GUARDADO)) } catch { return 1 }
   })
-  const [modoMarcar, setModoMarcar] = useState<'manzana' | 'lado'>('manzana')
+  const [modoMarcar, setModoMarcar] = useState<'manzana' | 'lado'>(ARRANQUE_DEL_MARCADO.modo)
   // «¿La d o la e?»: un toque entre dos manzanas. Se contesta en la barra.
   const [dudaDelToque, setDudaDelToque] = useState<{
     etiquetas: string[]
@@ -876,7 +877,7 @@ export function PredicacionPage() {
   const [estadosBase, setEstadosBase] = useState<Record<string, string>>({})
   const cola = useCoverageOutbox(profile?.id)
   const { checkpoint: checkpointCola, acknowledgeSnapshot, enqueueAll, sync } = cola
-  const [estadoElegido, setEstadoElegido] = useState<CoverageInput['estado']>('recorrido')
+  const [estadoElegido, setEstadoElegido] = useState<CoverageInput['estado']>(ARRANQUE_DEL_MARCADO.estado)
   const encolando = useRef(false)
   // Lo que se ve: la base, más lo confirmado que la base todavía no trajo
   // (también lo que confirmó otra pestaña), más lo que sigue en camino.
@@ -1380,7 +1381,8 @@ export function PredicacionPage() {
           setHayParaDeshacer(true)
           setReciente(marca)
           vibrarAlMarcar(typeof navigator === 'undefined' ? null : navigator)
-          // «Quitar» es para una marca; después vuelve solo a «Recorrida».
+          // «No se pudo», «Volver a pasar» y «Quitar» son para una marca;
+          // después vuelve solo a «Recorrida», y el aviso lo dice.
           const siguiente = estadoDespuesDeMarcar(estado)
           if (siguiente !== estado) setEstadoElegido(siguiente)
         } catch (failure) {
@@ -1747,11 +1749,18 @@ export function PredicacionPage() {
     } finally { setDevolviendo(false); window.scrollTo(0, 0) }
   }
 
+  // Entrar a marcar arranca siempre en «Recorrida» y «Manzana», también si
+  // la vez anterior quedó en «No se pudo» o en «Cuadra» (auditoría, M1).
+  const empezarAMarcar = () => {
+    setGuardado(null)
+    setEstadoElegido(ARRANQUE_DEL_MARCADO.estado)
+    setModoMarcar(ARRANQUE_DEL_MARCADO.modo)
+    setMarcando(true)
+  }
   // «Marcar lo que recorrí»: un toque abre el mapa grande ya en modo marcar.
   const abrirParaMarcar = () => {
-    setGuardado(null)
     setHoja({ propio: true })
-    setMarcando(true)
+    empezarAMarcar()
   }
   // «Listo» (o cerrar el mapa marcando): se termina de marcar, se vuelve a la
   // pestaña y se dice que quedó. Con marcas en la cola se dice cuántas faltan
@@ -2627,7 +2636,7 @@ export function PredicacionPage() {
           // con cada toque, y se dice igual que con «Listo».
           onCerrar={() => { if (hoja.propio && editando) terminarDeMarcar(); else setHoja(null) }}
           puedeMarcar={puedeMarcar}
-          onEmpezar={() => { setGuardado(null); setMarcando(true) }}
+          onEmpezar={empezarAMarcar}
           onTerminar={terminarDeMarcar}
           puedeDeshacer={hayParaDeshacer}
           onDeshacer={deshacerUltima}

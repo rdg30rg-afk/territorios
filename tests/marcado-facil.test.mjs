@@ -133,9 +133,9 @@ test('la barra tiene los cuatro estados y los dos modos, cada uno con palabra e 
   assert.equal(textoDelModoActivo('recorrido', 'manzana'), 'Recorrida · la manzana entera')
 })
 
-test('«Quitar» se usa para una marca y vuelve solo a «Recorrida»; los otros estados se quedan', () => {
-  assert.equal(estadoDespuesDeMarcar('sin_dato'), 'recorrido')
-  for (const e of ['recorrido', 'revisitar', 'no_accesible']) assert.equal(estadoDespuesDeMarcar(e), e)
+test('«Quitar», «No se pudo» y «Volver a pasar» se usan para una marca y vuelven solos a «Recorrida»', () => {
+  // Decisión 5 del dueño (auditoría del marcado, M1): antes solo «Quitar» volvía.
+  for (const e of ['recorrido', 'revisitar', 'no_accesible', 'sin_dato']) assert.equal(estadoDespuesDeMarcar(e), 'recorrido')
   assert.deepEqual(['recorrido', 'revisitar', 'no_accesible', 'sin_dato'].map(signoDeEstado), ['✓', '↻', '✕', '○'])
 })
 
@@ -223,9 +223,9 @@ test('8: el conductor ve «Manzanas A y B enteras · 2 cuadras de la E», no «1
 test('8: el aviso del conductor dice «Elegiste» (todavía no se guardó) o «Sacaste»', () => {
   const mz = { tipo: 'manzana', etiqueta: 'e' }
   assert.equal(textoDeBorrador('recorrido', mz, false), 'Elegiste la manzana E como recorrida')
-  assert.equal(textoDeBorrador('revisitar', mz, false), 'Elegiste la manzana E como «Volver a pasar»')
-  assert.equal(textoDeBorrador('no_accesible', mz, false), 'Elegiste la manzana E como «No se pudo»')
-  assert.equal(textoDeBorrador('sin_dato', mz, false), 'Vas a quitar la marca de la manzana E')
+  assert.equal(textoDeBorrador('revisitar', mz, false), 'Elegiste la manzana E como «Volver a pasar». Seguís marcando Recorrida.')
+  assert.equal(textoDeBorrador('no_accesible', mz, false), 'Elegiste la manzana E como «No se pudo». Seguís marcando Recorrida.')
+  assert.equal(textoDeBorrador('sin_dato', mz, false), 'Vas a quitar la marca de la manzana E. Seguís marcando Recorrida.')
   assert.equal(textoDeBorrador('recorrido', mz, true), 'Sacaste la manzana E de lo elegido')
 })
 
