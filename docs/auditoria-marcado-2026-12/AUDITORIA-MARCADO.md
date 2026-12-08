@@ -526,3 +526,5 @@ Contestó las preguntas de la tanda 3. Esto manda sobre las recomendaciones de a
 8. **Territorio 14:** sin contestar.
 9. **«Una sola vereda»: le sirve saberlo** para la próxima vez. Ya lo cubre el marcado por cuadra (cada cuadra es un lado de la manzana, o sea una vereda): lo que falta es que se lea así en pantalla («Lado 2 · sin marcar») y en «por dónde sigo». Sin campo de notas por ahora.
 10. **Prototipo de la barra nueva: sí, quiere verlo** antes de decidir.
+11. **«No visitar» (sumado después, confirmado):** casas donde no se predica. Dato fijo del territorio como «No se hace»: un punto en el mapa con signo y palabra, solo la dirección (sin nombre ni motivo), lo carga y lo saca un administrador (confirmado también para «No se hace»); el hermano lo ve y puede «Avisar al encargado» de una casa nueva. Recordatorio periódico al encargado para revisarlo. Va en la misma migración que vueltas, «No se hace» y hora del teléfono.
+12. **Interesados personales: por ahora no.** Si se hace más adelante, solo en el teléfono de cada uno, nunca en la base. **Consorcios y timbres: después**; encaja como un lado más de la hoja de la manzana.
