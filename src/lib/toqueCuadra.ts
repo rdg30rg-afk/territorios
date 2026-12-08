@@ -42,6 +42,39 @@ export function textoToqueDudoso(etiquetas: readonly string[]): string {
   return a && b ? `${TEXTO_TOQUE_DUDOSO} que querés marcar: ¿la ${a} o la ${b}?` : `${TEXTO_TOQUE_DUDOSO} que querés marcar.`
 }
 
+/**
+ * Un toque que no cayó en nada también se contesta (auditoría del marcado,
+ * M3): antes no pasaba nada a la vista, el hermano tocaba más fuerte y de
+ * nuevo. Con el territorio entero en pantalla una cuadra mide menos que la
+ * yema del dedo: entonces lo que sirve es acercar.
+ */
+export const TEXTO_TOQUE_SIN_MANZANA = 'No tocaste ninguna manzana. Tocá adentro de la manzana que recorriste.'
+export const TEXTO_TOQUE_SIN_CUADRA = 'No tocaste ninguna cuadra. Tocá sobre la línea de la manzana.'
+export const TEXTO_CUADRAS_CHICAS = 'No tocaste ninguna cuadra. Para tocar una cuadra, acercá el mapa con +.'
+
+/** Por debajo de esto (en píxeles de pantalla) una cuadra es más chica que la yema del dedo. */
+export const CUADRA_CHICA_PX = 44
+
+/** Largo de una línea en píxeles. */
+export function largoDeLinea(linea: readonly Punto[]): number {
+  let total = 0
+  for (let i = 1; i < linea.length; i++) total += Math.hypot(linea[i].x - linea[i - 1].x, linea[i].y - linea[i - 1].y)
+  return total
+}
+
+/** El largo de la cuadra típica (la mediana) como se ve ahora; null si no hay cuadras. */
+export function largoTipicoDeCuadra(lineas: ReadonlyArray<readonly Punto[]>): number | null {
+  const largos = lineas.filter((l) => l.length >= 2).map(largoDeLinea).sort((a, b) => a - b)
+  if (!largos.length) return null
+  const medio = Math.floor(largos.length / 2)
+  return largos.length % 2 ? largos[medio] : (largos[medio - 1] + largos[medio]) / 2
+}
+
+/** Qué decir cuando un toque en modo Cuadra no acertó a ninguna. */
+export function textoToqueSinCuadra(largoTipicoPx: number | null): string {
+  return largoTipicoPx !== null && largoTipicoPx < CUADRA_CHICA_PX ? TEXTO_CUADRAS_CHICAS : TEXTO_TOQUE_SIN_CUADRA
+}
+
 export type ManzanaTocable<M, C> = {
   item: M
   /** Borde de la manzana, en píxeles. */

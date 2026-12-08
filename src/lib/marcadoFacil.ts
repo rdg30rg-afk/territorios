@@ -182,6 +182,16 @@ export function desapilar<T>(pila: readonly T[]): { marca: T | null; resto: T[] 
 /** Dos toques al mismo objetivo en menos de esto son un doble toque, no dos marcas. */
 export const DOBLE_TOQUE_MS = 400
 
+/**
+ * En el mapa del hermano cada toque se guarda: un segundo toque sobre la misma
+ * manzana o cuadra dentro del primer segundo no hace nada (auditoría, M4).
+ * Antes el segundo cambiaba el aviso a «ya estaba recorrida: no cambió nada»
+ * y borraba el «Marcaste»; después de una excepción de un toque, además,
+ * pisaba el «No se pudo» con «Recorrida». En el formulario del conductor
+ * tocar de nuevo saca lo elegido: ahí la ventana sigue siendo DOBLE_TOQUE_MS.
+ */
+export const TOQUE_REPETIDO_MS = 1000
+
 export function esToqueRepetido(
   anterior: { clave: string; en: number } | null,
   clave: string,

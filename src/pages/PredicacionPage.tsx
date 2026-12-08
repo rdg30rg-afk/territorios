@@ -104,6 +104,8 @@ import {
   desapilar,
   estadoDespuesDeMarcar,
   ARRANQUE_DEL_MARCADO,
+  esToqueRepetido,
+  TOQUE_REPETIDO_MS,
   frasesDeRumbo,
   rumboUnico,
   signoDeEstado,
@@ -132,7 +134,13 @@ import {
 import { elegirManzana } from '../lib/elegirCuadra'
 import { trazoDeLado } from '../lib/trazoCuadra'
 import { bordeDeLado } from '../lib/bordeCuadra'
-import { elegirCuadraDelLado, preguntaToqueDudoso } from '../lib/toqueCuadra'
+import {
+  elegirCuadraDelLado,
+  largoTipicoDeCuadra,
+  preguntaToqueDudoso,
+  textoToqueSinCuadra,
+  TEXTO_TOQUE_SIN_MANZANA,
+} from '../lib/toqueCuadra'
 import { prepararTrazos, dibujarTrazo, estadoDelTrazo, estiloMarco, COLOR_TRAZO, RELLENO_AL_MARCAR, SUAVIZADO_AL_MARCAR } from '../lib/estiloTrazo'
 import { describirCuadra, motivoHumano, agruparRechazadas } from '../lib/marcasRechazadas'
 
@@ -866,6 +874,8 @@ export function PredicacionPage() {
   // La última marca, para "Deshacer".
   const [reciente, setReciente] = useState<MarcaReciente | null>(null)
   const numeroDeMarca = useRef(0)
+  // El último toque en el mapa, para no contar dos veces un doble toque (M4).
+  const ultimoToque = useRef<{ clave: string; en: number } | null>(null)
   // Guardar el mapa para usar sin señal arranca cuando abre su territorio, no
   // al abrir la app: quien viene por la salida de hoy no necesita bajar el mapa.
   const [territorioAbierto, setTerritorioAbierto] = useState(false)
@@ -1496,6 +1506,15 @@ export function PredicacionPage() {
         return { x: q.x, y: q.y }
       }
       const p = { x: punto.x, y: punto.y }
+      // Todo toque se contesta (M3): el que no cayó en nada también.
+      const avisarToque = (texto: string) => setReciente({ id: ++numeroDeMarca.current, texto, cambios: [], fase: 'sin-cambio' })
+      // El segundo toque de un doble toque no marca de nuevo (M4).
+      const esRepetido = (clave: string) => {
+        const ahora = Date.now()
+        if (esToqueRepetido(ultimoToque.current, clave, ahora, TOQUE_REPETIDO_MS)) return true
+        ultimoToque.current = { clave, en: ahora }
+        return false
+      }
       if (modoMarcar === 'manzana') {
         const mz = elegirManzana(
           p,
@@ -1504,24 +1523,26 @@ export function PredicacionPage() {
             anillo: anilloDe(m.geometry_geojson!).map(([la, ln]) => proyectar(la, ln)),
           })),
         )
-        if (mz) marcarManzana(mz, mapaVivo)
+        if (!mz) avisarToque(TEXTO_TOQUE_SIN_MANZANA)
+        else if (!esRepetido(`m:${mz.id}`)) marcarManzana(mz, mapaVivo)
         return
       }
       // La cuadra del lado de la calle donde cayó el toque, con la línea como
       // se dibuja. Justo sobre el eje, entre dos manzanas, no marca: avisa.
-      const toque = elegirCuadraDelLado(
-        p,
-        manzanas.filter((m) => m.geometry_geojson).map((m) => ({
-          item: m,
-          anillo: anilloDe(m.geometry_geojson!).map(([la, ln]) => proyectar(la, ln)),
-          cuadras: ladosDe(m).map((lado) => ({
-            item: lado,
-            linea: trazoDeLado(m.geometry_geojson!, lado.geometry_geojson).map(([la, ln]) => proyectar(la, ln)),
-          })),
+      const tocables = manzanas.filter((m) => m.geometry_geojson).map((m) => ({
+        item: m,
+        anillo: anilloDe(m.geometry_geojson!).map(([la, ln]) => proyectar(la, ln)),
+        cuadras: ladosDe(m).map((lado) => ({
+          item: lado,
+          linea: trazoDeLado(m.geometry_geojson!, lado.geometry_geojson).map(([la, ln]) => proyectar(la, ln)),
         })),
-      )
-      if (toque.tipo === 'cuadra') marcarLado(toque.cuadra, mapaVivo)
-      else if (toque.tipo === 'dudoso') {
+      }))
+      const toque = elegirCuadraDelLado(p, tocables)
+      if (toque.tipo === 'nada') {
+        avisarToque(textoToqueSinCuadra(largoTipicoDeCuadra(tocables.flatMap((m) => m.cuadras.map((c) => c.linea)))))
+      } else if (toque.tipo === 'cuadra') {
+        if (!esRepetido(`l:${toque.cuadra.id}`)) marcarLado(toque.cuadra, mapaVivo)
+      } else if (toque.tipo === 'dudoso') {
         // La pregunta va a la barra (siempre a la vista), no sobre el mapa.
         setDudaDelToque({
           etiquetas: toque.manzanas.map((m) => m.label),
@@ -1534,6 +1555,16 @@ export function PredicacionPage() {
   )
   // Cambiar de modo o dejar de marcar descarta la pregunta.
   useEffect(() => { setDudaDelToque(null) }, [modoMarcar, editando])
+  // Elegir otro estado u otro modo en la barra es a propósito: el toque que
+  // sigue, aunque caiga en lo mismo, no es un doble toque (M4).
+  const elegirEstado = useCallback((estado: CoverageInput['estado']) => {
+    ultimoToque.current = null
+    setEstadoElegido(estado)
+  }, [])
+  const elegirModo = useCallback((modo: 'manzana' | 'lado') => {
+    ultimoToque.current = null
+    setModoMarcar(modo)
+  }, [])
   const preguntaDeLaBarra: PreguntaDeLaBarra | null = dudaDelToque
     ? {
         texto: preguntaToqueDudoso(dudaDelToque.etiquetas),
@@ -2543,9 +2574,9 @@ export function PredicacionPage() {
         <BarraDeMarcado
           fija
           estado={estadoElegido}
-          alElegirEstado={setEstadoElegido}
+          alElegirEstado={elegirEstado}
           modo={modoMarcar}
-          alElegirModo={setModoMarcar}
+          alElegirModo={elegirModo}
           puedeDeshacer={hayParaDeshacer}
           onDeshacer={deshacerUltima}
           contador={avance.frase}
@@ -2633,9 +2664,9 @@ export function PredicacionPage() {
           propio={hoja.propio}
           editable={editando}
           modoMarcar={modoMarcar}
-          setModoMarcar={setModoMarcar}
+          setModoMarcar={elegirModo}
           estadoElegido={estadoElegido}
-          setEstadoElegido={setEstadoElegido}
+          setEstadoElegido={elegirEstado}
           territorio={miTerritorio}
           manzanas={manzanas}
           dibujarPropio={dibujarPropio}

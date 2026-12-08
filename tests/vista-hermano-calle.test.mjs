@@ -278,7 +278,8 @@ test('las cuadras se pintan sobre el borde (una sola línea) y se tocan del lado
   // El toque elige del lado correcto de la calle; sobre el eje no marca y lo dice.
   assert.match(tocar, /elegirCuadraDelLado\(/)
   // (con el mapa, para la señal en el lugar marcado de 08-marcado-facil)
-  assert.match(tocar, /toque\.tipo === 'cuadra'\) marcarLado\(toque\.cuadra, mapaVivo\)/)
+  // (y un doble toque sobre la misma cuadra no la marca dos veces: M4)
+  assert.match(tocar, /toque\.tipo === 'cuadra'\) \{\n\s+if \(!esRepetido\(`l:\$\{toque\.cuadra\.id\}`\)\) marcarLado\(toque\.cuadra, mapaVivo\)/)
   // Sobre el eje la pregunta va a la barra de marcado (ronda «después», A y
   // D): antes era un cartel sobre el mapa que salía cortado o tapado.
   assert.match(tocar, /toque\.tipo === 'dudoso'[\s\S]*setDudaDelToque\(\{/)

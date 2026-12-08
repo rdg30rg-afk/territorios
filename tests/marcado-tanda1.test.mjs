@@ -127,3 +127,38 @@ test('M2: cuando una marca pisa otras se dice, con «Deshacer», y el aviso qued
   assert.match(pagina, /fija: Boolean\(textoDePisada\(estado, cambios\)\)/)
   assert.match(pagina, /if \(reciente\.fija && reciente\.fase === 'reciente' && editando\) return/)
 })
+
+// --------------------------------- toques que no aciertan y doble toque (M3, M4)
+
+test('M3: un toque que no cae en ninguna cuadra se contesta, y si se ven chicas pide acercar', async () => {
+  const t = await import('../src/lib/toqueCuadra.ts')
+  assert.equal(t.TEXTO_TOQUE_SIN_CUADRA, 'No tocaste ninguna cuadra. Tocá sobre la línea de la manzana.')
+  assert.match(t.TEXTO_CUADRAS_CHICAS, /Para tocar una cuadra, acercá el mapa con \+\./)
+  assert.equal(t.largoDeLinea([{ x: 0, y: 0 }, { x: 3, y: 4 }, { x: 3, y: 10 }]), 11)
+  assert.equal(t.largoTipicoDeCuadra([]), null)
+  const linea = (largo) => [{ x: 0, y: 0 }, { x: largo, y: 0 }]
+  assert.equal(t.largoTipicoDeCuadra([linea(10), linea(30), linea(200)]), 30)
+  assert.equal(t.largoTipicoDeCuadra([linea(10), linea(30), linea(50), linea(200)]), 40)
+  // Territorio entero en pantalla: la cuadra mediana mide menos que la yema del dedo.
+  assert.equal(t.textoToqueSinCuadra(30), t.TEXTO_CUADRAS_CHICAS)
+  assert.equal(t.textoToqueSinCuadra(120), t.TEXTO_TOQUE_SIN_CUADRA)
+  assert.equal(t.textoToqueSinCuadra(null), t.TEXTO_TOQUE_SIN_CUADRA)
+  // En la página: «nada» ya no es silencio, en Cuadra ni en Manzana.
+  assert.match(pagina, /if \(toque\.tipo === 'nada'\) \{\n\s+avisarToque\(textoToqueSinCuadra\(largoTipicoDeCuadra\(/)
+  assert.match(pagina, /if \(!mz\) avisarToque\(TEXTO_TOQUE_SIN_MANZANA\)/)
+})
+
+test('M4: el segundo toque sobre lo mismo dentro del primer segundo no marca de nuevo', async () => {
+  const { TOQUE_REPETIDO_MS, esToqueRepetido } = await import('../src/lib/marcadoFacil.ts')
+  assert.equal(TOQUE_REPETIDO_MS, 1000)
+  assert.equal(esToqueRepetido({ clave: 'm:c', en: 0 }, 'm:c', 900, TOQUE_REPETIDO_MS), true)
+  assert.equal(esToqueRepetido({ clave: 'm:c', en: 0 }, 'm:c', 1000, TOQUE_REPETIDO_MS), false)
+  assert.equal(esToqueRepetido({ clave: 'm:c', en: 0 }, 'm:d', 100, TOQUE_REPETIDO_MS), false)
+  assert.match(pagina, /esToqueRepetido\(ultimoToque\.current, clave, ahora, TOQUE_REPETIDO_MS\)/)
+  assert.match(pagina, /else if \(!esRepetido\(`m:\$\{mz\.id\}`\)\) marcarManzana\(mz, mapaVivo\)/)
+  assert.match(pagina, /if \(!esRepetido\(`l:\$\{toque\.cuadra\.id\}`\)\) marcarLado\(toque\.cuadra, mapaVivo\)/)
+  // Elegir otro estado o modo en la barra es a propósito: el toque que sigue cuenta.
+  assert.match(pagina, /const elegirEstado = useCallback\(\(estado: CoverageInput\['estado'\]\) => \{\n\s+ultimoToque\.current = null/)
+  assert.match(pagina, /alElegirEstado=\{elegirEstado\}/)
+  assert.match(pagina, /setEstadoElegido=\{elegirEstado\}/)
+})
