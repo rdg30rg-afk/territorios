@@ -119,18 +119,63 @@ export function nombreDelAlcance(alcance: Alcance) {
   return donde.charAt(0).toUpperCase() + donde.slice(1)
 }
 
+const EN_PALABRAS = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez']
+const numero = (n: number) => EN_PALABRAS[n] ?? String(n)
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+/** Cómo se dice que una cuadra está en un estado: «recorrida», «en «No se pudo»». */
+function enEstado(estado: EstadoDeCobertura, n: number) {
+  switch (estado) {
+    case 'recorrido': return n === 1 ? 'recorrida' : 'recorridas'
+    case 'no_accesible': return 'en «No se pudo»'
+    case 'revisitar': return 'en «Volver a pasar»'
+    case 'sin_dato': return 'sin marca'
+  }
+}
+
+/**
+ * Cuando una marca cambia cuadras que ya tenían OTRA marca, se dice (auditoría
+ * del marcado, M2): tocar la manzana entera en «Recorrida» pasaba a
+ * recorridas también las «No se pudo», y el aviso era el mismo que con la
+ * manzana vacía. «Quitar» no cuenta: sacar lo que había es lo que se pidió.
+ *
+ * «Dos cuadras estaban en «No se pudo» y ahora figuran recorridas. Si fue sin
+ * querer, tocá Deshacer.» Sin pisadas, null.
+ */
+export function textoDePisada(estado: EstadoDeCobertura, cambios: readonly CambioDeMarca[]): string | null {
+  if (estado === 'sin_dato') return null
+  const cuenta = new Map<EstadoDeCobertura, number>()
+  for (const c of cambios) {
+    if (c.estadoPrevio === 'sin_dato' || c.estadoPrevio === estado) continue
+    cuenta.set(c.estadoPrevio, (cuenta.get(c.estadoPrevio) ?? 0) + 1)
+  }
+  if (!cuenta.size) return null
+  const grupos = [...cuenta]
+  const total = grupos.reduce((suma, [, n]) => suma + n, 0)
+  const partes = grupos.map(([previo, n], i) =>
+    i === 0
+      ? `${mayuscula(numero(n))} ${n === 1 ? 'cuadra estaba' : 'cuadras estaban'} ${enEstado(previo, n)}`
+      : `${numero(n)} ${enEstado(previo, n)}`,
+  )
+  const ahora = `ahora ${total === 1 ? 'figura' : 'figuran'} ${enEstado(estado, total)}`
+  return `${partes.join(' y ')}${grupos.length > 1 ? '; ' : ' y '}${ahora}. Si fue sin querer, tocá Deshacer.`
+}
+
 /**
  * "Marcaste la manzana B", dicho según el estado informado. «No se pudo»,
  * «Volver a pasar» y «Quitar» valen para un toque y la barra vuelve sola a
- * «Recorrida»: el aviso lo dice (auditoría del marcado, M1).
+ * «Recorrida»: el aviso lo dice (auditoría del marcado, M1). Si la marca pisó
+ * otras, también (M2, textoDePisada).
  */
-export function textoDeMarca(estado: EstadoDeCobertura, alcance: Alcance) {
+export function textoDeMarca(estado: EstadoDeCobertura, alcance: Alcance, cambios: readonly CambioDeMarca[] = []) {
   const donde = describirAlcance(alcance)
   const sigue = TEXTO_VUELVE_A_RECORRIDA
+  const pisada = textoDePisada(estado, cambios)
+  const conPisada = pisada ? ` ${pisada}` : ''
   switch (estado) {
-    case 'recorrido': return `Marcaste ${donde}`
-    case 'no_accesible': return `${nombreDelAlcance(alcance)}: no se pudo. ${sigue}`
-    case 'revisitar': return `${nombreDelAlcance(alcance)}: volver a pasar. ${sigue}`
+    case 'recorrido': return pisada ? `Marcaste ${donde}.${conPisada}` : `Marcaste ${donde}`
+    case 'no_accesible': return `${nombreDelAlcance(alcance)}: no se pudo.${conPisada} ${sigue}`
+    case 'revisitar': return `${nombreDelAlcance(alcance)}: volver a pasar.${conPisada} ${sigue}`
     case 'sin_dato': return `Quitaste la marca de ${donde}. ${sigue}`
   }
 }
@@ -163,4 +208,9 @@ export type MarcaReciente = {
    * nada que deshacer.
    */
   fase: 'reciente' | 'deshecha' | 'sin-cambio'
+  /**
+   * La marca pisó otras (M2): el aviso no se va a los 12 segundos, se queda
+   * hasta el toque siguiente mientras se marca.
+   */
+  fija?: boolean
 }

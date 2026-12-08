@@ -91,3 +91,39 @@ test('M1b y decisión 5: «No se pudo» y «Volver a pasar» valen para un toque
   assert.match(pagina, /const siguiente = estadoDespuesDeMarcar\(estado\)\n\s+if \(siguiente !== estado\) setEstadoElegido\(siguiente\)/)
   assert.match(leer('src/components/SalidaCoverageForm.tsx'), /estadoDespuesDeMarcar\(state\)/)
 })
+
+// ------------------------------------------------ marcar encima (M2)
+
+test('M2: cuando una marca pisa otras se dice, con «Deshacer», y el aviso queda hasta el toque siguiente', async () => {
+  const { textoDePisada } = await import('../src/lib/deshacerMarca.ts')
+  const c = (estadoPrevio) => ({ ladoId: estadoPrevio + Math.random(), manzanaId: 'm', geometryVersion: 1, estadoPrevio })
+  const mz = { tipo: 'manzana', etiqueta: 'c' }
+  // La manzana vacía: lo de siempre.
+  assert.equal(textoDePisada('recorrido', [c('sin_dato'), c('sin_dato')]), null)
+  assert.equal(textoDeMarca('recorrido', mz, [c('sin_dato')]), 'Marcaste la manzana C')
+  // Dos «No se pudo» pisados por «Recorrida»: las palabras de la auditoría.
+  const pisa = [c('no_accesible'), c('no_accesible'), c('sin_dato')]
+  assert.equal(
+    textoDeMarca('recorrido', mz, pisa),
+    'Marcaste la manzana C. Dos cuadras estaban en «No se pudo» y ahora figuran recorridas. Si fue sin querer, tocá Deshacer.',
+  )
+  assert.equal(
+    textoDePisada('no_accesible', [c('recorrido')]),
+    'Una cuadra estaba recorrida y ahora figura en «No se pudo». Si fue sin querer, tocá Deshacer.',
+  )
+  assert.equal(
+    textoDePisada('recorrido', [c('no_accesible'), c('no_accesible'), c('revisitar')]),
+    'Dos cuadras estaban en «No se pudo» y una en «Volver a pasar»; ahora figuran recorridas. Si fue sin querer, tocá Deshacer.',
+  )
+  // Una excepción que pisa: la pisada y después que la barra volvió.
+  assert.equal(
+    textoDeMarca('revisitar', mz, [c('recorrido')]),
+    'Manzana C: volver a pasar. Una cuadra estaba recorrida y ahora figura en «Volver a pasar». Si fue sin querer, tocá Deshacer. Seguís marcando Recorrida.',
+  )
+  // «Quitar» saca lo que había: eso es lo que se pidió, no una pisada.
+  assert.equal(textoDePisada('sin_dato', [c('recorrido')]), null)
+  // La página guarda la marca como fija y el reloj de 12 s no corre mientras se marca.
+  assert.match(pagina, /texto: textoDeMarca\(estado, alcance, cambios\)/)
+  assert.match(pagina, /fija: Boolean\(textoDePisada\(estado, cambios\)\)/)
+  assert.match(pagina, /if \(reciente\.fija && reciente\.fase === 'reciente' && editando\) return/)
+})

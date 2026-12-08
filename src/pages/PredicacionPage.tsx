@@ -93,6 +93,7 @@ import {
   entradasParaDeshacer,
   textoDeMarca,
   textoSinCambio,
+  textoDePisada,
   type Alcance,
   type MarcaReciente,
 } from '../lib/deshacerMarca'
@@ -982,16 +983,18 @@ export function PredicacionPage() {
   const marcasConError = enCaminoLista.some((event) => event.lastError)
   const modoDeEnvio = useModoDeEnvio(marcasEnCola)
 
-  // Deshacer dura ocho segundos; la confirmación, unos pocos. No hay aviso si
-  // ya no se puede marcar.
+  // Deshacer dura doce segundos; la confirmación, unos pocos. Una marca que
+  // pisó otras se queda hasta el toque siguiente mientras se marca (M2). No
+  // hay aviso si ya no se puede marcar.
   useEffect(() => {
     if (!reciente) return
+    if (reciente.fija && reciente.fase === 'reciente' && editando) return
     const timer = window.setTimeout(
       () => setReciente(null),
       reciente.fase === 'reciente' ? DURACION_DESHACER_MS : DURACION_DESHECHA_MS,
     )
     return () => window.clearTimeout(timer)
-  }, [reciente])
+  }, [reciente, editando])
   useEffect(() => { if (!puedeMarcar) setReciente(null) }, [puedeMarcar])
 
   // ------------------------------------------------------------ derivados
@@ -1376,7 +1379,14 @@ export function PredicacionPage() {
           for (const c of cambios) alDia[c.ladoId] = estado
           estadosAlDia.current = alDia
           // Un toque de más se arregla en el momento: "Marcaste ... · Deshacer".
-          const marca: MarcaReciente = { id: ++numeroDeMarca.current, texto: textoDeMarca(estado, alcance), cambios, fase: 'reciente' }
+          // Si pisó otras marcas se dice, y el aviso queda hasta el toque siguiente (M2).
+          const marca: MarcaReciente = {
+            id: ++numeroDeMarca.current,
+            texto: textoDeMarca(estado, alcance, cambios),
+            cambios,
+            fase: 'reciente',
+            fija: Boolean(textoDePisada(estado, cambios)),
+          }
           pila.current = apilar(pila.current, marca)
           setHayParaDeshacer(true)
           setReciente(marca)
