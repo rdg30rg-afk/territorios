@@ -47,6 +47,7 @@ export function BarraDeMarcado({
   textoTerminar = 'Listo',
   fija = false,
   avisos,
+  guia,
   pregunta = null,
 }: {
   estado: EstadoDeMarca
@@ -64,55 +65,63 @@ export function BarraDeMarcado({
   textoTerminar?: string
   /** Pegada al borde de abajo de la pantalla (mapa de la pestaña). */
   fija?: boolean
-  /** Los avisos de la calle (Deshacer, marcas pendientes), justo arriba de los botones. */
+  /** Los avisos de la calle (Marcaste…, envío, sin señal), en el renglón de abajo. */
   avisos?: ReactNode
+  /** Qué hacer ahora («Tocá la manzana que recorriste.»), cuando no hay avisos. */
+  guia?: string
   /** «¿Cuál cuadra tocaste?»: el toque cayó entre dos manzanas. */
   pregunta?: PreguntaDeLaBarra | null
 }) {
   const activo = ESTADOS_DE_LA_BARRA.find((e) => e.valor === estado) ?? ESTADOS_DE_LA_BARRA[0]
+  // La pregunta va ENCIMA de las dos filas de arriba, sin agrandar la barra:
+  // si la barra crece, el mapa se achica y se corre bajo el dedo (auditoría
+  // del marcado, M9). Lo que queda tapado no se puede tocar mientras tanto.
+  const tapado = pregunta ? true : undefined
   return (
     <section className={fija ? 'barraMarcado fija' : 'barraMarcado'} aria-label="Marcar en el mapa">
-      {pregunta ? (
-        <div className="barraPregunta" role="group" aria-label="Elegí la cuadra">
-          <p className="barraPreguntaTexto" role="status">
-            <Icono nombre="pendiente" tamaño={22} />
-            <span>{pregunta.texto}</span>
-          </p>
-          <div className="barraPreguntaOpciones">
-            {pregunta.opciones.map((o) => (
-              <button key={o.texto} type="button" className="barraBoton barraOpcion" onClick={o.alElegir}>
-                <Icono nombre="marcar" tamaño={22} />
-                {o.texto}
-              </button>
-            ))}
+      <div className="barraTapable">
+        {pregunta ? (
+          <div className="barraPregunta" role="group" aria-label="Elegí la cuadra">
+            <p className="barraPreguntaTexto" role="status">
+              <Icono nombre="pendiente" tamaño={22} />
+              <span>{pregunta.texto}</span>
+            </p>
+            <div className="barraPreguntaOpciones">
+              {pregunta.opciones.map((o) => (
+                <button key={o.texto} type="button" className="barraBoton barraOpcion" onClick={o.alElegir}>
+                  <Icono nombre="marcar" tamaño={22} />
+                  {o.texto}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      ) : null}
-      <div className="barraArriba">
-        <p className={`barraActivo estado-${estado}`} role="status">
-          <Icono nombre={activo.icono} tamaño={22} />
-          <span>Marcando: <strong>{textoDelModoActivo(estado, modo)}</strong></span>
-        </p>
-        {onTerminar ? (
-          <button type="button" className="barraTerminar" data-guia="listo" onClick={onTerminar}>
-            <Icono nombre="tilde" tamaño={20} />
-            {textoTerminar}
-          </button>
         ) : null}
-      </div>
-      <div className="barraEstados" role="group" aria-label="Qué marcás">
-        {ESTADOS_DE_LA_BARRA.map((e) => (
-          <button
-            key={e.valor}
-            type="button"
-            className={`barraBoton estado-${e.valor}`}
-            aria-pressed={estado === e.valor}
-            onClick={() => alElegirEstado(e.valor)}
-          >
-            <Icono nombre={estado === e.valor ? 'tilde' : e.icono} tamaño={22} />
-            {e.texto}
-          </button>
-        ))}
+        <div className="barraArriba" inert={tapado}>
+          <p className={`barraActivo estado-${estado}`} role="status">
+            <Icono nombre={activo.icono} tamaño={22} />
+            <span>Marcando: <strong>{textoDelModoActivo(estado, modo)}</strong></span>
+          </p>
+          {onTerminar ? (
+            <button type="button" className="barraTerminar" data-guia="listo" onClick={onTerminar}>
+              <Icono nombre="tilde" tamaño={20} />
+              {textoTerminar}
+            </button>
+          ) : null}
+        </div>
+        <div className="barraEstados" role="group" aria-label="Qué marcás" inert={tapado}>
+          {ESTADOS_DE_LA_BARRA.map((e) => (
+            <button
+              key={e.valor}
+              type="button"
+              className={`barraBoton estado-${e.valor}`}
+              aria-pressed={estado === e.valor}
+              onClick={() => alElegirEstado(e.valor)}
+            >
+              <Icono nombre={estado === e.valor ? 'tilde' : e.icono} tamaño={22} />
+              {e.texto}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="barraFila">
         <div className="barraModos" role="group" aria-label="Qué tocás en el mapa">
@@ -134,15 +143,29 @@ export function BarraDeMarcado({
           Deshacer
         </button>
       </div>
-      {/* Los avisos van en el renglón del contador y lo reemplazan mientras
-          se ven (ronda «después»): encima del mapa tapaban hasta 238 px. El
-          «Deshacer» es el de la barra, siempre en el mismo lugar: el del
-          aviso aparecía bajo el dedo y un doble toque borraba la marca. */}
-      {avisos ? <div className="avisosCalle enBarra">{avisos}</div> : null}
-      <p className="barraContador">
-        <Icono nombre="cobertura" tamaño={20} />
-        <span>{contador}{nota ? <> · {nota}</> : null}</span>
-      </p>
+      {/* El renglón de abajo tiene alto fijo (dos renglones de letra, M9): los
+          avisos y la guía con el contador ocupan el mismo lugar, uno encima
+          del otro, y la barra no cambia de alto cuando aparece o se va un
+          aviso. Antes medía 243, 251, 267 o 283 px según los avisos y el mapa
+          se corría bajo el dedo. Sin avisos dice qué hacer (C6). Los avisos
+          van acá y no encima del mapa (ronda «después»: tapaban hasta 238
+          px). El «Deshacer» es el de la barra, siempre en el mismo lugar: el
+          del aviso aparecía bajo el dedo y un doble toque borraba la marca. */}
+      <div className="barraRenglon">
+        {avisos ? <div className="avisosCalle enBarra">{avisos}</div> : null}
+        <div className="barraGuia">
+          {guia ? (
+            <p className="barraInstruccion">
+              <Icono nombre="marcar" tamaño={20} />
+              <span>{guia}</span>
+            </p>
+          ) : null}
+          <p className="barraContador">
+            <Icono nombre="cobertura" tamaño={20} />
+            <span>{contador}{nota ? <> · {nota}</> : null}</span>
+          </p>
+        </div>
+      </div>
     </section>
   )
 }

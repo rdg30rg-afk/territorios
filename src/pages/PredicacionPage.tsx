@@ -105,6 +105,7 @@ import {
   estadoDespuesDeMarcar,
   ARRANQUE_DEL_MARCADO,
   esToqueRepetido,
+  guiaParaMarcar,
   TOQUE_REPETIDO_MS,
   frasesDeRumbo,
   rumboUnico,
@@ -2593,6 +2594,7 @@ export function PredicacionPage() {
           contador={avance.frase}
           onTerminar={terminarDeMarcar}
           avisos={avisosCalle}
+          guia={guiaParaMarcar(modoMarcar)}
           pregunta={preguntaDeLaBarra}
         />
       )}
@@ -3770,21 +3772,14 @@ function HojaMapa({
     }
   }, [])
 
-  // El pie decia "Tocá una manzana" tambien en modo cuadra, donde tocar la
-  // manzana no hace nada. Dice lo que el dedo puede hacer ahora.
   // Mirando el territorio propio no hay frase: la leyenda dice qué es cada
   // color que se ve (antes, «En verde, lo que ya se recorrió», y el naranja,
-  // el rojo y el gris quedaban sin explicar).
+  // el rojo y el gris quedaban sin explicar). Marcando, lo que el dedo puede
+  // hacer ahora lo dice la barra, en su renglón de avisos (guiaParaMarcar):
+  // las frases que había acá no se mostraban nunca en ese modo (C6).
   const conLeyenda = Boolean(propio && !editable && estadosEnElMapa.length)
   const leyenda = propio
-    ? {
-        llave: true,
-        texto: !editable
-          ? ''
-          : modoMarcar === 'manzana'
-            ? 'Las verdes ya las recorriste. Tocá una manzana para marcarla entera. Para acercar, usá + y −.'
-            : 'Las verdes ya las recorriste. Tocá cerca de una cuadra para marcarla. Para acercar, usá + y −.',
-      }
+    ? { llave: true, texto: '' }
     : salida
       ? leyendaDelMapa(salida)
       : { llave: false, texto: '' }
@@ -3827,6 +3822,7 @@ function HojaMapa({
           onTerminar={onTerminar}
           pregunta={pregunta}
           avisos={avisos}
+          guia={guiaParaMarcar(modoMarcar)}
         />
       ) : (
         <>

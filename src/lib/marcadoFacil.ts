@@ -38,6 +38,15 @@ export const MODOS_DE_LA_BARRA: ReadonlyArray<{ valor: ModoDeMarca; texto: strin
   { valor: 'lado', texto: 'Cuadra', icono: 'caras', activo: 'una cuadra' },
 ]
 
+/**
+ * Qué hacer ahora, en el renglón de avisos de la barra cuando está vacío
+ * (auditoría del marcado, C6): mientras se marca no se veía ninguna
+ * instrucción ni la leyenda.
+ */
+export function guiaParaMarcar(modo: ModoDeMarca): string {
+  return modo === 'lado' ? 'Tocá la línea de la cuadra que recorriste.' : 'Tocá la manzana que recorriste.'
+}
+
 /** «Marcando: Recorrida · la manzana entera». Siempre a la vista, con palabras. */
 export function textoDelModoActivo(estado: EstadoDeMarca, modo: ModoDeMarca): string {
   const e = ESTADOS_DE_LA_BARRA.find((x) => x.valor === estado) ?? ESTADOS_DE_LA_BARRA[0]

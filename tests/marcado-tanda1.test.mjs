@@ -202,3 +202,36 @@ test('C8: el toque dudoso pregunta «¿Cuál cuadra tocaste?» con «La de la ma
   assert.match(leer('src/components/BarraDeMarcado.tsx'), /aria-label="Elegí la cuadra"/)
   assert.match(leer('src/components/SalidaCoverageForm.tsx'), /texto: opcionDeCuadraDudosa\(o\.etiqueta\)/)
 })
+
+// ------------------------------- renglón de alto fijo y la guía (M9, C6)
+
+const barra = leer('src/components/BarraDeMarcado.tsx')
+const barraCss = leer('src/styles/barra-marcado.css')
+
+test('M9: el renglón de avisos tiene alto fijo y la pregunta va encima de los botones sin agrandar la barra', () => {
+  // Avisos y guía comparten la misma celda: uno tapa al otro, ninguno empuja.
+  assert.match(barraCss, /\.vh \.barraRenglon \{[^}]*min-height: calc\(2\.5em \+ 12px\);/)
+  assert.match(barraCss, /\.vh \.barraRenglon > \* \{ grid-area: 1 \/ 1;/)
+  assert.match(barraCss, /\.barraRenglon:has\([^)]*\)\) \.barraGuia \{ visibility: hidden; \}/)
+  const renglon = barra.indexOf('className="barraRenglon"')
+  assert.ok(renglon > barra.indexOf('className="barraFila"'))
+  assert.ok(barra.indexOf('className="avisosCalle enBarra"') > renglon && barra.indexOf('className="barraGuia"') > renglon)
+  // La pregunta flota sobre «Marcando» y los estados (que no se pueden tocar mientras tanto).
+  assert.match(barraCss, /\.vh \.barraTapable \{ position: relative;/)
+  assert.match(barraCss, /\.vh \.barraPregunta \{\n\s+position: absolute;[^}]*min-height: 100%;/)
+  const tapable = barra.indexOf('className="barraTapable"')
+  assert.ok(tapable > 0 && barra.indexOf('className="barraPregunta"') > tapable && barra.indexOf('className="barraFila"') > barra.indexOf('className="barraEstados"'))
+  assert.match(barra, /<div className="barraArriba" inert=\{tapado\}>/)
+  assert.match(barra, /aria-label="Qué marcás" inert=\{tapado\}>/)
+})
+
+test('C6: sin avisos, la barra dice qué tocar según el modo', async () => {
+  const { guiaParaMarcar } = await import('../src/lib/marcadoFacil.ts')
+  assert.equal(guiaParaMarcar('manzana'), 'Tocá la manzana que recorriste.')
+  assert.equal(guiaParaMarcar('lado'), 'Tocá la línea de la cuadra que recorriste.')
+  assert.match(barra, /<p className="barraInstruccion">\s*<Icono nombre="marcar"[^>]*\/>\s*<span>\{guia\}<\/span>/)
+  // Las dos barras del hermano (pestaña y mapa grande) la muestran.
+  assert.equal((pagina.match(/guia=\{guiaParaMarcar\(modoMarcar\)\}/g) ?? []).length, 2)
+  // Las frases viejas del pie, que nunca se veían marcando, ya no están.
+  assert.doesNotMatch(pagina, /Tocá una manzana para marcarla entera/)
+})

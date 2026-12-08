@@ -178,7 +178,8 @@ test('el aviso de la marca va adentro de la barra, en el renglón del contador',
   const fila = barra.indexOf('className="barraFila"')
   const contador = barra.indexOf('className="barraContador"')
   assert.ok(fila > 0 && avisos > fila && contador > avisos, 'avisos después de los botones, en lugar del contador')
-  assert.match(barraCss, /\.barraMarcado:has\(\.avisosCalle\.enBarra > \.avisoCalle:not\(\[hidden\]\)\) \.barraContador \{ display: none; \}/)
+  // Tapan a la guía y al contador, que siguen ocupando su lugar (M9: la barra no cambia de alto).
+  assert.match(barraCss, /\.barraRenglon:has\(\.avisosCalle\.enBarra > \.avisoCalle:not\(\[hidden\]\)\) \.barraGuia \{ visibility: hidden; \}/)
   const aviso = bloques(barraCss, '.vh .barraMarcado .avisosCalle.enBarra > .avisoCalle').join(';')
   assert.match(aviso, /box-shadow: none/)
   assert.match(aviso, /background: transparent/)
